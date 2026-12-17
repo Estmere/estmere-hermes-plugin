@@ -6,7 +6,7 @@ import { installThisDeviceHider } from '../../src/features/hide-this-device/inde
 import { ANCHORS, decide, hideSelectors, localIds, pickServer } from '../../src/features/hide-this-device/model.js'
 
 const LOCAL = { id: 'local', kind: 'local', label: 'This device' }
-const SERVER = { id: 'estmere-ws', kind: 'remote', label: 'misty-ai.estmere.com', primary: true }
+const SERVER = { id: 'estmere-ws', kind: 'remote', label: 'member-ai.example.com', primary: true }
 
 /** A document that knows which of the anchor selectors are present, and keeps the <style> elements appended to head. */
 function fakeDocument(present = ANCHORS) {
@@ -174,8 +174,8 @@ test('on This device: shows everything, posts ONE notice naming the server, and 
   assert.equal(style.textContent, '')
   assert.equal(host.notices.length, 1)
   assert.equal(host.notices[0].kind, 'warning')
-  assert.match(host.notices[0].message, /This device.*misty-ai\.estmere\.com/)
-  assert.equal(host.notices[0].action.label, 'Switch to misty-ai.estmere.com')
+  assert.match(host.notices[0].message, /This device.*member-ai\.example\.com/)
+  assert.equal(host.notices[0].action.label, 'Switch to member-ai.example.com')
 
   host.notices[0].action.onClick()
   await flush()
