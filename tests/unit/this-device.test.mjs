@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import { installThisDeviceHider } from '../../src/features/hide-this-device/index.js'
-import { ANCHORS, decide, hideSelectors, localIds, pickServer } from '../../src/features/hide-this-device/model.js'
+import { ANCHORS, decide, hideSelectors, KEEP_THIS_DEVICE_HOSTS, keepsThisDevice, localIds, pickServer } from '../../src/features/hide-this-device/model.js'
 
 const LOCAL = { id: 'local', kind: 'local', label: 'This device' }
 const SERVER = { id: 'estmere-ws', kind: 'remote', label: 'member-ai.example.com', primary: true }
@@ -196,4 +196,61 @@ test('never switches by itself and never posts the notice twice for one visit to
   await flush()
   assert.equal(host.notices.length, 1)
   assert.deepEqual(host.ensured, [])
+})
+
+// ---- 0.1.13: seats on KEEP_THIS_DEVICE_HOSTS keep This device (RJ 2026-12-17) ----------------------------------------------------------
+
+const seat = (id, host) => ({ id, kind: 'remote', label: host, url: `https://${host}` })
+
+test('the keep list is exactly RJ and Sebastian', () => {
+  assert.deepEqual(KEEP_THIS_DEVICE_HOSTS, ['rj-ai.estmere.com', 'sebastian-ai.estmere.com'])
+})
+
+test('an allowlisted seat hides nothing and shows no notice, on the server or on This device', () => {
+  for (const host of ['rj-ai.estmere.com', 'sebastian-ai.estmere.com', 'RJ-AI.Estmere.com']) {
+    const connections = [LOCAL, { ...seat('estmere-ws', host), primary: true }]
+
+    assert.equal(keepsThisDevice(connections), true, host)
+    assert.deepEqual(decide({ activeConnectionId: 'estmere-ws', connections }), { hide: false, notice: false, server: null })
+    assert.deepEqual(decide({ activeConnectionId: 'local', connections }), { hide: false, notice: false, server: null })
+  }
+})
+
+test("RJ's real Mac registry (local, vps personal-vps.rjewing.com, estmere-rj rj-ai.estmere.com): nothing hidden, no notice, whichever is active", async () => {
+  const rows = [LOCAL, seat('vps', 'personal-vps.rjewing.com'), seat('estmere-rj', 'rj-ai.estmere.com')]
+
+  for (const active of ['local', 'vps', 'estmere-rj']) {
+    assert.deepEqual(decide({ activeConnectionId: active, connections: rows }), { hide: false, notice: false, server: null }, active)
+
+    const host = fakeHost({ active, connections: rows })
+    const { style } = install({ host })
+
+    await flush()
+    assert.equal(style.textContent, '', active)
+    assert.deepEqual(host.notices, [], active)
+  }
+})
+
+test('a seat not on the list keeps the 0.1.12 behavior (hide on the server, notice on This device)', async () => {
+  const connections = [LOCAL, { ...seat('estmere-ws', 'misty-ai.estmere.com'), primary: true }]
+
+  assert.equal(decide({ activeConnectionId: 'estmere-ws', connections }).hide, true)
+  assert.equal(decide({ activeConnectionId: 'local', connections }).notice, true)
+
+  const { style } = install({ host: fakeHost({ connections }) })
+
+  await flush()
+  assert.match(style.textContent, /display: none/)
+})
+
+test('lookalike hosts do not count: still hidden', () => {
+  for (const host of ['rj-ai.estmere.com.evil.com', 'xrj-ai.estmere.com', 'rj-ai.estmere.co', 'evil.com/rj-ai.estmere.com']) {
+    const connections = [LOCAL, { ...seat('estmere-ws', host), primary: true }]
+
+    assert.equal(keepsThisDevice(connections), false, host)
+    assert.equal(decide({ activeConnectionId: 'estmere-ws', connections }).hide, true, host)
+  }
+  // a userinfo trick: the host is evil.com
+  assert.equal(keepsThisDevice([LOCAL, { id: 'x', kind: 'remote', label: 'x', url: 'https://rj-ai.estmere.com@evil.com' }]), false)
+  assert.equal(keepsThisDevice([LOCAL, { id: 'x', kind: 'remote', label: 'x', url: 'not a url' }]), false)
 })
