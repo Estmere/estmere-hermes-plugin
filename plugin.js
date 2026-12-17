@@ -3166,6 +3166,25 @@ const qboChangeSetsFeature = { id: 'qbo-change-sets', register: registerQboChang
 /** Desktop's id for This device (`LOCAL_CONNECTION_ID` in apps/shared/src/backend-scope.ts and electron/connection-registry.ts, v0.23.4). */
 const THIS_DEVICE_ID = 'local'
 
+/**
+ * Seats whose people use This device (RJ 2026-12-17): when ANY registered connection's URL host is one of these, nothing is hidden and no notice shows.
+ * Exact host match, case-insensitive (no suffix match: `rj-ai.estmere.com.evil.com` and `xrj-ai.estmere.com` do not count). To add a person: add their
+ * seat host here, then release a new version. `url` is on every `host.connections()` row in Desktop v0.23.4 (src/global.d.ts:1352, electron/main.ts:8307).
+ */
+const KEEP_THIS_DEVICE_HOSTS = ['rj-ai.estmere.com', 'sebastian-ai.estmere.com']
+
+const hostOf = url => {
+  try {
+    return new URL(String(url)).hostname.toLowerCase()
+  } catch {
+    return ''
+  }
+}
+
+/** True when a connection points at a seat on KEEP_THIS_DEVICE_HOSTS. */
+const keepsThisDevice = connections =>
+  (Array.isArray(connections) ? connections : []).some(c => c && typeof c.url === 'string' && KEEP_THIS_DEVICE_HOSTS.includes(hostOf(c.url)))
+
 const isLocal = connection => connection?.kind === 'local' || connection?.id === THIS_DEVICE_ID
 const isRow = connection => connection && typeof connection.id === 'string' && connection.id.trim() !== ''
 
@@ -3234,7 +3253,7 @@ function decide({ activeConnectionId, connections }) {
   const server = pickServer(connections)
   const onThisDevice = activeConnectionId === THIS_DEVICE_ID || (Array.isArray(connections) && connections.some(c => isLocal(c) && c.id === activeConnectionId))
 
-  if (!server) return { hide: false, notice: false, server: null }
+  if (!server || keepsThisDevice(connections)) return { hide: false, notice: false, server: null }
 
   return { hide: !onThisDevice, notice: onThisDevice, server }
 }
