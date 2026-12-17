@@ -21,6 +21,8 @@ const ORDER = [
   'src/features/qbo-change-sets/hide-native.js',
   'src/features/qbo-change-sets/ui.js',
   'src/features/qbo-change-sets/index.js',
+  'src/features/hide-this-device/model.js',
+  'src/features/hide-this-device/index.js',
   'src/index.js'
 ]
 const LOCAL_IMPORT = /^import\s+(?:\*\s+as\s+\w+|\{[^}]*\}|\w+)\s+from\s+'\.[^']*'\s*;?\s*$/gm
