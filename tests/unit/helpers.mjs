@@ -25,7 +25,7 @@ export const id = n => String(n).padStart(2, '0').repeat(16).slice(0, 32).replac
  * it does not hold is refused the way the real gateway refuses it ("session-scoped RPC rejected ... not in memory"), which is what the app's second connection
  * does when it is asked about a chat that lives on the first.
  */
-export function fakeConnection(name, chats = {}, { events = {}, noEvents = false, noPending = false } = {}) {
+export function fakeConnection(name, chats = {}, { epoch = null, events = {}, noEvents = false, noPending = false } = {}) {
   const calls = []
   const state = { chats: Object.fromEntries(Object.entries(chats).map(([sid, rows]) => [sid, [...rows]])) }
   const request = async (method, params) => {
@@ -36,6 +36,8 @@ export function fakeConnection(name, chats = {}, { events = {}, noEvents = false
     if (!rows) throw new Error(`session-scoped RPC rejected: method=${method} session_id='${params.session_id}' not in memory`)
     if (method === 'session.events.since') {
       if (noEvents) throw new Error('unknown method session.events.since')
+      // Hermes v1.0.3 (gateway/session_events.py::since): a cursor without the current replay epoch is answered with snapshot_required and no events.
+      if (epoch && params.replay_epoch !== epoch) return { count: 0, events: [], latest_seq: 9, replay_epoch: epoch, snapshot_required: true, truncated: true }
 
       return { events: (events[params.session_id] ?? []).map(e => ({ ...e })), latest_seq: 0, truncated: false }
     }

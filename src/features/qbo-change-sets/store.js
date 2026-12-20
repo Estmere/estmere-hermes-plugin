@@ -305,7 +305,13 @@ export function createStore({ request, routes = async () => [], activeRoute = ()
     let found = false
 
     try {
-      const result = await request(s.route, 'session.events.since', { last_seen: 0, session_id: sid })
+      let result = await request(s.route, 'session.events.since', { last_seen: 0, session_id: sid })
+
+      // Hermes v1.0.3 answers a cursor without its replay epoch with `snapshot_required` and no events (gateway/session_events.py::since): ask once more
+      // from the start with the epoch it just named. Still the same read-only replay of this chat on this chat's route.
+      if (result?.snapshot_required === true && typeof result.replay_epoch === 'string' && result.replay_epoch.length <= 200 && !result.events?.length) {
+        result = await request(s.route, 'session.events.since', { last_seen: 0, replay_epoch: result.replay_epoch, session_id: sid })
+      }
 
       for (const event of Array.isArray(result?.events) ? result.events : []) {
         if (event && event.type === 'tool.complete') {

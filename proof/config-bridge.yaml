@@ -1,0 +1,37 @@
+# Throwaway proof config: the member runtime's own approvals/mcp_cards block (copied from the managed layer) and the estie server entry with the SAME trust
+# policy, pointed at the fake MCP server in the container. The model is the scripted fake.
+model:
+  default: mock-model
+  provider: custom
+  base_url: "http://127.0.0.1:18080/v1"
+  context_length: 64000
+custom_providers:
+  - name: Mock
+    base_url: "http://127.0.0.1:18080/v1"
+    key_env: OPENAI_API_KEY
+auxiliary:
+  title_generation: {enabled: false}
+onboarding: {run: false}
+stt: {enabled: false}
+approvals:
+  # How long a card waits for the person's yes (seconds). Hermes's default is 300; a QuickBooks preview lives 15 minutes, so 10 minutes is the most a person is held to.
+  timeout: 600
+  mcp_cards:
+    style: plain
+    servers:
+      estie:
+        name: Estie
+        tools:
+          estmere_qbo_api_write: {kind: change, do: "change the books in QuickBooks (see below)", block: change_set}
+tools:
+  tool_search: {enabled: "on"}  # MCP tools deferred behind tool_search/tool_call, as on a member seat
+mcp_servers:
+  estie:
+    url: "http://127.0.0.1:18081/mcp"
+    trust: untrusted
+    cost_unit: writes
+    spend_limit: 0.5
+    connect_timeout: 30
+    timeout: 120
+    tool_costs:
+      estmere_qbo_api_write: {credits: 1, note: "changes, deletes or voids a QuickBooks entry; needs your yes every time"}
