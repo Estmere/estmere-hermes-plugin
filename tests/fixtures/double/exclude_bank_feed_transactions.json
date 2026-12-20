@@ -1,0 +1,72 @@
+{
+ "approval": {
+  "command": "Double wants to make a change: exclude bank transactions (they will not be posted) for client Acme Painting LLC (83024).\nHeads up: changes data in Double; needs your yes every time\n  Also sent: bankFeedTransactionIds, confirm (see the technical details below)\nNothing changes unless you approve it.\n\n── Technical details (exactly what will run) ──\nServer: double    Tool: exclude_bank_feed_transactions\nGate: a write-capable tool (no readOnlyHint=true annotation) on a server configured trust: untrusted; each call asks.\nCosts about 1 write (changes data in Double; needs your yes every time).\nSpend limit for this chat on 'double': 0.5 writes.\nArguments:\n{\n  \"clientId\": 83024,\n  \"bankFeedTransactionIds\": [\n    5550101,\n    5550102,\n    5550103\n  ],\n  \"confirm\": true\n}",
+  "request_id": "066177d726b541c480bb18e097f67b66"
+ },
+ "live": [
+  {
+   "payload": {
+    "args": {},
+    "name": "mcp__double__list_clients"
+   },
+   "session_id": "chat-1",
+   "type": "tool.start"
+  },
+  {
+   "payload": {
+    "args": {},
+    "is_error": false,
+    "name": "mcp__double__list_clients",
+    "result": "{\"result\": \"{\\\"clients\\\":[{\\\"id\\\":83024,\\\"name\\\":\\\"Acme Painting LLC\\\",\\\"platform\\\":\\\"qbo\\\",\\\"branchId\\\":null,\\\"archivedAt\\\":null,\\\"closeFrequency\\\":\\\"monthly\\\",\\\"assignees\\\":{\\\"preparer\\\":{\\\"userId\\\":38323,\\\"userName\\\":\\\"Erin Preparer\\\"},\\\"reviewer\\\":{\\\"userId\\\":38323,\\\"userName\\\":\\\"Erin Preparer\\\"},\\\"manager\\\":{\\\"userId\\\":31185,\\\"userName\\\":\\\"Morgan Manager\\\"}}}],\\\"total\\\":1}\"}"
+   },
+   "session_id": "chat-1",
+   "type": "tool.complete"
+  },
+  {
+   "payload": {
+    "args": {
+     "clientId": 83024,
+     "bankFeedTransactionIds": [
+      5550101,
+      5550102,
+      5550103
+     ],
+     "confirm": true
+    },
+    "name": "mcp__double__exclude_bank_feed_transactions"
+   },
+   "session_id": "chat-1",
+   "type": "tool.start"
+  },
+  {
+   "payload": {
+    "args": {
+     "clientId": 83024,
+     "bankFeedTransactionIds": [
+      5550101,
+      5550102,
+      5550103
+     ],
+     "confirm": true
+    },
+    "is_error": true,
+    "name": "mcp__double__exclude_bank_feed_transactions",
+    "result": "{\"error\": \"MCP tool 'exclude_bank_feed_transactions' on server 'double' was NOT run: this chat has used about 0 writes on 'double' and its spend limit is 0.5 writes. This call (about 1 write) needed an explicit approval and did not get one. Do not retry; tell the user the spend limit was reached.\"}"
+   },
+   "session_id": "chat-1",
+   "type": "tool.complete"
+  }
+ ],
+ "replay": [
+  {
+   "payload": {
+    "args": {},
+    "is_error": false,
+    "name": "mcp__double__list_clients",
+    "result": "{\"result\": \"{\\\"clients\\\":[{\\\"id\\\":83024,\\\"name\\\":\\\"Acme Painting LLC\\\",\\\"platform\\\":\\\"qbo\\\",\\\"branchId\\\":null,\\\"archivedAt\\\":null,\\\"closeFrequency\\\":\\\"monthly\\\",\\\"assignees\\\":{\\\"preparer\\\":{\\\"userId\\\":38323,\\\"userName\\\":\\\"Erin Preparer\\\"},\\\"reviewer\\\":{\\\"userId\\\":38323,\\\"userName\\\":\\\"Erin Preparer\\\"},\\\"manager\\\":{\\\"userId\\\":31185,\\\"userName\\\":\\\"Morgan Manager\\\"}}}],\\\"total\\\":1}\"}"
+   },
+   "type": "tool.complete"
+  }
+ ],
+ "scenario": "exclude_bank_feed_transactions"
+}

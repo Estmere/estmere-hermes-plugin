@@ -18,7 +18,7 @@ const STACK = '[data-approval-stack]'
 export const hideRule = (sessionId, requestId) => `${STACK}[data-session-id="${sessionId}"] ${CARD}[data-request-id="${requestId}"]`
 
 /** @param {{store: any, document?: Document, MutationObserverImpl?: any}} deps */
-export function installNativeHider({ store, document: doc = typeof document === 'undefined' ? null : document, MutationObserverImpl = typeof MutationObserver === 'undefined' ? null : MutationObserver }) {
+export function installNativeHider({ store, marker = 'data-estmere-replaced', document: doc = typeof document === 'undefined' ? null : document, MutationObserverImpl = typeof MutationObserver === 'undefined' ? null : MutationObserver }) {
   if (!doc) {
     return () => {}
   }
@@ -37,14 +37,14 @@ export function installNativeHider({ store, document: doc = typeof document === 
       const cards = [...stack.querySelectorAll(CARD)]
       const allTaken = cards.length > 0 && cards.every(card => taken.has(`${sid}\u0000${card.getAttribute('data-request-id') || ''}`))
 
-      stack.toggleAttribute('data-estmere-replaced', allTaken)
+      stack.toggleAttribute(marker, allTaken)
     }
   }
 
   const apply = () => {
     const taken = store.claimed().filter(c => isSessionId(c.sessionId) && isRequestId(c.requestId))
 
-    style.textContent = [...taken.map(c => `${hideRule(c.sessionId, c.requestId)} { display: none !important; }`), `${STACK}[data-estmere-replaced] { display: none !important; }`].join('\n')
+    style.textContent = [...taken.map(c => `${hideRule(c.sessionId, c.requestId)} { display: none !important; }`), `${STACK}[${marker}] { display: none !important; }`].join('\n')
     frames()
   }
 
@@ -59,6 +59,6 @@ export function installNativeHider({ store, document: doc = typeof document === 
     observer?.disconnect()
     style.remove()
 
-    for (const stack of doc.querySelectorAll(STACK)) stack.removeAttribute('data-estmere-replaced')
+    for (const stack of doc.querySelectorAll(STACK)) stack.removeAttribute(marker)
   }
 }

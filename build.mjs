@@ -21,6 +21,10 @@ const ORDER = [
   'src/features/qbo-change-sets/hide-native.js',
   'src/features/qbo-change-sets/ui.js',
   'src/features/qbo-change-sets/index.js',
+  'src/features/double-cards/model.js',
+  'src/features/double-cards/store.js',
+  'src/features/double-cards/ui.js',
+  'src/features/double-cards/index.js',
   'src/features/hide-this-device/model.js',
   'src/features/hide-this-device/index.js',
   'src/index.js'
