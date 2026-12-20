@@ -1,0 +1,42 @@
+{
+  "with_epoch": {
+    "count": 20,
+    "epoch": "026707a8a96a4c4c92d3d4bbe6590082",
+    "last_sequence": 20,
+    "latest_seq": 20,
+    "replay_epoch": "026707a8a96a4c4c92d3d4bbe6590082",
+    "snapshot_required": false,
+    "truncated": false
+  },
+  "with_epoch_tool_events": [
+    {
+      "name": "tool_call",
+      "type": "tool.generating"
+    },
+    {
+      "name": "mcp__estie__estmere_qbo_api_preview",
+      "type": "tool.start"
+    },
+    {
+      "name": "mcp__estie__estmere_qbo_api_preview",
+      "type": "tool.complete"
+    },
+    {
+      "name": "tool_call",
+      "type": "tool.generating"
+    },
+    {
+      "name": "mcp__estie__estmere_qbo_api_write",
+      "type": "tool.start"
+    }
+  ],
+  "without_epoch": {
+    "count": 0,
+    "epoch": "026707a8a96a4c4c92d3d4bbe6590082",
+    "last_sequence": 20,
+    "latest_seq": 20,
+    "replay_epoch": "026707a8a96a4c4c92d3d4bbe6590082",
+    "snapshot_required": true,
+    "truncated": true
+  }
+}

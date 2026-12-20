@@ -67,6 +67,16 @@ def find_preview(content, depth=0):
     return None
 
 
+PREVIEW = "mcp__estie__estmere_qbo_api_preview"
+WRITE = "mcp__estie__estmere_qbo_api_write"
+# ESTMERE_PROOF_BRIDGE=1: call the tools through the tool_call bridge, as a seat with tool_search on does (RJ's, Dec 19); =batch: two previews in ONE tool_call
+BRIDGE = os.environ.get("ESTMERE_PROOF_BRIDGE", "")
+
+
+def call(name, args):
+    return ("tool_call", {"calls": [{"name": name, "arguments": args}]}) if BRIDGE else (name, args)
+
+
 def decide(body):
     messages, tools = body.get("messages", []), body.get("tools")
     last = messages[-1] if messages else {}
@@ -74,17 +84,20 @@ def decide(body):
         called = {}
         for m in messages:
             for tc in m.get("tool_calls") or []:
-                called[tc["id"]] = tc["function"]["name"]
+                called[tc["id"]] = tc["function"]["name"] + " " + (tc["function"].get("arguments") or "")
         which = called.get(last.get("tool_call_id"), "")
-        if which.endswith("estmere_qbo_api_preview"):
+        if "estmere_qbo_api_preview" in which:
             found = find_preview(last.get("content"))
-            name = tool_name(tools, "estmere_qbo_api_write")
+            name = WRITE if BRIDGE else tool_name(tools, "estmere_qbo_api_write")
             if found and name:
-                return {"tool": (name, {"preview_id": found[0], "change_set": found[1]})}
+                return {"tool": call(name, {"preview_id": found[0], "change_set": found[1]})}
         return {"text": "Done. That is everything the proof asks of me."}
-    name = tool_name(tools, "estmere_qbo_api_preview")
+    name = PREVIEW if BRIDGE else tool_name(tools, "estmere_qbo_api_preview")
+    args = {"client": "Acme Co", "entity": "JournalEntry", "operation": "update", "summary": "proof", "body": {"Id": "145"}}
+    if BRIDGE == "batch":
+        return {"tool": ("tool_call", {"calls": [{"name": PREVIEW, "arguments": args}, {"name": PREVIEW, "arguments": {**args, "summary": "proof 2"}}]})}
     if name:
-        return {"tool": (name, {"client": "Acme Co", "entity": "JournalEntry", "operation": "update", "summary": "proof", "body": {"Id": "145"}})}
+        return {"tool": call(name, args)}
     return {"text": "The proof tools are not available."}
 
 

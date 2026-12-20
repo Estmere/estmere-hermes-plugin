@@ -25,3 +25,18 @@ WS_A=ws://127.0.0.1:19401/api/ws WS_B=ws://127.0.0.1:19402/api/ws CHROME=<chrome
 Four scenarios (`scripts/shoot-live.mjs`): the new plugin with the app's focused chat on the OTHER connection and no directive (one card per chat, native hidden); Approve on
 the chat of connection A and Reject on the chat of connection B (afterwards the runtimes' own logs show `choice=once` + the write on A, `choice=deny` + no write on B); no
 plugin (the native card as today); release 0.1.1 in the same state (its card has no buttons, and A's log shows `approval.pending` for B's chat id `not in memory`).
+
+## v1.0.3 seats: previews called through `tool_call` (0.1.14)
+
+A seat with `tool_search` on (RJ's, Dec 19) has the model call the Estie tools through the `tool_call` bridge. What the member runtime then really sends, captured
+from `estmere-member:v103-0d1146454-r2` (Hermes v1.0.3) with `ESTMERE_PROOF_BRIDGE=1` (`=batch`: two previews in one `tool_call`) and `config-bridge.yaml`:
+
+```sh
+docker run -d --name proof-bridge ... -e ESTMERE_PROOF_FIXTURE=set-ar-mixed -e ESTMERE_PROOF_BRIDGE=1 -e ESTMERE_PROOF_CONFIG=config-bridge.yaml -p 127.0.0.1:19413:9119 ... <v103 image> /proof/run.sh
+node proof/capture-events.mjs 'ws://127.0.0.1:19413/api/ws?token=<throwaway>' out.json   # approves the preview if asked, denies the write
+```
+
+- The live `tool.complete` names the preview tool itself (Hermes unwraps `tool_call`, each entry of a batch too) and carries the raw gateway envelope, not the
+  `<untrusted_tool_result>` block the model sees. Saved as `tests/fixtures/events-v103/`.
+- `session.events.since` without the runtime's `replay_epoch` answers `snapshot_required` with no events; 0.1.14 asks once more with the epoch it returned.
+- The fake MCP's `readOnlyHint` is not honoured on v1.0.3, so the runtime asks before the preview too; the capture script approves that one.
