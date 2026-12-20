@@ -1,0 +1,36 @@
+{
+ "approval": {
+  "command": "Double wants to make a change: change a month-end close's status.\nHeads up: changes data in Double; needs your yes every time\n  Also sent: endCloseId, preparer, reviewer (see the technical details below)\nNothing changes unless you approve it.\n\n── Technical details (exactly what will run) ──\nServer: double    Tool: update_end_close\nGate: a write-capable tool (no readOnlyHint=true annotation) on a server configured trust: untrusted; each call asks.\nCosts about 1 write (changes data in Double; needs your yes every time).\nSpend limit for this chat on 'double': 0.5 writes.\nArguments:\n{\n  \"endCloseId\": 3981219,\n  \"preparer\": 31137,\n  \"reviewer\": 31137\n}",
+  "request_id": "4597f69315c448d58214117a9a5018ac"
+ },
+ "live": [
+  {
+   "payload": {
+    "args": {
+     "endCloseId": 3981219,
+     "preparer": 31137,
+     "reviewer": 31137
+    },
+    "name": "mcp__double__update_end_close"
+   },
+   "session_id": "chat-1",
+   "type": "tool.start"
+  },
+  {
+   "payload": {
+    "args": {
+     "endCloseId": 3981219,
+     "preparer": 31137,
+     "reviewer": 31137
+    },
+    "is_error": true,
+    "name": "mcp__double__update_end_close",
+    "result": "{\"error\": \"MCP tool 'update_end_close' on server 'double' was NOT run: this chat has used about 0 writes on 'double' and its spend limit is 0.5 writes. This call (about 1 write) needed an explicit approval and did not get one. Do not retry; tell the user the spend limit was reached.\"}"
+   },
+   "session_id": "chat-1",
+   "type": "tool.complete"
+  }
+ ],
+ "replay": [],
+ "scenario": "update_end_close_cold"
+}

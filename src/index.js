@@ -4,12 +4,13 @@
 // Imports the loader allows: `@hermes/plugin-sdk`, `react`, `react/jsx-runtime`.
 import * as sdk from '@hermes/plugin-sdk'
 
+import { doubleCardsFeature } from './features/double-cards/index.js'
 import { thisDeviceFeature } from './features/hide-this-device/index.js'
 import { qboChangeSetsFeature } from './features/qbo-change-sets/index.js'
 
 export const VERSION = '__VERSION__'
 
-const FEATURES = [qboChangeSetsFeature, thisDeviceFeature]
+const FEATURES = [qboChangeSetsFeature, doubleCardsFeature, thisDeviceFeature]
 
 export default {
   id: 'estmere',

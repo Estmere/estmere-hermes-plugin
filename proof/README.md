@@ -40,3 +40,23 @@ node proof/capture-events.mjs 'ws://127.0.0.1:19413/api/ws?token=<throwaway>' ou
   `<untrusted_tool_result>` block the model sees. Saved as `tests/fixtures/events-v103/`.
 - `session.events.since` without the runtime's `replay_epoch` answers `snapshot_required` with no events; 0.1.14 asks once more with the epoch it returned.
 - The fake MCP's `readOnlyHint` is not honoured on v1.0.3, so the runtime asks before the preview too; the capture script approves that one.
+
+## Double cards (0.1.15)
+
+What a member runtime really asks for a carded Double write, captured from `estmere-member:v103-0d1146454-r2` (the image RJ's seat runs) with the managed
+`mcp_cards` wording of template 0.9.49 (`config-double.yaml`) and a fake Double server holding SYNTHETIC people and clients (`double-fakes.py`; the ids of RJ's
+Dec 20 `update_end_close` call are kept, so that write's arguments are his byte for byte). The model calls Double through the `tool_call` bridge, reads first,
+then the write; the capture approves the reads and DENIES every write (the fake logs no `WRITE called`).
+
+```sh
+mkdir -p /tmp/estmere-double-proof && cp proof/double-fakes.py proof/run.sh proof/config-double.yaml proof/capture-double.mjs /tmp/estmere-double-proof/
+docker run -d --name proof-double --user 10000:10000 --tmpfs /opt/data:uid=10000,gid=10000,mode=0755 -v /tmp/estmere-double-proof:/proof:ro \
+  -e HERMES_HOME=/opt/data/lead -e ESTMERE_PROOF_FAKES=double-fakes.py -e ESTMERE_PROOF_CONFIG=config-double.yaml -e HERMES_DASHBOARD_SESSION_TOKEN=<throwaway> \
+  -p 127.0.0.1:19421:9119 --entrypoint sh <v103 image> /proof/run.sh
+node /tmp/estmere-double-proof/capture-double.mjs 'ws://127.0.0.1:19421/api/ws?token=<throwaway>' out     # one chat per scenario
+node proof/double-fixtures.mjs out tests/fixtures/double
+```
+
+- The native card for RJ's call says only `Double wants to make a change: change a month-end close's status.` and `Also sent: endCloseId, preparer, reviewer`.
+- Live `tool.start` / `tool.complete` name the inner Double tool (Hermes unwraps `tool_call`) and carry the raw `{"result": "<json>"}` envelope.
+- `update_end_close_cold` is the same write with no read before it: the card is drawn with `(name not found)` / `(current not known)`.

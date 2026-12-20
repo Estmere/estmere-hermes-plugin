@@ -1,0 +1,70 @@
+{
+ "approval": {
+  "command": "Double wants to make a change: add a new Double user to the firm.\nHeads up: changes data in Double; needs your yes every time\n  Name: \"Jamie Newhire\"\n  Email: \"jamie@example.com\"\n  Role: \"Standard\"\n  Also sent: selectedAccounts (see the technical details below)\nNothing changes unless you approve it.\n\n── Technical details (exactly what will run) ──\nServer: double    Tool: create_user\nGate: a write-capable tool (no readOnlyHint=true annotation) on a server configured trust: untrusted; each call asks.\nCosts about 1 write (changes data in Double; needs your yes every time).\nSpend limit for this chat on 'double': 0.5 writes.\nArguments:\n{\n  \"name\": \"Jamie Newhire\",\n  \"email\": \"jamie@example.com\",\n  \"role\": \"Standard\",\n  \"selectedAccounts\": [\n    83024\n  ]\n}",
+  "request_id": "fa8baa21062f469ab48cbbdeee840674"
+ },
+ "live": [
+  {
+   "payload": {
+    "args": {},
+    "name": "mcp__double__list_clients"
+   },
+   "session_id": "chat-1",
+   "type": "tool.start"
+  },
+  {
+   "payload": {
+    "args": {},
+    "is_error": false,
+    "name": "mcp__double__list_clients",
+    "result": "{\"result\": \"{\\\"clients\\\":[{\\\"id\\\":83024,\\\"name\\\":\\\"Acme Painting LLC\\\",\\\"platform\\\":\\\"qbo\\\",\\\"branchId\\\":null,\\\"archivedAt\\\":null,\\\"closeFrequency\\\":\\\"monthly\\\",\\\"assignees\\\":{\\\"preparer\\\":{\\\"userId\\\":38323,\\\"userName\\\":\\\"Erin Preparer\\\"},\\\"reviewer\\\":{\\\"userId\\\":38323,\\\"userName\\\":\\\"Erin Preparer\\\"},\\\"manager\\\":{\\\"userId\\\":31185,\\\"userName\\\":\\\"Morgan Manager\\\"}}}],\\\"total\\\":1}\"}"
+   },
+   "session_id": "chat-1",
+   "type": "tool.complete"
+  },
+  {
+   "payload": {
+    "args": {
+     "name": "Jamie Newhire",
+     "email": "jamie@example.com",
+     "role": "Standard",
+     "selectedAccounts": [
+      83024
+     ]
+    },
+    "name": "mcp__double__create_user"
+   },
+   "session_id": "chat-1",
+   "type": "tool.start"
+  },
+  {
+   "payload": {
+    "args": {
+     "name": "Jamie Newhire",
+     "email": "jamie@example.com",
+     "role": "Standard",
+     "selectedAccounts": [
+      83024
+     ]
+    },
+    "is_error": true,
+    "name": "mcp__double__create_user",
+    "result": "{\"error\": \"MCP tool 'create_user' on server 'double' was NOT run: this chat has used about 0 writes on 'double' and its spend limit is 0.5 writes. This call (about 1 write) needed an explicit approval and did not get one. Do not retry; tell the user the spend limit was reached.\"}"
+   },
+   "session_id": "chat-1",
+   "type": "tool.complete"
+  }
+ ],
+ "replay": [
+  {
+   "payload": {
+    "args": {},
+    "is_error": false,
+    "name": "mcp__double__list_clients",
+    "result": "{\"result\": \"{\\\"clients\\\":[{\\\"id\\\":83024,\\\"name\\\":\\\"Acme Painting LLC\\\",\\\"platform\\\":\\\"qbo\\\",\\\"branchId\\\":null,\\\"archivedAt\\\":null,\\\"closeFrequency\\\":\\\"monthly\\\",\\\"assignees\\\":{\\\"preparer\\\":{\\\"userId\\\":38323,\\\"userName\\\":\\\"Erin Preparer\\\"},\\\"reviewer\\\":{\\\"userId\\\":38323,\\\"userName\\\":\\\"Erin Preparer\\\"},\\\"manager\\\":{\\\"userId\\\":31185,\\\"userName\\\":\\\"Morgan Manager\\\"}}}],\\\"total\\\":1}\"}"
+   },
+   "type": "tool.complete"
+  }
+ ],
+ "scenario": "create_user"
+}

@@ -1,0 +1,50 @@
+# Throwaway proof config for the Double cards: the member runtime's own approvals.mcp_cards Double block (copied from the managed layer, template 0.9.49) and a
+# double server entry with the SAME trust policy, pointed at the fake Double server in the container. The model is the scripted fake (double-fakes.py).
+model:
+  default: mock-model
+  provider: custom
+  base_url: "http://127.0.0.1:18080/v1"
+  context_length: 64000
+custom_providers:
+  - name: Mock
+    base_url: "http://127.0.0.1:18080/v1"
+    key_env: OPENAI_API_KEY
+auxiliary:
+  title_generation: {enabled: false}
+onboarding: {run: false}
+stt: {enabled: false}
+approvals:
+  timeout: 600
+  mcp_cards:
+    style: plain
+    servers:
+      double:
+        name: Double
+        subjects:
+          clientId: {label: client, lookup: [list_clients, get_client]}
+        tools:
+          add_question: {kind: post, do: "send the client a question (the client sees it)", show: {subject: Subject, message: Question}}
+          create_client: {kind: change, do: "add a new client to Double", show: {name: Client}}
+          create_user: {kind: change, do: "add a new Double user to the firm", show: {name: Name, email: Email, role: Role}}
+          update_user: {kind: change, do: "change a Double user's details or access"}
+          update_end_close: {kind: change, do: "change a month-end close's status"}
+          exclude_bank_feed_transactions: {kind: change, do: "exclude bank transactions (they will not be posted)"}
+          delete_bank_feed_rule: {kind: delete, do: "delete bank feed rules"}
+tools:
+  tool_search: {enabled: "on"}  # MCP tools deferred behind tool_search/tool_call, as on RJ's seat
+mcp_servers:
+  double:
+    url: "http://127.0.0.1:18082/mcp"
+    trust: untrusted
+    cost_unit: writes
+    spend_limit: 0.5
+    connect_timeout: 30
+    timeout: 120
+    tool_costs:
+      add_question: {credits: 1, note: "changes data in Double; needs your yes every time"}
+      create_client: {credits: 1, note: "changes data in Double; needs your yes every time"}
+      create_user: {credits: 1, note: "changes data in Double; needs your yes every time"}
+      update_user: {credits: 1, note: "changes data in Double; needs your yes every time"}
+      update_end_close: {credits: 1, note: "changes data in Double; needs your yes every time"}
+      exclude_bank_feed_transactions: {credits: 1, note: "changes data in Double; needs your yes every time"}
+      delete_bank_feed_rule: {credits: 1, note: "changes data in Double; needs your yes every time"}
