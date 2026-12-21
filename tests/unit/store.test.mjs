@@ -79,6 +79,39 @@ describe('estmere store: one card per pending approval, in the chat it belongs t
     assert.deepEqual(store.cardsFor('s'), [])
   })
 
+  it('two same-text previews (0.1.17, Dec 21): the approval naming the second preview_id in its Arguments draws the card for the second only', async () => {
+    const named = fixture('je-edit').preview_id
+    const conn = fakeConnection('a', { s: [row('je-edit', 'req-1')] })
+    const store = mk(single(conn))
+
+    store.ingest(inSession(previewEvent(id(1), fixture('je-edit')), 's'))
+    store.ingest(inSession(previewEvent(named, fixture('je-edit')), 's'))
+    await store.sweep('s')
+    assert.deepEqual(store.cardsFor('s').map(c => [c.previewId, c.requestId, c.status]), [[named, 'req-1', 'pending']])
+    assert.equal(store.statusOf(id(1)).kind, 'none')
+    assert.deepEqual(store.mismatchesFor('s'), [], 'the text matches: no mismatch note')
+    assert.equal(conn.calls.filter(c => c.method === 'approval.respond').length, 0)
+  })
+
+  it('two same-text previews: an approval naming neither id, or no preview_id at all, stays native', async () => {
+    const named = fixture('je-edit').preview_id
+    const command = filtered(nativeCommand('je-edit'))
+    const noId = command.replace(`  "preview_id": "${named}",\n`, '')
+    const humanOnly = noId.replace('Nothing is sent to QuickBooks until you approve.', `Nothing is sent to QuickBooks until you approve.\n  "preview_id": "${id(2)}",`)
+
+    assert.notEqual(noId, command, 'the fixture really loses its preview_id')
+    for (const cmd of [command, noId, humanOnly]) {
+      const conn = fakeConnection('a', { s: [{ command: cmd, request_id: 'req-1' }] })
+      const store = mk(single(conn))
+
+      store.ingest(inSession(previewEvent(id(1), fixture('je-edit')), 's'))
+      store.ingest(inSession(previewEvent(id(2), fixture('je-edit')), 's'))
+      await store.sweep('s')
+      assert.deepEqual(store.cardsFor('s'), [])
+      assert.deepEqual(store.mismatchesFor('s'), [])
+    }
+  })
+
   it('an approval answered somewhere else (the native card, a timeout) leaves the card as answered, and a late click answers nothing', async () => {
     const conn = fakeConnection('a', { s: [row('je-edit', 'req-1')] })
     const store = mk(single(conn))

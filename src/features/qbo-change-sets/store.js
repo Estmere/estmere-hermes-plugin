@@ -11,7 +11,7 @@
 // buttons send) and the read-only `session.events.since`. One approval is answered at most once, only when its text is the very text the gateway made for that
 // preview, only after the person pressed Approve or Reject on the card for it, and only through the route that answered `approval.pending` for that chat.
 
-import { isApprovalFor, previewFromEvent, WRITE_TOOL_LINE } from './model.js'
+import { isApprovalFor, previewFromEvent, previewIdNamed, WRITE_TOOL_LINE } from './model.js'
 
 export const MAX_KEPT = 48
 export const RECOVER_TRIES = 3
@@ -154,7 +154,16 @@ export function createStore({ request, routes = async () => [], activeRoute = ()
     return null
   }
 
+  // Previews of this chat whose text the approval holds. Two with the same text (the agent re-previewed the same change) are narrowed to the one whose
+  // preview_id the write call names in its Arguments; if it names none or several of them, the native card stays.
   const candidatesFor = (sid, command) => [...previews].filter(([, p]) => p.session === sid && isApprovalFor(command, p.wire.text))
+  const narrowed = (matches, command) => {
+    if (matches.length <= 1) return matches
+
+    const named = previewIdNamed(command)
+
+    return named ? matches.filter(([previewId]) => previewId === named) : matches
+  }
 
   /** One pass for one chat: read its pending approvals, tie each to exactly one preview, note the ones answered elsewhere. */
   async function pass(sid, mayRecover) {
@@ -195,8 +204,10 @@ export function createStore({ request, routes = async () => [], activeRoute = ()
 
       const matches = candidatesFor(sid, row.command)
 
-      if (matches.length === 1) {
-        live.set(matches[0][0], id) // two previews with the same text would be ambiguous: left to the native card
+      const chosen = narrowed(matches, row.command)
+
+      if (chosen.length === 1) {
+        live.set(chosen[0][0], id) // two same-text previews the call does not tell apart are ambiguous: left to the native card
       } else if (matches.length === 0 && typeof row.command === 'string' && WRITE_TOOL_LINE.test(row.command)) {
         writeWithoutPreview = true
         unmatched.push(id)

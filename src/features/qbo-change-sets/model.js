@@ -1557,6 +1557,28 @@ function parseLinkCard(raw, ledgerItems) {
 export const normText = (value) => String(value).replace(/⟨\+\d+ whitespace chars⟩/g, '').replace(/\s+/g, '');
 /** The line core patch 0002 writes into every plain card (not agent-controlled): which server and tool the approval is for. */
 export const WRITE_TOOL_LINE = /^Server: estie {4}Tool: estmere_qbo_api_write$/m;
+/** The `preview_id` the write call names, read only from the Arguments JSON core prints under the write-tool line: one top-level line
+ *  `  "preview_id": "<id>"` (JSON escapes every newline inside a string value, so no value can forge such a line). Null when there is no Arguments block,
+ *  no such line, more than one, or the id is not a preview id. Never read from the human-readable text above the tool line. */
+export function previewIdNamed(command) {
+    if (typeof command !== 'string') {
+        return null;
+    }
+    const tool = WRITE_TOOL_LINE.exec(command);
+    if (!tool) {
+        return null;
+    }
+    const after = command.slice(tool.index + tool[0].length);
+    const args = /\nArguments:\n\{\n/.exec(after);
+    if (!args) {
+        return null;
+    }
+    const block = after.slice(args.index + args[0].length);
+    const end = block.search(/^\}$/m);
+    const body = end < 0 ? block : block.slice(0, end);
+    const named = [...body.matchAll(/^ {2}"preview_id": "([^"\\]*)",?$/gm)];
+    return named.length === 1 && isPreviewId(named[0][1]) ? named[0][1] : null;
+}
 /** True when `command` (a pending approval's text) is the approval for exactly this gateway text. */
 export function isApprovalFor(command, previewText) {
     return typeof command === 'string' && WRITE_TOOL_LINE.test(command) && normText(command).includes(normText(previewText));
