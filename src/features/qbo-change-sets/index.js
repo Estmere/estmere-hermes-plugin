@@ -4,7 +4,7 @@
 // so it is drawn from what Hermes is asking in THAT chat and what the gateway returned for the preview in THAT chat, with no help from the assistant's text.
 // The assistant's `::estmere-changeset{…}` line is only a harmless fallback (one line, never a second card).
 //
-// Areas used (all present on the Desktop members run, v0.23.4): `ctx.onEvent('tool.complete')`, `composer.top` + `useComposerSession`, `host.request`,
+// Areas used (all present on the Desktop members run, v0.23.4): `ctx.onEvent('tool.complete' | 'tool.start')`, `composer.top` + `useComposerSession`, `host.request`,
 // `host.profileRoutes` / `host.requestProfile` (to reach the connection a chat lives on when it is not the active one), and `TRANSCRIPT_DIRECTIVE_AREA`.
 // Nothing here reaches the server except `approval.pending`, `approval.respond` and the read-only `session.events.since`.
 import { installNativeHider } from './hide-native.js'
@@ -51,6 +51,11 @@ function registerQboChangeSets({ ctx, sdk }) {
 
   ctx.onEvent('tool.complete', event => {
     store.ingest(event)
+  })
+
+  // The QuickBooks write starting in a chat: its approval is coming, so that chat is watched even when this window missed its preview event.
+  ctx.onEvent('tool.start', event => {
+    store.started(event)
   })
 
   const contributions = [{ area: sdk.COMPOSER_AREAS.top, id: 'changeset-card', render: composerTopView(store, sdk.useComposerSession) }]

@@ -30,6 +30,21 @@ const SESSION_ID_RE = /^[A-Za-z0-9_.-]{1,120}$/
 export const isSessionId = value => typeof value === 'string' && SESSION_ID_RE.test(value)
 
 /** The same connection: an `ACTIVE` route is the same only while the app's active gateway is still the one that answered. */
+const WRITE_TOOL = 'mcp__estie__estmere_qbo_api_write'
+
+/** A tool event of the gateway's QuickBooks write: the tool by its exact wire name, or a `tool_call` bridge call naming it. */
+export function isQboWrite(payload) {
+  if (!payload || typeof payload !== 'object') return false
+  if (payload.name === WRITE_TOOL) return true
+  if (payload.name !== 'tool_call') return false
+
+  try {
+    return JSON.stringify(payload.args ?? payload.context ?? '').slice(0, 20000).includes(`"${WRITE_TOOL}"`)
+  } catch {
+    return false
+  }
+}
+
 const sameRoute = (a, b) => a === b || Boolean(a && b && a.active && b.active && (a.connectionId ?? null) === (b.connectionId ?? null))
 
 /**
@@ -45,13 +60,14 @@ const sameRoute = (a, b) => a === b || Boolean(a && b && a.active && b.active &&
 export function createStore({ request, routes = async () => [], activeRoute = () => ACTIVE, gatewayOpen = () => true, setTimer = setInterval, clearTimer = clearInterval, now = Date.now }) {
   const previews = new Map() // preview_id -> {wire, session: string | null}
   const cards = new Map() // preview_id -> {sessionId, requestId, status, choice, error, settledAt}
-  const sessions = new Map() // session id -> {route, misses, retryAt, refs, until, recoverTries, recoverAt}
+  const sessions = new Map() // session id -> {route, misses, retryAt, refs, until, recoverTries, recoverAt, lookedAt}
   const answered = new Set() // request_ids already answered by this store
   const claims = new Map() // request_id -> number of mounted cards holding it
   const listeners = new Set()
   let version = 0
   let timer = null
   const sweeping = new Map() // session id -> promise
+  const mismatches = new Map() // session id -> the request ids (space-joined) of its QuickBooks write approvals whose text matches none of its previews
   let disposed = false
 
   const bump = () => {
@@ -61,7 +77,7 @@ export function createStore({ request, routes = async () => [], activeRoute = ()
 
   const session = sid => {
     if (!sessions.has(sid)) {
-      sessions.set(sid, { misses: 0, recoverAt: 0, recoverTries: 0, refs: 0, retryAt: 0, route: null, until: 0 })
+      sessions.set(sid, { lookedAt: -Infinity, misses: 0, recoverAt: 0, recoverTries: 0, refs: 0, retryAt: 0, route: null, until: 0 })
     }
 
     return sessions.get(sid)
@@ -160,12 +176,14 @@ export function createStore({ request, routes = async () => [], activeRoute = ()
         }
       }
 
+      if (mismatches.delete(sid)) lost = true
       if (lost) bump()
 
       return
     }
 
     const live = new Map() // preview_id -> request_id
+    const unmatched = [] // QuickBooks write approvals of this chat that match none of this chat's previews
     let writeWithoutPreview = false
 
     for (const row of rows) {
@@ -181,10 +199,18 @@ export function createStore({ request, routes = async () => [], activeRoute = ()
         live.set(matches[0][0], id) // two previews with the same text would be ambiguous: left to the native card
       } else if (matches.length === 0 && typeof row.command === 'string' && WRITE_TOOL_LINE.test(row.command)) {
         writeWithoutPreview = true
+        unmatched.push(id)
       }
     }
 
-    let changed = false
+    // A write whose text is not the text of any preview this chat made is refused by the gateway (change_set_mismatch). Only said when this chat HAS a
+    // preview to compare with; the native card stays, nothing is drawn, claimed or answered for it.
+    const hasPreview = [...previews.values()].some(p => p.session === sid)
+    const differs = hasPreview ? unmatched.sort().join(' ') : ''
+    let changed = (mismatches.get(sid) ?? '') !== differs
+
+    if (differs) mismatches.set(sid, differs)
+    else mismatches.delete(sid)
 
     for (const [previewId, requestId] of live) {
       const card = cards.get(previewId)
@@ -302,7 +328,15 @@ export function createStore({ request, routes = async () => [], activeRoute = ()
     s.recoverAt = now()
     s.recoverTries += 1
 
+    return (await replay(sid)).found
+  }
+
+  // The chat's own replay, read once: the previews in it are kept (`found`), and `open` says the last of them has no QuickBooks write completed after it
+  // (the approval for it may still be coming).
+  async function replay(sid) {
+    const s = session(sid)
     let found = false
+    let open = false
 
     try {
       let result = await request(s.route, 'session.events.since', { last_seen: 0, session_id: sid })
@@ -315,14 +349,35 @@ export function createStore({ request, routes = async () => [], activeRoute = ()
 
       for (const event of Array.isArray(result?.events) ? result.events : []) {
         if (event && event.type === 'tool.complete') {
-          found = ingestQuiet({ payload: event.payload, session_id: sid, type: 'tool.complete' }) || found
+          if (ingestQuiet({ payload: event.payload, session_id: sid, type: 'tool.complete' })) {
+            found = true
+            open = true
+          } else if (isQboWrite(event.payload)) {
+            open = false
+          }
         }
       }
     } catch {
       // An older server without the method: the live event (or the native card) is all there is.
     }
 
-    return found
+    return { found, open }
+  }
+
+  // A chat whose composer just opened, with no preview known for it here: its replay may hold one this window never saw live (the chat was opened late,
+  // the app reconnected). If the last one still waits for its write, watch the chat for that approval. Once per opening, at most every RECOVER_GAP_MS.
+  async function lookBack(sid) {
+    const s = session(sid)
+
+    if (disposed || s.refs <= 0 || !s.route || wantsPolling(s) || [...previews.values()].some(p => p.session === sid) || now() - s.lookedAt < RECOVER_GAP_MS) {
+      return
+    }
+
+    s.lookedAt = now()
+
+    if ((await replay(sid)).open && !disposed && s.refs > 0) {
+      watch(sid)
+    }
   }
 
   // Ingest without starting another watch/sweep (recover() runs inside a sweep).
@@ -390,8 +445,22 @@ export function createStore({ request, routes = async () => [], activeRoute = ()
 
   const visible = card => card.status === 'pending' || card.status === 'sending' || card.status === 'failed' || ((card.status === 'approved' || card.status === 'rejected') && now() - card.settledAt < SETTLE_MS)
 
+  /** A `tool.start` of a chat: the QuickBooks write starting means its approval is about to be asked there, so watch that chat for it. */
+  function started(event) {
+    const sid = typeof event?.session_id === 'string' && isSessionId(event.session_id) ? event.session_id : null
+
+    if (!sid || disposed || !isQboWrite(event?.payload)) {
+      return false
+    }
+
+    watch(sid)
+
+    return true
+  }
+
   return {
     ingest,
+    started,
     recover,
     sweep,
 
@@ -414,6 +483,9 @@ export function createStore({ request, routes = async () => [], activeRoute = ()
 
       return respond(previewId, choice).then(() => true)
     },
+
+    /** The QuickBooks write approvals pending in this chat whose text is not the text of any preview this chat made (the gateway will refuse them). */
+    mismatchesFor: sid => (sid && mismatches.get(sid) ? mismatches.get(sid).split(' ') : []),
 
     /** Where a preview stands: 'none' before any approval for it has been seen. */
     statusOf(previewId) {
@@ -440,7 +512,7 @@ export function createStore({ request, routes = async () => [], activeRoute = ()
       }
 
       ensureTimer()
-      void sweep(sid)
+      void sweep(sid).then(() => lookBack(sid)).catch(() => {})
 
       let released = false
 

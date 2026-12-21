@@ -433,3 +433,71 @@ describe('estmere store: an answer goes only to the approval, chat and connectio
     assert.equal(conn.calls.filter(c => c.method === 'approval.respond').length, 0)
   })
 })
+
+describe('estmere store: a chat opened before its approval arrives (0.1.16, Dec 21 case 1)', () => {
+  const settle = () => new Promise(resolve => setTimeout(resolve, 5))
+  const ticking = () => {
+    const state = { t: 0, timers: [] }
+
+    return Object.assign(state, {
+      clearTimer: () => state.timers.splice(0),
+      now: () => state.t,
+      setTimer: fn => (state.timers.push(fn), state.timers.length),
+      async tick(ms = 1200) {
+        state.t += ms
+        state.timers.forEach(fn => fn())
+        await settle()
+      }
+    })
+  }
+
+  it('composer mounted first, preview missed live, approval pending later: the Estmere card is drawn within one poll interval', async () => {
+    const clock = ticking()
+    const real = realEvent('je-edit')
+    const conn = fakeConnection('a', { s: [] }, { events: { s: [{ payload: real.payload, type: 'tool.complete' }] } })
+    const store = mk(single(conn), clock)
+
+    store.retain('s') // the chat is opened while the agent is still writing the write call: nothing pending yet, and no live preview event in this window
+    await settle()
+    assert.deepEqual(store.cardsFor('s'), [])
+    conn.state.chats.s.push(row('je-edit', 'req-1')) // the approval arrives
+    await clock.tick()
+    assert.deepEqual(store.cardsFor('s').map(c => [c.requestId, c.status]), [['req-1', 'pending']])
+    assert.equal(conn.calls.filter(c => c.method === 'approval.respond').length, 0, 'drawing a card answers nothing')
+  })
+
+  it('a live tool.start of the QuickBooks write (direct or through tool_call) starts the watch for that chat', async () => {
+    const clock = ticking()
+    const real = realEvent('je-edit')
+    const events = { s: [] }
+    const conn = fakeConnection('a', { s: [] }, { events })
+    const store = mk(single(conn), clock)
+
+    store.retain('s')
+    await settle()
+    assert.equal(clock.timers.length, 0, 'no QuickBooks activity in the chat: no polling')
+    events.s.push({ payload: real.payload, type: 'tool.complete' }) // the preview ran while this window was reconnecting: only the replay has it
+    assert.equal(store.started({ payload: { args: { calls: [{ name: 'mcp__estie__estmere_qbo_api_write' }] }, name: 'tool_call' }, session_id: 's', type: 'tool.start' }), true)
+    assert.equal(clock.timers.length, 1)
+    await settle()
+    conn.state.chats.s.push(row('je-edit', 'req-1'))
+    await clock.tick(5000)
+    assert.deepEqual(store.cardsFor('s').map(c => c.requestId), ['req-1'])
+    assert.equal(store.started({ payload: { name: 'mcp__estie__estmere_qbo_api_read' }, session_id: 's', type: 'tool.start' }), false)
+    assert.equal(store.started({ payload: { name: 'mcp__estie__estmere_qbo_api_write' }, type: 'tool.start' }), false, 'a start that names no chat watches nothing')
+  })
+
+  it('a replayed preview whose write already completed is not watched, and a chat with no QuickBooks activity is never polled', async () => {
+    const clock = ticking()
+    const real = realEvent('je-edit')
+    const done = { payload: { name: 'mcp__estie__estmere_qbo_api_write', result: '{}' }, type: 'tool.complete' }
+    const conn = fakeConnection('a', { s: [], quiet: [] }, { events: { quiet: [{ payload: { text: 'x' }, type: 'message.delta' }], s: [{ payload: real.payload, type: 'tool.complete' }, done] } })
+    const store = mk(single(conn), clock)
+
+    store.retain('s')
+    store.retain('quiet')
+    await settle()
+    assert.equal(clock.timers.length, 0)
+  })
+})
+
