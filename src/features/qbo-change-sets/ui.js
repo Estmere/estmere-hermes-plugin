@@ -890,6 +890,15 @@ function Note({ children, attr }) {
   return h('div', { [attr || 'data-estmere-changeset-note']: '', style: { ...muted, border: '1px dashed var(--ui-stroke-secondary)', borderRadius: 8, fontSize: '0.75rem', margin: '0 0 8px', maxWidth: 760, padding: '6px 10px' } }, children)
 }
 
+export const MISMATCH_NOTE = 'This QuickBooks approval does not match the preview the agent made, so QuickBooks will refuse it. Reject it and ask the agent to resend the preview exactly.'
+
+/** Red, like the fingerprint warning: the plain approval card below is for a text that is not the preview's. It answers nothing and hides nothing. */
+function MismatchNote() {
+  const c = palette(useDark())
+
+  return h('div', { 'data-estmere-changeset-mismatch': '', role: 'alert', style: { border: `1px solid ${c.red}`, borderRadius: 8, color: c.red, fontSize: '0.75rem', margin: '0 0 8px', maxWidth: 760, padding: '6px 10px' } }, MISMATCH_NOTE)
+}
+
 /**
  * What the feature registers above every composer. It asks the store for THIS composer's chat (the id the app hands the composer), never for the focused or
  * active chat, so with two chats or two connections open each card belongs to its own chat and answers on its own connection. Nothing is drawn unless Hermes
@@ -905,6 +914,7 @@ export function composerTopView(store, useComposerSession) {
     // A card that has just been answered stays a few seconds, then goes: re-read when that time is up.
     const [, tick] = useState(0)
     const items = sessionId ? store.cardsFor(sessionId) : []
+    const mismatch = sessionId && typeof store.mismatchesFor === 'function' ? store.mismatchesFor(sessionId).length > 0 : false
     const settling = items.some(item => item.status === 'approved' || item.status === 'rejected')
 
     useEffect(() => {
@@ -918,6 +928,7 @@ export function composerTopView(store, useComposerSession) {
     return h(
       'div',
       { 'data-estmere-composer-top': '' },
+      mismatch ? h(MismatchNote, { key: 'mismatch' }) : null,
       items.map(item => {
         const set = cardOf(store.wire(item.previewId))
         const verdict = assess(set)
