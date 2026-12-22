@@ -1,0 +1,104 @@
+{
+ "operation": "preview",
+ "preview_id": "db9f72df5923408da1ab94fc7fc72b6b",
+ "expires_in_seconds": 900,
+ "change_set": "QUICKBOOKS CHANGE SET  [qbo-change-set/2]  fingerprint d291a536dfca\nClient:  Acme Co (acme-co)\nCompany: Acme Co (realm 9130350000000001)\nChange:  UPDATE JournalEntry Id 905 (WIP-905)\nDate:    2026-10-31 (QuickBooks has the books closed through 2026-08-31 and\n         refuses changes on or before it)\nReason:  Clear the WIP entry\n----------------------------------------------------------------------------\nWHAT CHANGES         BEFORE                   ->  AFTER\nLines:   0 of 0 lines change (0 new, 0 edited), 44 removed, 0 unchanged. The\n         tables below summarize the whole entry by account.\n----------------------------------------------------------------------------\nSUMMARY BY ACCOUNT \u2014 AFTER THIS CHANGE (0 lines; every line is covered by\nfingerprint d291a536dfca)\nAccount                                  Lines          Debit         Credit\nTotal                                        0           0.00           0.00\nDebits and credits are equal: balanced.\n\nSUMMARY BY ACCOUNT \u2014 BEFORE THIS CHANGE (44 lines; every line is covered by\nfingerprint d291a536dfca)\nAccount                                  Lines          Debit         Credit\n6000 Job Costs:Job Cost 1000 (id 1000)      11       5,171.10           0.00\n6001 Job Costs:Job Cost 1001 (id 1001)      11           0.00       5,171.10\n6002 Job Costs:Job Cost 1002 (id 1002)      11       5,578.21           0.00\n6003 Job Costs:Job Cost 1003 (id 1003)      11           0.00       5,578.21\nTotal                                       44      10,749.31      10,749.31\nDebits and credits are equal: balanced.\nWARNING: This update REMOVES 44 lines of this entry: QuickBooks replaces the\n         whole line list on a sparse update, so any line left out is\n         deleted.\n----------------------------------------------------------------------------\nNothing is sent to QuickBooks until you approve.",
+ "fingerprint": "d291a536dfca",
+ "count": 1,
+ "items": [
+  {
+   "item_id": 1,
+   "fingerprint": "d291a536dfca",
+   "operation": "update",
+   "entity": "JournalEntry",
+   "id": "905",
+   "summary": "Clear the WIP entry"
+  }
+ ],
+ "warnings": [
+  "This update REMOVES 44 lines of this entry: QuickBooks replaces the whole line list on a sparse update, so any line left out is deleted."
+ ],
+ "closing_date": "2026-08-31",
+ "ledger_change_set": {
+  "id": "db9f72df5923408da1ab94fc7fc72b6b",
+  "schema": "qbo-change-set/4",
+  "layout": "journal-summary",
+  "headline": "1 JournalEntry to update",
+  "summary": "Clear the WIP entry",
+  "status": "proposed",
+  "digest": "0430a7949aabbff2f12ba4270f226be16752d24dfc5fd42a37c0f21420c63780",
+  "fingerprint": "d291a536dfca",
+  "count": 1,
+  "entity": "acme-co",
+  "period": "2026-10-31",
+  "items": [
+   {
+    "id": 1,
+    "item_id": 1,
+    "fingerprint": "d291a536dfca",
+    "operation": "update",
+    "txn_type": "JournalEntry",
+    "txn_id": "905",
+    "layout": "journal-summary",
+    "display": {
+     "date": "2026-10-31",
+     "doc_number": "WIP-905",
+     "txn_id": "905",
+     "line_count": 0,
+     "why": "Clear the WIP entry",
+     "summaries": [
+      {
+       "title": "SUMMARY BY ACCOUNT \u2014 AFTER THIS CHANGE (0 lines; every line is covered by fingerprint d291a536dfca)",
+       "accounts": [],
+       "other": null,
+       "total": {
+        "lines": 0,
+        "debit": "0.00",
+        "credit": "0.00"
+       },
+       "balanced": true
+      },
+      {
+       "title": "SUMMARY BY ACCOUNT \u2014 BEFORE THIS CHANGE (44 lines; every line is covered by fingerprint d291a536dfca)",
+       "accounts": [
+        {
+         "account": "6000 Job Costs:Job Cost 1000 (id 1000)",
+         "lines": 11,
+         "debit": "5,171.10",
+         "credit": "0.00"
+        },
+        {
+         "account": "6001 Job Costs:Job Cost 1001 (id 1001)",
+         "lines": 11,
+         "debit": "0.00",
+         "credit": "5,171.10"
+        },
+        {
+         "account": "6002 Job Costs:Job Cost 1002 (id 1002)",
+         "lines": 11,
+         "debit": "5,578.21",
+         "credit": "0.00"
+        },
+        {
+         "account": "6003 Job Costs:Job Cost 1003 (id 1003)",
+         "lines": 11,
+         "debit": "0.00",
+         "credit": "5,578.21"
+        }
+       ],
+       "other": null,
+       "total": {
+        "lines": 44,
+        "debit": "10,749.31",
+        "credit": "10,749.31"
+       },
+       "balanced": true
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "show_line": "::estmere-changeset{preview_id=\"db9f72df5923408da1ab94fc7fc72b6b\" fingerprint=\"d291a536dfca\"}",
+ "next": "FIRST write this line on its own in your message, with one sentence saying what is in it (the person's screen draws the change from it): ::estmere-changeset{preview_id=\"db9f72df5923408da1ab94fc7fc72b6b\" fingerprint=\"d291a536dfca\"}. THEN, in that same message, call estmere_qbo_api_write with this preview_id and this change_set text, copied exactly. The person is asked for ONE yes there. Nothing has been sent to QuickBooks."
+}

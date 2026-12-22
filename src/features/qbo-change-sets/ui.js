@@ -669,6 +669,127 @@ function ArBody({ set, c }) {
 }
 
 const COMPACT_BODY = { apply: ApplyBody, ar: ArBody, link: LinkBody, uniform: UniformBody, zero: ZeroBody }
+
+// -- a journal entry too large to draw line by line (`/4`, journal-summary): account tables, one item at a time ---------------------
+const JOURNAL_TABLE_NAME = { 'SUMMARY BY ACCOUNT': 'Summary by account', 'SUMMARY BY ACCOUNT — AFTER THIS CHANGE': 'After this change', 'SUMMARY BY ACCOUNT — BEFORE THIS CHANGE': 'Before this change (as it is now)', 'SUMMARY BY ACCOUNT — THE ENTRY AS IT IS NOW': 'The entry as it is now (what is removed)' }
+
+function JournalTable({ s, c, fingerprint }) {
+  const row = (key, label, lines, debit, credit, style = {}) =>
+    h(
+      'tr',
+      { 'data-journal-row': key, key, style },
+      h('td', { style: { ...cell, overflowWrap: 'anywhere' } }, label),
+      h('td', { style: num }, String(lines)),
+      h('td', { style: num }, debit),
+      h('td', { style: num }, credit)
+    )
+
+  return h(
+    'div',
+    { 'data-journal-table': s.name, style: { display: 'grid', gap: 4 } },
+    h(
+      'div',
+      { style: { alignItems: 'baseline', display: 'flex', flexWrap: 'wrap', gap: 8 } },
+      h('span', { style: { fontWeight: 600 } }, JOURNAL_TABLE_NAME[s.name] || s.name),
+      h('span', { style: { ...muted, fontSize: '0.6875rem' } }, `${s.total.lines} lines · every line is covered by fingerprint ${fingerprint}`)
+    ),
+    h(
+      'div',
+      { style: { overflowX: 'auto' } },
+      h(
+        'table',
+        { style: { borderCollapse: 'collapse', fontSize: '0.75rem', width: '100%' } },
+        h('thead', null, h('tr', null, h('th', { style: head }, 'Account'), ...['Lines', 'Debit', 'Credit'].map(label => h('th', { key: label, style: { ...head, textAlign: 'right' } }, label)))),
+        h(
+          'tbody',
+          null,
+          s.accounts.map((a, i) => row(`a${i}`, a.account, a.lines, a.debit, a.credit)),
+          s.other ? row('other', `… and ${s.other.count} other accounts`, s.other.lines, s.other.debit, s.other.credit, { fontStyle: 'italic' }) : null,
+          row('total', 'Total', s.total.lines, s.total.debit, s.total.credit, { fontWeight: 600 })
+        )
+      )
+    ),
+    h(
+      'div',
+      { 'data-journal-balance': s.balanced ? 'balanced' : 'unbalanced', style: { color: s.balanced ? c.green : c.red, fontSize: '0.75rem', fontWeight: 600 } },
+      s.balanced ? 'Debits and credits are equal: balanced.' : `Debits and credits are NOT BALANCED (off by ${s.offBy}).`
+    )
+  )
+}
+
+// a value the gateway hard-wrapped inside a word keeps that break (model.js jsGlue), never a space it does not have
+const pre = { whiteSpace: 'pre-wrap' }
+
+function JournalBody({ card, c, set }) {
+  const destructive = isDestructive(card)
+  const [label, tone] = OPERATION[card.operation](card)
+  const books = set.count > 1 ? set.head.find(([k]) => k === 'Books') : null
+  const kv = (rows, attr) =>
+    h('div', { [attr]: '', style: { display: 'grid', gap: 2 } }, rows.map(([k, v], i) => h(Field, { key: i, label: k }, v ? h('span', { style: pre }, v) : h('span', { style: muted }, '-'))))
+  const section = (title, body) => h('div', { style: { display: 'grid', gap: 4 } }, h('div', { style: { ...muted, fontSize: '0.6875rem', fontWeight: 600, letterSpacing: 0.3, textTransform: 'uppercase' } }, title), body)
+
+  return h(
+    'div',
+    { 'data-change-set-body': '', 'data-change-set-layout': 'journal', 'data-change-set-operation': card.operation, 'data-journal-item': card.layout, style: { display: 'grid', gap: 8, padding: '10px' } },
+    h(
+      'div',
+      { style: { alignItems: 'baseline', display: 'flex', flexWrap: 'wrap', fontSize: '0.875rem', gap: 8 } },
+      h(Pill, { c, tone }, label),
+      card.balanced === null ? null : h(Pill, { c, tone: card.balanced ? 'success' : 'danger' }, card.balanced ? 'Balanced' : 'NOT BALANCED'),
+      card.date ? h('span', { style: { fontVariantNumeric: 'tabular-nums' } }, card.date) : h('span', { style: muted }, 'no date'),
+      card.docNumber ? h('span', { style: { fontWeight: 600 } }, card.docNumber) : null,
+      card.lineCount === null ? null : h('span', { style: muted }, `${card.lineCount} line${card.lineCount === 1 ? '' : 's'}`)
+    ),
+    destructive
+      ? h(Banner, { c }, card.operation === 'delete' ? 'This entry will be deleted from QuickBooks. QuickBooks\' API cannot restore a deleted entry.' : 'This entry will be voided in QuickBooks: every amount set to zero. QuickBooks\' API cannot reverse a void.')
+      : null,
+    card.warnings.map((warning, index) => h(Banner, { c, key: index }, h('span', { style: pre }, warning))),
+    h(Field, { label: 'Transaction' }, `${card.entity}${card.txnId ? ` ${card.txnId}` : ''}${card.docNumber ? ` (${card.docNumber})` : ''} · ${card.operation === 'create' ? 'new: created in QuickBooks when this is approved' : card.operation === 'update' ? 'this edits it in QuickBooks' : card.operation === 'delete' ? 'this deletes it in QuickBooks' : 'this voids it in QuickBooks'}`),
+    card.dateRow ? h(Field, { label: card.dateRow[0] }, card.dateRow[1]) : null,
+    books ? h(Field, { label: 'Books' }, books[1]) : null,
+    h(Field, { label: 'Why' }, card.why || h('span', { style: muted }, 'no reason recorded')),
+    card.sets.length ? section('What this sets', kv(card.sets, 'data-journal-sets')) : null,
+    card.operation === 'update'
+      ? section(
+          'What changes',
+          h(
+            'div',
+            { 'data-journal-changes': '', style: { display: 'grid', gap: 2 } },
+            card.changes.map((change, i) =>
+              h(
+                Field,
+                { key: i, label: change.label },
+                h('span', { style: { ...pre, background: c.remove, borderRadius: 3, padding: '0 4px' } }, change.was),
+                h('span', { style: { ...muted, padding: '0 6px' } }, '→'),
+                h('span', { style: { ...pre, background: c.add, borderRadius: 3, padding: '0 4px' } }, change.now)
+              )
+            ),
+            card.linesNote ? h(Field, { label: 'Lines' }, card.linesNote) : null
+          )
+        )
+      : null,
+    card.facts.length ? section(`The entry as it is now (it is the one that will be ${card.operation === 'delete' ? 'deleted' : 'voided'})`, kv(card.facts, 'data-journal-facts')) : null,
+    card.summaries.map((s, i) => h(JournalTable, { c, fingerprint: card.fingerprint, key: i, s })),
+    card.meta ? h('div', { 'data-journal-meta': '', style: { ...muted, fontSize: '0.75rem' } }, card.meta) : null,
+    card.exact.length ? section(card.operation === 'update' ? 'Also changes (exact fields, before → after)' : card.operation === 'create' ? 'Also sets (exact fields)' : 'Also in the entry (as it is now)', kv(card.exact, 'data-journal-exact')) : null,
+    card.exactLines.length
+      ? section(card.operation === 'update' ? 'Also changes on lines' : card.operation === 'create' ? 'Also sets on lines' : 'Also on lines', h('ul', { 'data-journal-exact-lines': '', style: { fontSize: '0.75rem', margin: 0, paddingLeft: 18 } }, card.exactLines.map((entry, i) => h('li', { key: i, style: pre }, entry))))
+      : null,
+    card.layout === 'full'
+      ? section(
+          'This change, exactly as QuickBooks will receive it',
+          h('pre', { 'data-journal-text': '', style: { background: 'var(--ui-bg-secondary, transparent)', border: '1px solid var(--ui-stroke-tertiary)', borderRadius: 4, fontFamily: mono, fontSize: '0.6875rem', margin: 0, overflowX: 'auto', padding: 8, whiteSpace: 'pre' } }, card.body.join('\n'))
+        )
+      : null,
+    h(
+      'div',
+      { 'data-change-set-fingerprint': set.fingerprint, style: { alignItems: 'baseline', borderTop: '1px solid var(--ui-stroke-tertiary)', display: 'flex', flexWrap: 'wrap', gap: 8, paddingTop: 6 } },
+      h('span', { style: { ...muted, fontSize: '0.6875rem' } }, set.count > 1 ? 'Set fingerprint' : 'Fingerprint'),
+      h('span', { style: { fontFamily: mono, fontWeight: 600 } }, set.fingerprint),
+      set.count > 1 ? h('span', { style: { ...muted, fontSize: '0.6875rem' } }, `· this change ${card.fingerprint}`) : null
+    )
+  )
+}
 const compactTitle = set =>
   set.kind === 'ar' ? `${set.count} payments and credits applied to open charges (net ${set.ar.net})` : set.kind === 'zero' ? `${set.count} new $0 payments: credits applied to charges` : set.kind === 'apply' ? `${set.count} payments applied to open ${set.apply.journals ? 'invoices and journal entries' : 'invoices'}` : set.kind === 'link' ? `${set.count} ${set.link.entity}s linked to a customer/job` : `${set.count} ${set.uniform.entity} changes, the same on each`
 
@@ -777,7 +898,8 @@ function ChangeSetView({ previewId, sessionId, set, store }) {
   // The click is bound to the request this card was drawn for; if the chat has moved on to another request the store answers nothing.
   const decide = choice => (setConfirm(false), void store.decide(previewId, choice, requestId))
   // A set with a delete or a void asks once more: a delete cannot be undone from here.
-  const needsConfirm = many && destructive
+  // a journal-summary delete or void asks once more even on its own: one click removes hundreds of lines (0.1.18)
+  const needsConfirm = destructive && (many || set.kind === 'journal')
 
   return h(
     'section',
@@ -825,6 +947,9 @@ function ChangeSetView({ previewId, sessionId, set, store }) {
             h(Button, { c, 'data-carousel-next': '', disabled: at === set.count - 1, label: 'Next change', onClick: () => go(1) }, '›')
           )
         : null,
+      set.kind === 'journal' && set.items.some(item => item.balanced !== null)
+        ? h(Pill, { c, tone: set.items.some(item => item.balanced === false) ? 'danger' : 'success' }, set.items.some(item => item.balanced === false) ? 'NOT BALANCED' : 'Balanced')
+        : null,
       h(Pill, { c, tone: destructive ? 'danger' : 'warn' }, set.count > 1 ? `one decision for all ${set.count}` : 'preview: not yet approved')
     ),
     many
@@ -862,7 +987,7 @@ function ChangeSetView({ previewId, sessionId, set, store }) {
           )
         )
       : null,
-    h('div', { style: { minHeight: 0, overflowY: 'auto' } }, compact ? h(COMPACT_BODY[set.kind], { c, set }) : h(ItemBody, { c, card, set })),
+    h('div', { style: { minHeight: 0, overflowY: 'auto' } }, compact ? h(COMPACT_BODY[set.kind], { c, set }) : set.kind === 'journal' ? h(JournalBody, { c, card, set }) : h(ItemBody, { c, card, set })),
     h(
       'footer',
       { 'data-change-set-actions': '', style: { alignItems: 'center', borderTop: '1px solid var(--ui-stroke-tertiary)', display: 'flex', flexWrap: 'wrap', gap: 8, padding: '8px 10px' } },
@@ -870,9 +995,9 @@ function ChangeSetView({ previewId, sessionId, set, store }) {
       editable
         ? confirm
           ? [
-              h('span', { key: 'sure', style: { color: c.red, flex: '1 1 100%', fontSize: '0.75rem', fontWeight: 600 } }, `Approve all ${set.count} changes, including ${set.destructive} delete/void? This cannot be undone from here.`),
+              h('span', { key: 'sure', style: { color: c.red, flex: '1 1 100%', fontSize: '0.75rem', fontWeight: 600 } }, set.count > 1 ? `Approve all ${set.count} changes, including ${set.destructive} delete/void? This cannot be undone from here.` : `Approve this ${set.items[0].operation}? This cannot be undone from here.`),
               h(Button, { c, 'data-action': 'confirm-cancel', key: 'cancel', onClick: () => setConfirm(false) }, 'Not yet'),
-              h(Button, { c, 'data-action': 'approve-all-confirm', key: 'yes', kind: 'danger', onClick: () => decide('once') }, `Yes, approve all ${set.count}`)
+              h(Button, { c, 'data-action': 'approve-all-confirm', key: 'yes', kind: 'danger', onClick: () => decide('once') }, set.count > 1 ? `Yes, approve all ${set.count}` : `Yes, ${set.items[0].operation} it`)
             ]
           : [
               h(Button, { c, 'data-action': 'skip', key: 'skip', onClick: () => decide('deny') }, rejectLabel),

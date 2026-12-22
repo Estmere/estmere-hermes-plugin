@@ -1,0 +1,91 @@
+{
+ "operation": "preview",
+ "preview_id": "d347181abd8844af95118778a6bfb685",
+ "expires_in_seconds": 900,
+ "change_set": "QUICKBOOKS CHANGE SET  [qbo-change-set/2]  fingerprint 9f7c72de6576\nClient:  Acme Co (acme-co)\nCompany: Acme Co (realm 9130350000000001)\nChange:  DELETE JournalEntry Id 901 (WIP-901)\n*** DELETE: this removes the entry below from the books. QuickBooks' API\ncannot restore a deleted entry. ***\nDate:    2026-10-31 (QuickBooks has the books closed through 2026-08-31 and\n         refuses changes on or before it)\nReason:  Delete the duplicate WIP entry\n----------------------------------------------------------------------------\nTHE ENTRY AS IT IS NOW (it is the one that will be deleted)\nAdjustment                 True\nDocNumber                  WIP-901\nPrivateNote                WIP-901 month-end adjustments\nTxnDate                    2026-10-31\n----------------------------------------------------------------------------\nSUMMARY BY ACCOUNT \u2014 THE ENTRY AS IT IS NOW (500 lines; every line is\ncovered by fingerprint 9f7c72de6576)\nAccount                                  Lines          Debit         Credit\n6000 Job Costs:Job Cost 1000 (id 1000)     125     559,055.00           0.00\n6001 Job Costs:Job Cost 1001 (id 1001)     125           0.00     559,055.00\n6002 Job Costs:Job Cost 1002 (id 1002)     125     563,681.25           0.00\n6003 Job Costs:Job Cost 1003 (id 1003)     125           0.00     563,681.25\nTotal                                      500   1,122,736.25   1,122,736.25\nDebits and credits are equal: balanced.\nNames: 250 customers (all verified in QuickBooks). Line memos: on 500 lines\n(not drawn here; each was checked as plain text and is sent exactly as\nprepared).\n----------------------------------------------------------------------------\nNothing is sent to QuickBooks until you approve.",
+ "fingerprint": "9f7c72de6576",
+ "count": 1,
+ "items": [
+  {
+   "item_id": 1,
+   "fingerprint": "9f7c72de6576",
+   "operation": "delete",
+   "entity": "JournalEntry",
+   "id": "901",
+   "summary": "Delete the duplicate WIP entry"
+  }
+ ],
+ "warnings": [],
+ "closing_date": "2026-08-31",
+ "ledger_change_set": {
+  "id": "d347181abd8844af95118778a6bfb685",
+  "schema": "qbo-change-set/4",
+  "layout": "journal-summary",
+  "headline": "1 JournalEntry to delete",
+  "summary": "Delete the duplicate WIP entry",
+  "status": "proposed",
+  "digest": "5da6bc5b60506b0dbd27175dc4a63b3d9c9aa2a6011b8e2fe6251c7133656fec",
+  "fingerprint": "9f7c72de6576",
+  "count": 1,
+  "entity": "acme-co",
+  "period": "2026-10-31",
+  "items": [
+   {
+    "id": 1,
+    "item_id": 1,
+    "fingerprint": "9f7c72de6576",
+    "operation": "delete",
+    "txn_type": "JournalEntry",
+    "txn_id": "901",
+    "layout": "journal-summary",
+    "display": {
+     "date": "2026-10-31",
+     "doc_number": "WIP-901",
+     "txn_id": "901",
+     "line_count": 500,
+     "why": "Delete the duplicate WIP entry",
+     "summaries": [
+      {
+       "title": "SUMMARY BY ACCOUNT \u2014 THE ENTRY AS IT IS NOW (500 lines; every line is covered by fingerprint 9f7c72de6576)",
+       "accounts": [
+        {
+         "account": "6000 Job Costs:Job Cost 1000 (id 1000)",
+         "lines": 125,
+         "debit": "559,055.00",
+         "credit": "0.00"
+        },
+        {
+         "account": "6001 Job Costs:Job Cost 1001 (id 1001)",
+         "lines": 125,
+         "debit": "0.00",
+         "credit": "559,055.00"
+        },
+        {
+         "account": "6002 Job Costs:Job Cost 1002 (id 1002)",
+         "lines": 125,
+         "debit": "563,681.25",
+         "credit": "0.00"
+        },
+        {
+         "account": "6003 Job Costs:Job Cost 1003 (id 1003)",
+         "lines": 125,
+         "debit": "0.00",
+         "credit": "563,681.25"
+        }
+       ],
+       "other": null,
+       "total": {
+        "lines": 500,
+        "debit": "1,122,736.25",
+        "credit": "1,122,736.25"
+       },
+       "balanced": true
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "show_line": "::estmere-changeset{preview_id=\"d347181abd8844af95118778a6bfb685\" fingerprint=\"9f7c72de6576\"}",
+ "next": "FIRST write this line on its own in your message, with one sentence saying what is in it (the person's screen draws the change from it): ::estmere-changeset{preview_id=\"d347181abd8844af95118778a6bfb685\" fingerprint=\"9f7c72de6576\"}. THEN, in that same message, call estmere_qbo_api_write with this preview_id and this change_set text, copied exactly. The person is asked for ONE yes there. Nothing has been sent to QuickBooks."
+}
