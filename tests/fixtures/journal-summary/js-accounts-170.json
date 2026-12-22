@@ -1,0 +1,792 @@
+{
+ "operation": "preview",
+ "preview_id": "68255cd0138445039a99841cf48d6216",
+ "expires_in_seconds": 900,
+ "change_set": "QUICKBOOKS CHANGE SET  [qbo-change-set/2]  fingerprint b3eeb4b0a5de\nClient:  Acme Co (acme-co)\nCompany: Acme Co (realm 9130350000000001)\nChange:  CREATE JournalEntry (JN-RJ-2026-08)\nDate:    2026-10-31 (QuickBooks has the books closed through 2026-08-31 and\n         refuses changes on or before it)\nReason:  Post the month-end adjustments\n----------------------------------------------------------------------------\nWHAT THIS SETS\nAdjustment            True\nDocNumber             JN-RJ-2026-08\nPrivateNote           JN-RJ-2026-08 month-end adjustments\nTxnDate               2026-10-31\n----------------------------------------------------------------------------\nSUMMARY BY ACCOUNT (800 lines; every line is covered by fingerprint\nb3eeb4b0a5de)\nAccount                                  Lines          Debit         Credit\n6028 Job Costs:Job Cost 1028 (id 1028)       5      16,543.20           0.00\n6029 Job Costs:Job Cost 1029 (id 1029)       5           0.00      16,543.20\n6030 Job Costs:Job Cost 1030 (id 1030)       5      16,727.25           0.00\n6031 Job Costs:Job Cost 1031 (id 1031)       5           0.00      16,727.25\n6032 Job Costs:Job Cost 1032 (id 1032)       5      16,912.30           0.00\n6033 Job Costs:Job Cost 1033 (id 1033)       5           0.00      16,912.30\n6034 Job Costs:Job Cost 1034 (id 1034)       5      17,097.35           0.00\n6035 Job Costs:Job Cost 1035 (id 1035)       5           0.00      17,097.35\n6036 Job Costs:Job Cost 1036 (id 1036)       5      17,282.40           0.00\n6037 Job Costs:Job Cost 1037 (id 1037)       5           0.00      17,282.40\n6038 Job Costs:Job Cost 1038 (id 1038)       5      17,467.45           0.00\n6039 Job Costs:Job Cost 1039 (id 1039)       5           0.00      17,467.45\n6040 Job Costs:Job Cost 1040 (id 1040)       5      17,652.50           0.00\n6041 Job Costs:Job Cost 1041 (id 1041)       5           0.00      17,652.50\n6042 Job Costs:Job Cost 1042 (id 1042)       5      17,837.55           0.00\n6043 Job Costs:Job Cost 1043 (id 1043)       5           0.00      17,837.55\n6044 Job Costs:Job Cost 1044 (id 1044)       5      18,022.60           0.00\n6045 Job Costs:Job Cost 1045 (id 1045)       5           0.00      18,022.60\n6046 Job Costs:Job Cost 1046 (id 1046)       5      18,207.65           0.00\n6047 Job Costs:Job Cost 1047 (id 1047)       5           0.00      18,207.65\n6048 Job Costs:Job Cost 1048 (id 1048)       5      18,392.70           0.00\n6049 Job Costs:Job Cost 1049 (id 1049)       5           0.00      18,392.70\n6050 Job Costs:Job Cost 1050 (id 1050)       5      18,577.75           0.00\n6051 Job Costs:Job Cost 1051 (id 1051)       5           0.00      18,577.75\n6052 Job Costs:Job Cost 1052 (id 1052)       5      18,762.80           0.00\n6053 Job Costs:Job Cost 1053 (id 1053)       5           0.00      18,762.80\n6054 Job Costs:Job Cost 1054 (id 1054)       5      18,947.85           0.00\n6055 Job Costs:Job Cost 1055 (id 1055)       5           0.00      18,947.85\n6056 Job Costs:Job Cost 1056 (id 1056)       5      19,132.90           0.00\n6057 Job Costs:Job Cost 1057 (id 1057)       5           0.00      19,132.90\n6058 Job Costs:Job Cost 1058 (id 1058)       5      19,317.95           0.00\n6059 Job Costs:Job Cost 1059 (id 1059)       5           0.00      19,317.95\n6060 Job Costs:Job Cost 1060 (id 1060)       5      19,502.00           0.00\n6061 Job Costs:Job Cost 1061 (id 1061)       5           0.00      19,502.00\n6062 Job Costs:Job Cost 1062 (id 1062)       5      19,687.05           0.00\n6063 Job Costs:Job Cost 1063 (id 1063)       5           0.00      19,687.05\n6064 Job Costs:Job Cost 1064 (id 1064)       5      19,872.10           0.00\n6065 Job Costs:Job Cost 1065 (id 1065)       5           0.00      19,872.10\n6066 Job Costs:Job Cost 1066 (id 1066)       5      20,057.15           0.00\n6067 Job Costs:Job Cost 1067 (id 1067)       5           0.00      20,057.15\n6068 Job Costs:Job Cost 1068 (id 1068)       5      20,242.20           0.00\n6069 Job Costs:Job Cost 1069 (id 1069)       5           0.00      20,242.20\n6070 Job Costs:Job Cost 1070 (id 1070)       5      20,427.25           0.00\n6071 Job Costs:Job Cost 1071 (id 1071)       5           0.00      20,427.25\n6072 Job Costs:Job Cost 1072 (id 1072)       5      20,612.30           0.00\n6073 Job Costs:Job Cost 1073 (id 1073)       5           0.00      20,612.30\n6074 Job Costs:Job Cost 1074 (id 1074)       5      20,797.35           0.00\n6075 Job Costs:Job Cost 1075 (id 1075)       5           0.00      20,797.35\n6076 Job Costs:Job Cost 1076 (id 1076)       5      20,982.40           0.00\n6077 Job Costs:Job Cost 1077 (id 1077)       5           0.00      20,982.40\n6078 Job Costs:Job Cost 1078 (id 1078)       5      21,167.45           0.00\n6079 Job Costs:Job Cost 1079 (id 1079)       5           0.00      21,167.45\n6080 Job Costs:Job Cost 1080 (id 1080)       5      21,352.50           0.00\n6081 Job Costs:Job Cost 1081 (id 1081)       5           0.00      21,352.50\n6082 Job Costs:Job Cost 1082 (id 1082)       5      21,537.55           0.00\n6083 Job Costs:Job Cost 1083 (id 1083)       5           0.00      21,537.55\n6084 Job Costs:Job Cost 1084 (id 1084)       5      21,722.60           0.00\n6085 Job Costs:Job Cost 1085 (id 1085)       5           0.00      21,722.60\n6086 Job Costs:Job Cost 1086 (id 1086)       5      21,907.65           0.00\n6087 Job Costs:Job Cost 1087 (id 1087)       5           0.00      21,907.65\n6088 Job Costs:Job Cost 1088 (id 1088)       5      22,092.70           0.00\n6089 Job Costs:Job Cost 1089 (id 1089)       5           0.00      22,092.70\n6090 Job Costs:Job Cost 1090 (id 1090)       5      22,276.75           0.00\n6091 Job Costs:Job Cost 1091 (id 1091)       5           0.00      22,276.75\n6092 Job Costs:Job Cost 1092 (id 1092)       5      22,461.80           0.00\n6093 Job Costs:Job Cost 1093 (id 1093)       5           0.00      22,461.80\n6094 Job Costs:Job Cost 1094 (id 1094)       5      22,646.85           0.00\n6095 Job Costs:Job Cost 1095 (id 1095)       5           0.00      22,646.85\n6096 Job Costs:Job Cost 1096 (id 1096)       5      22,831.90           0.00\n6097 Job Costs:Job Cost 1097 (id 1097)       5           0.00      22,831.90\n6098 Job Costs:Job Cost 1098 (id 1098)       5      23,016.95           0.00\n6099 Job Costs:Job Cost 1099 (id 1099)       5           0.00      23,016.95\n6100 Job Costs:Job Cost 1100 (id 1100)       5      23,202.00           0.00\n6101 Job Costs:Job Cost 1101 (id 1101)       5           0.00      23,202.00\n6102 Job Costs:Job Cost 1102 (id 1102)       5      23,387.05           0.00\n6103 Job Costs:Job Cost 1103 (id 1103)       5           0.00      23,387.05\n6104 Job Costs:Job Cost 1104 (id 1104)       5      23,572.10           0.00\n6105 Job Costs:Job Cost 1105 (id 1105)       5           0.00      23,572.10\n6106 Job Costs:Job Cost 1106 (id 1106)       5      23,757.15           0.00\n6107 Job Costs:Job Cost 1107 (id 1107)       5           0.00      23,757.15\n6108 Job Costs:Job Cost 1108 (id 1108)       5      23,942.20           0.00\n6109 Job Costs:Job Cost 1109 (id 1109)       5           0.00      23,942.20\n6110 Job Costs:Job Cost 1110 (id 1110)       5      24,127.25           0.00\n6111 Job Costs:Job Cost 1111 (id 1111)       5           0.00      24,127.25\n6112 Job Costs:Job Cost 1112 (id 1112)       5      24,312.30           0.00\n6113 Job Costs:Job Cost 1113 (id 1113)       5           0.00      24,312.30\n6114 Job Costs:Job Cost 1114 (id 1114)       5      24,497.35           0.00\n6115 Job Costs:Job Cost 1115 (id 1115)       5           0.00      24,497.35\n6116 Job Costs:Job Cost 1116 (id 1116)       5      24,682.40           0.00\n6117 Job Costs:Job Cost 1117 (id 1117)       5           0.00      24,682.40\n6118 Job Costs:Job Cost 1118 (id 1118)       5      24,867.45           0.00\n6119 Job Costs:Job Cost 1119 (id 1119)       5           0.00      24,867.45\n6120 Job Costs:Job Cost 1120 (id 1120)       4      19,151.50           0.00\n6121 Job Costs:Job Cost 1121 (id 1121)       4           0.00      19,151.50\n6122 Job Costs:Job Cost 1122 (id 1122)       4      19,299.54           0.00\n6123 Job Costs:Job Cost 1123 (id 1123)       4           0.00      19,299.54\n6124 Job Costs:Job Cost 1124 (id 1124)       4      19,447.58           0.00\n6125 Job Costs:Job Cost 1125 (id 1125)       4           0.00      19,447.58\n6126 Job Costs:Job Cost 1126 (id 1126)       4      19,595.62           0.00\n6127 Job Costs:Job Cost 1127 (id 1127)       4           0.00      19,595.62\n6128 Job Costs:Job Cost 1128 (id 1128)       4      19,743.66           0.00\n6129 Job Costs:Job Cost 1129 (id 1129)       4           0.00      19,743.66\n6130 Job Costs:Job Cost 1130 (id 1130)       4      19,891.70           0.00\n6131 Job Costs:Job Cost 1131 (id 1131)       4           0.00      19,891.70\n6132 Job Costs:Job Cost 1132 (id 1132)       4      20,039.74           0.00\n6133 Job Costs:Job Cost 1133 (id 1133)       4           0.00      20,039.74\n6134 Job Costs:Job Cost 1134 (id 1134)       4      20,187.78           0.00\n6135 Job Costs:Job Cost 1135 (id 1135)       4           0.00      20,187.78\n6136 Job Costs:Job Cost 1136 (id 1136)       4      20,335.82           0.00\n6137 Job Costs:Job Cost 1137 (id 1137)       4           0.00      20,335.82\n6138 Job Costs:Job Cost 1138 (id 1138)       4      20,483.86           0.00\n6139 Job Costs:Job Cost 1139 (id 1139)       4           0.00      20,483.86\n6140 Job Costs:Job Cost 1140 (id 1140)       4      20,631.90           0.00\n6141 Job Costs:Job Cost 1141 (id 1141)       4           0.00      20,631.90\n6142 Job Costs:Job Cost 1142 (id 1142)       4      20,779.94           0.00\n6143 Job Costs:Job Cost 1143 (id 1143)       4           0.00      20,779.94\n6144 Job Costs:Job Cost 1144 (id 1144)       4      20,927.98           0.00\n6145 Job Costs:Job Cost 1145 (id 1145)       4           0.00      20,927.98\n6146 Job Costs:Job Cost 1146 (id 1146)       4      21,076.02           0.00\n6147 Job Costs:Job Cost 1147 (id 1147)       4           0.00      21,076.02\n... and 50 other accounts                  228     354,781.41     354,781.41\nTotal                                      800   1,588,798.00   1,588,798.00\nDebits and credits are equal: balanced.\nNames: 400 customers (all verified in QuickBooks). Line memos: on 800 lines\n(not drawn here; each was checked as plain text and is sent exactly as\nprepared).\n----------------------------------------------------------------------------\nNothing is sent to QuickBooks until you approve.",
+ "fingerprint": "b3eeb4b0a5de",
+ "count": 1,
+ "items": [
+  {
+   "item_id": 1,
+   "fingerprint": "b3eeb4b0a5de",
+   "operation": "create",
+   "entity": "JournalEntry",
+   "id": null,
+   "summary": "Post the month-end adjustments"
+  }
+ ],
+ "warnings": [],
+ "closing_date": "2026-08-31",
+ "ledger_change_set": {
+  "id": "68255cd0138445039a99841cf48d6216",
+  "schema": "qbo-change-set/4",
+  "layout": "journal-summary",
+  "headline": "1 JournalEntry to create",
+  "summary": "Post the month-end adjustments",
+  "status": "proposed",
+  "digest": "bff186a5b365aaa740b81ce450bac2a4f074f91ead2e1a5bcd6481e374bc47aa",
+  "fingerprint": "b3eeb4b0a5de",
+  "count": 1,
+  "entity": "acme-co",
+  "period": "2026-10-31",
+  "items": [
+   {
+    "id": 1,
+    "item_id": 1,
+    "fingerprint": "b3eeb4b0a5de",
+    "operation": "create",
+    "txn_type": "JournalEntry",
+    "txn_id": null,
+    "layout": "journal-summary",
+    "display": {
+     "date": "2026-10-31",
+     "doc_number": "JN-RJ-2026-08",
+     "txn_id": null,
+     "line_count": 800,
+     "why": "Post the month-end adjustments",
+     "summaries": [
+      {
+       "title": "SUMMARY BY ACCOUNT (800 lines; every line is covered by fingerprint b3eeb4b0a5de)",
+       "accounts": [
+        {
+         "account": "6028 Job Costs:Job Cost 1028 (id 1028)",
+         "lines": 5,
+         "debit": "16,543.20",
+         "credit": "0.00"
+        },
+        {
+         "account": "6029 Job Costs:Job Cost 1029 (id 1029)",
+         "lines": 5,
+         "debit": "0.00",
+         "credit": "16,543.20"
+        },
+        {
+         "account": "6030 Job Costs:Job Cost 1030 (id 1030)",
+         "lines": 5,
+         "debit": "16,727.25",
+         "credit": "0.00"
+        },
+        {
+         "account": "6031 Job Costs:Job Cost 1031 (id 1031)",
+         "lines": 5,
+         "debit": "0.00",
+         "credit": "16,727.25"
+        },
+        {
+         "account": "6032 Job Costs:Job Cost 1032 (id 1032)",
+         "lines": 5,
+         "debit": "16,912.30",
+         "credit": "0.00"
+        },
+        {
+         "account": "6033 Job Costs:Job Cost 1033 (id 1033)",
+         "lines": 5,
+         "debit": "0.00",
+         "credit": "16,912.30"
+        },
+        {
+         "account": "6034 Job Costs:Job Cost 1034 (id 1034)",
+         "lines": 5,
+         "debit": "17,097.35",
+         "credit": "0.00"
+        },
+        {
+         "account": "6035 Job Costs:Job Cost 1035 (id 1035)",
+         "lines": 5,
+         "debit": "0.00",
+         "credit": "17,097.35"
+        },
+        {
+         "account": "6036 Job Costs:Job Cost 1036 (id 1036)",
+         "lines": 5,
+         "debit": "17,282.40",
+         "credit": "0.00"
+        },
+        {
+         "account": "6037 Job Costs:Job Cost 1037 (id 1037)",
+         "lines": 5,
+         "debit": "0.00",
+         "credit": "17,282.40"
+        },
+        {
+         "account": "6038 Job Costs:Job Cost 1038 (id 1038)",
+         "lines": 5,
+         "debit": "17,467.45",
+         "credit": "0.00"
+        },
+        {
+         "account": "6039 Job Costs:Job Cost 1039 (id 1039)",
+         "lines": 5,
+         "debit": "0.00",
+         "credit": "17,467.45"
+        },
+        {
+         "account": "6040 Job Costs:Job Cost 1040 (id 1040)",
+         "lines": 5,
+         "debit": "17,652.50",
+         "credit": "0.00"
+        },
+        {
+         "account": "6041 Job Costs:Job Cost 1041 (id 1041)",
+         "lines": 5,
+         "debit": "0.00",
+         "credit": "17,652.50"
+        },
+        {
+         "account": "6042 Job Costs:Job Cost 1042 (id 1042)",
+         "lines": 5,
+         "debit": "17,837.55",
+         "credit": "0.00"
+        },
+        {
+         "account": "6043 Job Costs:Job Cost 1043 (id 1043)",
+         "lines": 5,
+         "debit": "0.00",
+         "credit": "17,837.55"
+        },
+        {
+         "account": "6044 Job Costs:Job Cost 1044 (id 1044)",
+         "lines": 5,
+         "debit": "18,022.60",
+         "credit": "0.00"
+        },
+        {
+         "account": "6045 Job Costs:Job Cost 1045 (id 1045)",
+         "lines": 5,
+         "debit": "0.00",
+         "credit": "18,022.60"
+        },
+        {
+         "account": "6046 Job Costs:Job Cost 1046 (id 1046)",
+         "lines": 5,
+         "debit": "18,207.65",
+         "credit": "0.00"
+        },
+        {
+         "account": "6047 Job Costs:Job Cost 1047 (id 1047)",
+         "lines": 5,
+         "debit": "0.00",
+         "credit": "18,207.65"
+        },
+        {
+         "account": "6048 Job Costs:Job Cost 1048 (id 1048)",
+         "lines": 5,
+         "debit": "18,392.70",
+         "credit": "0.00"
+        },
+        {
+         "account": "6049 Job Costs:Job Cost 1049 (id 1049)",
+         "lines": 5,
+         "debit": "0.00",
+         "credit": "18,392.70"
+        },
+        {
+         "account": "6050 Job Costs:Job Cost 1050 (id 1050)",
+         "lines": 5,
+         "debit": "18,577.75",
+         "credit": "0.00"
+        },
+        {
+         "account": "6051 Job Costs:Job Cost 1051 (id 1051)",
+         "lines": 5,
+         "debit": "0.00",
+         "credit": "18,577.75"
+        },
+        {
+         "account": "6052 Job Costs:Job Cost 1052 (id 1052)",
+         "lines": 5,
+         "debit": "18,762.80",
+         "credit": "0.00"
+        },
+        {
+         "account": "6053 Job Costs:Job Cost 1053 (id 1053)",
+         "lines": 5,
+         "debit": "0.00",
+         "credit": "18,762.80"
+        },
+        {
+         "account": "6054 Job Costs:Job Cost 1054 (id 1054)",
+         "lines": 5,
+         "debit": "18,947.85",
+         "credit": "0.00"
+        },
+        {
+         "account": "6055 Job Costs:Job Cost 1055 (id 1055)",
+         "lines": 5,
+         "debit": "0.00",
+         "credit": "18,947.85"
+        },
+        {
+         "account": "6056 Job Costs:Job Cost 1056 (id 1056)",
+         "lines": 5,
+         "debit": "19,132.90",
+         "credit": "0.00"
+        },
+        {
+         "account": "6057 Job Costs:Job Cost 1057 (id 1057)",
+         "lines": 5,
+         "debit": "0.00",
+         "credit": "19,132.90"
+        },
+        {
+         "account": "6058 Job Costs:Job Cost 1058 (id 1058)",
+         "lines": 5,
+         "debit": "19,317.95",
+         "credit": "0.00"
+        },
+        {
+         "account": "6059 Job Costs:Job Cost 1059 (id 1059)",
+         "lines": 5,
+         "debit": "0.00",
+         "credit": "19,317.95"
+        },
+        {
+         "account": "6060 Job Costs:Job Cost 1060 (id 1060)",
+         "lines": 5,
+         "debit": "19,502.00",
+         "credit": "0.00"
+        },
+        {
+         "account": "6061 Job Costs:Job Cost 1061 (id 1061)",
+         "lines": 5,
+         "debit": "0.00",
+         "credit": "19,502.00"
+        },
+        {
+         "account": "6062 Job Costs:Job Cost 1062 (id 1062)",
+         "lines": 5,
+         "debit": "19,687.05",
+         "credit": "0.00"
+        },
+        {
+         "account": "6063 Job Costs:Job Cost 1063 (id 1063)",
+         "lines": 5,
+         "debit": "0.00",
+         "credit": "19,687.05"
+        },
+        {
+         "account": "6064 Job Costs:Job Cost 1064 (id 1064)",
+         "lines": 5,
+         "debit": "19,872.10",
+         "credit": "0.00"
+        },
+        {
+         "account": "6065 Job Costs:Job Cost 1065 (id 1065)",
+         "lines": 5,
+         "debit": "0.00",
+         "credit": "19,872.10"
+        },
+        {
+         "account": "6066 Job Costs:Job Cost 1066 (id 1066)",
+         "lines": 5,
+         "debit": "20,057.15",
+         "credit": "0.00"
+        },
+        {
+         "account": "6067 Job Costs:Job Cost 1067 (id 1067)",
+         "lines": 5,
+         "debit": "0.00",
+         "credit": "20,057.15"
+        },
+        {
+         "account": "6068 Job Costs:Job Cost 1068 (id 1068)",
+         "lines": 5,
+         "debit": "20,242.20",
+         "credit": "0.00"
+        },
+        {
+         "account": "6069 Job Costs:Job Cost 1069 (id 1069)",
+         "lines": 5,
+         "debit": "0.00",
+         "credit": "20,242.20"
+        },
+        {
+         "account": "6070 Job Costs:Job Cost 1070 (id 1070)",
+         "lines": 5,
+         "debit": "20,427.25",
+         "credit": "0.00"
+        },
+        {
+         "account": "6071 Job Costs:Job Cost 1071 (id 1071)",
+         "lines": 5,
+         "debit": "0.00",
+         "credit": "20,427.25"
+        },
+        {
+         "account": "6072 Job Costs:Job Cost 1072 (id 1072)",
+         "lines": 5,
+         "debit": "20,612.30",
+         "credit": "0.00"
+        },
+        {
+         "account": "6073 Job Costs:Job Cost 1073 (id 1073)",
+         "lines": 5,
+         "debit": "0.00",
+         "credit": "20,612.30"
+        },
+        {
+         "account": "6074 Job Costs:Job Cost 1074 (id 1074)",
+         "lines": 5,
+         "debit": "20,797.35",
+         "credit": "0.00"
+        },
+        {
+         "account": "6075 Job Costs:Job Cost 1075 (id 1075)",
+         "lines": 5,
+         "debit": "0.00",
+         "credit": "20,797.35"
+        },
+        {
+         "account": "6076 Job Costs:Job Cost 1076 (id 1076)",
+         "lines": 5,
+         "debit": "20,982.40",
+         "credit": "0.00"
+        },
+        {
+         "account": "6077 Job Costs:Job Cost 1077 (id 1077)",
+         "lines": 5,
+         "debit": "0.00",
+         "credit": "20,982.40"
+        },
+        {
+         "account": "6078 Job Costs:Job Cost 1078 (id 1078)",
+         "lines": 5,
+         "debit": "21,167.45",
+         "credit": "0.00"
+        },
+        {
+         "account": "6079 Job Costs:Job Cost 1079 (id 1079)",
+         "lines": 5,
+         "debit": "0.00",
+         "credit": "21,167.45"
+        },
+        {
+         "account": "6080 Job Costs:Job Cost 1080 (id 1080)",
+         "lines": 5,
+         "debit": "21,352.50",
+         "credit": "0.00"
+        },
+        {
+         "account": "6081 Job Costs:Job Cost 1081 (id 1081)",
+         "lines": 5,
+         "debit": "0.00",
+         "credit": "21,352.50"
+        },
+        {
+         "account": "6082 Job Costs:Job Cost 1082 (id 1082)",
+         "lines": 5,
+         "debit": "21,537.55",
+         "credit": "0.00"
+        },
+        {
+         "account": "6083 Job Costs:Job Cost 1083 (id 1083)",
+         "lines": 5,
+         "debit": "0.00",
+         "credit": "21,537.55"
+        },
+        {
+         "account": "6084 Job Costs:Job Cost 1084 (id 1084)",
+         "lines": 5,
+         "debit": "21,722.60",
+         "credit": "0.00"
+        },
+        {
+         "account": "6085 Job Costs:Job Cost 1085 (id 1085)",
+         "lines": 5,
+         "debit": "0.00",
+         "credit": "21,722.60"
+        },
+        {
+         "account": "6086 Job Costs:Job Cost 1086 (id 1086)",
+         "lines": 5,
+         "debit": "21,907.65",
+         "credit": "0.00"
+        },
+        {
+         "account": "6087 Job Costs:Job Cost 1087 (id 1087)",
+         "lines": 5,
+         "debit": "0.00",
+         "credit": "21,907.65"
+        },
+        {
+         "account": "6088 Job Costs:Job Cost 1088 (id 1088)",
+         "lines": 5,
+         "debit": "22,092.70",
+         "credit": "0.00"
+        },
+        {
+         "account": "6089 Job Costs:Job Cost 1089 (id 1089)",
+         "lines": 5,
+         "debit": "0.00",
+         "credit": "22,092.70"
+        },
+        {
+         "account": "6090 Job Costs:Job Cost 1090 (id 1090)",
+         "lines": 5,
+         "debit": "22,276.75",
+         "credit": "0.00"
+        },
+        {
+         "account": "6091 Job Costs:Job Cost 1091 (id 1091)",
+         "lines": 5,
+         "debit": "0.00",
+         "credit": "22,276.75"
+        },
+        {
+         "account": "6092 Job Costs:Job Cost 1092 (id 1092)",
+         "lines": 5,
+         "debit": "22,461.80",
+         "credit": "0.00"
+        },
+        {
+         "account": "6093 Job Costs:Job Cost 1093 (id 1093)",
+         "lines": 5,
+         "debit": "0.00",
+         "credit": "22,461.80"
+        },
+        {
+         "account": "6094 Job Costs:Job Cost 1094 (id 1094)",
+         "lines": 5,
+         "debit": "22,646.85",
+         "credit": "0.00"
+        },
+        {
+         "account": "6095 Job Costs:Job Cost 1095 (id 1095)",
+         "lines": 5,
+         "debit": "0.00",
+         "credit": "22,646.85"
+        },
+        {
+         "account": "6096 Job Costs:Job Cost 1096 (id 1096)",
+         "lines": 5,
+         "debit": "22,831.90",
+         "credit": "0.00"
+        },
+        {
+         "account": "6097 Job Costs:Job Cost 1097 (id 1097)",
+         "lines": 5,
+         "debit": "0.00",
+         "credit": "22,831.90"
+        },
+        {
+         "account": "6098 Job Costs:Job Cost 1098 (id 1098)",
+         "lines": 5,
+         "debit": "23,016.95",
+         "credit": "0.00"
+        },
+        {
+         "account": "6099 Job Costs:Job Cost 1099 (id 1099)",
+         "lines": 5,
+         "debit": "0.00",
+         "credit": "23,016.95"
+        },
+        {
+         "account": "6100 Job Costs:Job Cost 1100 (id 1100)",
+         "lines": 5,
+         "debit": "23,202.00",
+         "credit": "0.00"
+        },
+        {
+         "account": "6101 Job Costs:Job Cost 1101 (id 1101)",
+         "lines": 5,
+         "debit": "0.00",
+         "credit": "23,202.00"
+        },
+        {
+         "account": "6102 Job Costs:Job Cost 1102 (id 1102)",
+         "lines": 5,
+         "debit": "23,387.05",
+         "credit": "0.00"
+        },
+        {
+         "account": "6103 Job Costs:Job Cost 1103 (id 1103)",
+         "lines": 5,
+         "debit": "0.00",
+         "credit": "23,387.05"
+        },
+        {
+         "account": "6104 Job Costs:Job Cost 1104 (id 1104)",
+         "lines": 5,
+         "debit": "23,572.10",
+         "credit": "0.00"
+        },
+        {
+         "account": "6105 Job Costs:Job Cost 1105 (id 1105)",
+         "lines": 5,
+         "debit": "0.00",
+         "credit": "23,572.10"
+        },
+        {
+         "account": "6106 Job Costs:Job Cost 1106 (id 1106)",
+         "lines": 5,
+         "debit": "23,757.15",
+         "credit": "0.00"
+        },
+        {
+         "account": "6107 Job Costs:Job Cost 1107 (id 1107)",
+         "lines": 5,
+         "debit": "0.00",
+         "credit": "23,757.15"
+        },
+        {
+         "account": "6108 Job Costs:Job Cost 1108 (id 1108)",
+         "lines": 5,
+         "debit": "23,942.20",
+         "credit": "0.00"
+        },
+        {
+         "account": "6109 Job Costs:Job Cost 1109 (id 1109)",
+         "lines": 5,
+         "debit": "0.00",
+         "credit": "23,942.20"
+        },
+        {
+         "account": "6110 Job Costs:Job Cost 1110 (id 1110)",
+         "lines": 5,
+         "debit": "24,127.25",
+         "credit": "0.00"
+        },
+        {
+         "account": "6111 Job Costs:Job Cost 1111 (id 1111)",
+         "lines": 5,
+         "debit": "0.00",
+         "credit": "24,127.25"
+        },
+        {
+         "account": "6112 Job Costs:Job Cost 1112 (id 1112)",
+         "lines": 5,
+         "debit": "24,312.30",
+         "credit": "0.00"
+        },
+        {
+         "account": "6113 Job Costs:Job Cost 1113 (id 1113)",
+         "lines": 5,
+         "debit": "0.00",
+         "credit": "24,312.30"
+        },
+        {
+         "account": "6114 Job Costs:Job Cost 1114 (id 1114)",
+         "lines": 5,
+         "debit": "24,497.35",
+         "credit": "0.00"
+        },
+        {
+         "account": "6115 Job Costs:Job Cost 1115 (id 1115)",
+         "lines": 5,
+         "debit": "0.00",
+         "credit": "24,497.35"
+        },
+        {
+         "account": "6116 Job Costs:Job Cost 1116 (id 1116)",
+         "lines": 5,
+         "debit": "24,682.40",
+         "credit": "0.00"
+        },
+        {
+         "account": "6117 Job Costs:Job Cost 1117 (id 1117)",
+         "lines": 5,
+         "debit": "0.00",
+         "credit": "24,682.40"
+        },
+        {
+         "account": "6118 Job Costs:Job Cost 1118 (id 1118)",
+         "lines": 5,
+         "debit": "24,867.45",
+         "credit": "0.00"
+        },
+        {
+         "account": "6119 Job Costs:Job Cost 1119 (id 1119)",
+         "lines": 5,
+         "debit": "0.00",
+         "credit": "24,867.45"
+        },
+        {
+         "account": "6120 Job Costs:Job Cost 1120 (id 1120)",
+         "lines": 4,
+         "debit": "19,151.50",
+         "credit": "0.00"
+        },
+        {
+         "account": "6121 Job Costs:Job Cost 1121 (id 1121)",
+         "lines": 4,
+         "debit": "0.00",
+         "credit": "19,151.50"
+        },
+        {
+         "account": "6122 Job Costs:Job Cost 1122 (id 1122)",
+         "lines": 4,
+         "debit": "19,299.54",
+         "credit": "0.00"
+        },
+        {
+         "account": "6123 Job Costs:Job Cost 1123 (id 1123)",
+         "lines": 4,
+         "debit": "0.00",
+         "credit": "19,299.54"
+        },
+        {
+         "account": "6124 Job Costs:Job Cost 1124 (id 1124)",
+         "lines": 4,
+         "debit": "19,447.58",
+         "credit": "0.00"
+        },
+        {
+         "account": "6125 Job Costs:Job Cost 1125 (id 1125)",
+         "lines": 4,
+         "debit": "0.00",
+         "credit": "19,447.58"
+        },
+        {
+         "account": "6126 Job Costs:Job Cost 1126 (id 1126)",
+         "lines": 4,
+         "debit": "19,595.62",
+         "credit": "0.00"
+        },
+        {
+         "account": "6127 Job Costs:Job Cost 1127 (id 1127)",
+         "lines": 4,
+         "debit": "0.00",
+         "credit": "19,595.62"
+        },
+        {
+         "account": "6128 Job Costs:Job Cost 1128 (id 1128)",
+         "lines": 4,
+         "debit": "19,743.66",
+         "credit": "0.00"
+        },
+        {
+         "account": "6129 Job Costs:Job Cost 1129 (id 1129)",
+         "lines": 4,
+         "debit": "0.00",
+         "credit": "19,743.66"
+        },
+        {
+         "account": "6130 Job Costs:Job Cost 1130 (id 1130)",
+         "lines": 4,
+         "debit": "19,891.70",
+         "credit": "0.00"
+        },
+        {
+         "account": "6131 Job Costs:Job Cost 1131 (id 1131)",
+         "lines": 4,
+         "debit": "0.00",
+         "credit": "19,891.70"
+        },
+        {
+         "account": "6132 Job Costs:Job Cost 1132 (id 1132)",
+         "lines": 4,
+         "debit": "20,039.74",
+         "credit": "0.00"
+        },
+        {
+         "account": "6133 Job Costs:Job Cost 1133 (id 1133)",
+         "lines": 4,
+         "debit": "0.00",
+         "credit": "20,039.74"
+        },
+        {
+         "account": "6134 Job Costs:Job Cost 1134 (id 1134)",
+         "lines": 4,
+         "debit": "20,187.78",
+         "credit": "0.00"
+        },
+        {
+         "account": "6135 Job Costs:Job Cost 1135 (id 1135)",
+         "lines": 4,
+         "debit": "0.00",
+         "credit": "20,187.78"
+        },
+        {
+         "account": "6136 Job Costs:Job Cost 1136 (id 1136)",
+         "lines": 4,
+         "debit": "20,335.82",
+         "credit": "0.00"
+        },
+        {
+         "account": "6137 Job Costs:Job Cost 1137 (id 1137)",
+         "lines": 4,
+         "debit": "0.00",
+         "credit": "20,335.82"
+        },
+        {
+         "account": "6138 Job Costs:Job Cost 1138 (id 1138)",
+         "lines": 4,
+         "debit": "20,483.86",
+         "credit": "0.00"
+        },
+        {
+         "account": "6139 Job Costs:Job Cost 1139 (id 1139)",
+         "lines": 4,
+         "debit": "0.00",
+         "credit": "20,483.86"
+        },
+        {
+         "account": "6140 Job Costs:Job Cost 1140 (id 1140)",
+         "lines": 4,
+         "debit": "20,631.90",
+         "credit": "0.00"
+        },
+        {
+         "account": "6141 Job Costs:Job Cost 1141 (id 1141)",
+         "lines": 4,
+         "debit": "0.00",
+         "credit": "20,631.90"
+        },
+        {
+         "account": "6142 Job Costs:Job Cost 1142 (id 1142)",
+         "lines": 4,
+         "debit": "20,779.94",
+         "credit": "0.00"
+        },
+        {
+         "account": "6143 Job Costs:Job Cost 1143 (id 1143)",
+         "lines": 4,
+         "debit": "0.00",
+         "credit": "20,779.94"
+        },
+        {
+         "account": "6144 Job Costs:Job Cost 1144 (id 1144)",
+         "lines": 4,
+         "debit": "20,927.98",
+         "credit": "0.00"
+        },
+        {
+         "account": "6145 Job Costs:Job Cost 1145 (id 1145)",
+         "lines": 4,
+         "debit": "0.00",
+         "credit": "20,927.98"
+        },
+        {
+         "account": "6146 Job Costs:Job Cost 1146 (id 1146)",
+         "lines": 4,
+         "debit": "21,076.02",
+         "credit": "0.00"
+        },
+        {
+         "account": "6147 Job Costs:Job Cost 1147 (id 1147)",
+         "lines": 4,
+         "debit": "0.00",
+         "credit": "21,076.02"
+        }
+       ],
+       "other": {
+        "count": 50,
+        "lines": 228,
+        "debit": "354,781.41",
+        "credit": "354,781.41"
+       },
+       "total": {
+        "lines": 800,
+        "debit": "1,588,798.00",
+        "credit": "1,588,798.00"
+       },
+       "balanced": true
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "show_line": "::estmere-changeset{preview_id=\"68255cd0138445039a99841cf48d6216\" fingerprint=\"b3eeb4b0a5de\"}",
+ "next": "FIRST write this line on its own in your message, with one sentence saying what is in it (the person's screen draws the change from it): ::estmere-changeset{preview_id=\"68255cd0138445039a99841cf48d6216\" fingerprint=\"b3eeb4b0a5de\"}. THEN, in that same message, call estmere_qbo_api_write with this preview_id and this change_set text, copied exactly. The person is asked for ONE yes there. Nothing has been sent to QuickBooks."
+}

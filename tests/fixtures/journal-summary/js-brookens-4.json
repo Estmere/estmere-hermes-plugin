@@ -1,0 +1,277 @@
+{
+ "operation": "preview",
+ "preview_id": "9c107ead574f44ed934df7f891469e43",
+ "expires_in_seconds": 900,
+ "change_set": "QUICKBOOKS CHANGE SET [qbo-change-set/2] 4 changes fingerprint cee9b7d4dc2d\nClient:  Acme Co (acme-co)\nCompany: Acme Co (realm 9130350000000001)\nBooks:   QuickBooks has the books closed through 2026-08-31 and refuses\n         changes on or before it\nSet:     4 create JournalEntry. One yes approves ALL of them, in this order.\n============================================================================\nITEM 1 of 4   fingerprint 7555486eb9b4\nChange:  CREATE JournalEntry (JN-RJ-2026-08)\nDate:    2026-10-31\nReason:  Post JN-RJ-2026-08\n----------------------------------------------------------------------------\nWHAT THIS SETS\nAdjustment            True\nDocNumber             JN-RJ-2026-08\nPrivateNote           JN-RJ-2026-08 month-end adjustments\nTxnDate               2026-10-31\n----------------------------------------------------------------------------\nSUMMARY BY ACCOUNT (495 lines; every line is covered by fingerprint\n7555486eb9b4)\nAccount                                  Lines          Debit         Credit\n6000 Job Costs:Job Cost 1000 (id 1000)     124     559,017.99           0.00\n6001 Job Costs:Job Cost 1001 (id 1001)     124           0.00     558,778.52\n6002 Job Costs:Job Cost 1002 (id 1002)     124     563,128.29         239.47\n6003 Job Costs:Job Cost 1003 (id 1003)     123           0.00     563,128.29\nTotal                                      495   1,122,146.28   1,122,146.28\nDebits and credits are equal: balanced.\nNames: 248 customers (all verified in QuickBooks). Line memos: on 495 lines\n(not drawn here; each was checked as plain text and is sent exactly as\nprepared).\n----------------------------------------------------------------------------\n============================================================================\nITEM 2 of 4   fingerprint 7dda8ca3d498\nChange:  CREATE JournalEntry (JN-RJ-2026-09)\nDate:    2026-10-31\nReason:  Post JN-RJ-2026-09\n----------------------------------------------------------------------------\nWHAT THIS SETS\nAdjustment            True\nDocNumber             JN-RJ-2026-09\nPrivateNote           JN-RJ-2026-09 month-end adjustments\nTxnDate               2026-10-31\n----------------------------------------------------------------------------\nSUMMARY BY ACCOUNT (268 lines; every line is covered by fingerprint\n7dda8ca3d498)\nAccount                                  Lines          Debit         Credit\n6000 Job Costs:Job Cost 1000 (id 1000)      67           0.00     172,820.89\n6001 Job Costs:Job Cost 1001 (id 1001)      67     170,341.22           0.00\n6002 Job Costs:Job Cost 1002 (id 1002)      67           0.00     170,341.22\n6003 Job Costs:Job Cost 1003 (id 1003)      67     172,820.89           0.00\nTotal                                      268     343,162.11     343,162.11\nDebits and credits are equal: balanced.\nNames: 134 customers (all verified in QuickBooks). Line memos: on 268 lines\n(not drawn here; each was checked as plain text and is sent exactly as\nprepared).\n----------------------------------------------------------------------------\n============================================================================\nITEM 3 of 4   fingerprint d31ffeb9bd93\nChange:  CREATE JournalEntry (JN-RJ-2026-10)\nDate:    2026-10-31\nReason:  Post JN-RJ-2026-10\n----------------------------------------------------------------------------\nWHAT THIS SETS\nAdjustment            True\nDocNumber             JN-RJ-2026-10\nPrivateNote           JN-RJ-2026-10 month-end adjustments\nTxnDate               2026-10-31\n----------------------------------------------------------------------------\nSUMMARY BY ACCOUNT (499 lines; every line is covered by fingerprint\nd31ffeb9bd93)\nAccount                                  Lines          Debit         Credit\n6000 Job Costs:Job Cost 1000 (id 1000)     125     563,367.76         313.49\n6001 Job Costs:Job Cost 1001 (id 1001)     124           0.00     563,367.76\n6002 Job Costs:Job Cost 1002 (id 1002)     125     559,368.49           0.00\n6003 Job Costs:Job Cost 1003 (id 1003)     125           0.00     559,055.00\nTotal                                      499   1,122,736.25   1,122,736.25\nDebits and credits are equal: balanced.\nNames: 250 customers (all verified in QuickBooks). Line memos: on 499 lines\n(not drawn here; each was checked as plain text and is sent exactly as\nprepared).\n----------------------------------------------------------------------------\n============================================================================\nITEM 4 of 4   fingerprint 2705f8d55a7b\nChange:  CREATE JournalEntry (JN-RJ-2026-11)\nDate:    2026-10-31\nReason:  Post JN-RJ-2026-11\n----------------------------------------------------------------------------\nWHAT THIS SETS\nAdjustment            True\nDocNumber             JN-RJ-2026-11\nPrivateNote           JN-RJ-2026-11 month-end adjustments\nTxnDate               2026-10-31\n----------------------------------------------------------------------------\nSUMMARY BY ACCOUNT (467 lines; every line is covered by fingerprint\n2705f8d55a7b)\nAccount                                  Lines          Debit         Credit\n6000 Job Costs:Job Cost 1000 (id 1000)     117           0.00     513,915.72\n6001 Job Costs:Job Cost 1001 (id 1001)     117     509,524.56       8,721.33\n6002 Job Costs:Job Cost 1002 (id 1002)     116           0.00     509,524.56\n6003 Job Costs:Job Cost 1003 (id 1003)     117     522,637.05           0.00\nTotal                                      467   1,032,161.61   1,032,161.61\nDebits and credits are equal: balanced.\nNames: 234 customers (all verified in QuickBooks). Line memos: on 467 lines\n(not drawn here; each was checked as plain text and is sent exactly as\nprepared).\n----------------------------------------------------------------------------\n============================================================================\nNothing is sent to QuickBooks until you approve. Each change is checked,\nwritten and read back on its own; one can fail while the others go through.",
+ "fingerprint": "cee9b7d4dc2d",
+ "count": 4,
+ "items": [
+  {
+   "item_id": 1,
+   "fingerprint": "7555486eb9b4",
+   "operation": "create",
+   "entity": "JournalEntry",
+   "id": null,
+   "summary": "Post JN-RJ-2026-08"
+  },
+  {
+   "item_id": 2,
+   "fingerprint": "7dda8ca3d498",
+   "operation": "create",
+   "entity": "JournalEntry",
+   "id": null,
+   "summary": "Post JN-RJ-2026-09"
+  },
+  {
+   "item_id": 3,
+   "fingerprint": "d31ffeb9bd93",
+   "operation": "create",
+   "entity": "JournalEntry",
+   "id": null,
+   "summary": "Post JN-RJ-2026-10"
+  },
+  {
+   "item_id": 4,
+   "fingerprint": "2705f8d55a7b",
+   "operation": "create",
+   "entity": "JournalEntry",
+   "id": null,
+   "summary": "Post JN-RJ-2026-11"
+  }
+ ],
+ "warnings": [],
+ "closing_date": "2026-08-31",
+ "ledger_change_set": {
+  "id": "9c107ead574f44ed934df7f891469e43",
+  "schema": "qbo-change-set/4",
+  "layout": "journal-summary",
+  "headline": "4 changes: 4 create JournalEntry",
+  "summary": "4 changes: 4 create JournalEntry",
+  "status": "proposed",
+  "digest": "9a8f77b92cdb2f0173d685c3f23bc7cb4ac6f36e2c2523e0106ec58b04fa636c",
+  "fingerprint": "cee9b7d4dc2d",
+  "count": 4,
+  "entity": "acme-co",
+  "period": "2026-10-31",
+  "items": [
+   {
+    "id": 1,
+    "item_id": 1,
+    "fingerprint": "7555486eb9b4",
+    "operation": "create",
+    "txn_type": "JournalEntry",
+    "txn_id": null,
+    "layout": "journal-summary",
+    "display": {
+     "date": "2026-10-31",
+     "doc_number": "JN-RJ-2026-08",
+     "txn_id": null,
+     "line_count": 495,
+     "why": "Post JN-RJ-2026-08",
+     "summaries": [
+      {
+       "title": "SUMMARY BY ACCOUNT (495 lines; every line is covered by fingerprint 7555486eb9b4)",
+       "accounts": [
+        {
+         "account": "6000 Job Costs:Job Cost 1000 (id 1000)",
+         "lines": 124,
+         "debit": "559,017.99",
+         "credit": "0.00"
+        },
+        {
+         "account": "6001 Job Costs:Job Cost 1001 (id 1001)",
+         "lines": 124,
+         "debit": "0.00",
+         "credit": "558,778.52"
+        },
+        {
+         "account": "6002 Job Costs:Job Cost 1002 (id 1002)",
+         "lines": 124,
+         "debit": "563,128.29",
+         "credit": "239.47"
+        },
+        {
+         "account": "6003 Job Costs:Job Cost 1003 (id 1003)",
+         "lines": 123,
+         "debit": "0.00",
+         "credit": "563,128.29"
+        }
+       ],
+       "other": null,
+       "total": {
+        "lines": 495,
+        "debit": "1,122,146.28",
+        "credit": "1,122,146.28"
+       },
+       "balanced": true
+      }
+     ]
+    }
+   },
+   {
+    "id": 2,
+    "item_id": 2,
+    "fingerprint": "7dda8ca3d498",
+    "operation": "create",
+    "txn_type": "JournalEntry",
+    "txn_id": null,
+    "layout": "journal-summary",
+    "display": {
+     "date": "2026-10-31",
+     "doc_number": "JN-RJ-2026-09",
+     "txn_id": null,
+     "line_count": 268,
+     "why": "Post JN-RJ-2026-09",
+     "summaries": [
+      {
+       "title": "SUMMARY BY ACCOUNT (268 lines; every line is covered by fingerprint 7dda8ca3d498)",
+       "accounts": [
+        {
+         "account": "6000 Job Costs:Job Cost 1000 (id 1000)",
+         "lines": 67,
+         "debit": "0.00",
+         "credit": "172,820.89"
+        },
+        {
+         "account": "6001 Job Costs:Job Cost 1001 (id 1001)",
+         "lines": 67,
+         "debit": "170,341.22",
+         "credit": "0.00"
+        },
+        {
+         "account": "6002 Job Costs:Job Cost 1002 (id 1002)",
+         "lines": 67,
+         "debit": "0.00",
+         "credit": "170,341.22"
+        },
+        {
+         "account": "6003 Job Costs:Job Cost 1003 (id 1003)",
+         "lines": 67,
+         "debit": "172,820.89",
+         "credit": "0.00"
+        }
+       ],
+       "other": null,
+       "total": {
+        "lines": 268,
+        "debit": "343,162.11",
+        "credit": "343,162.11"
+       },
+       "balanced": true
+      }
+     ]
+    }
+   },
+   {
+    "id": 3,
+    "item_id": 3,
+    "fingerprint": "d31ffeb9bd93",
+    "operation": "create",
+    "txn_type": "JournalEntry",
+    "txn_id": null,
+    "layout": "journal-summary",
+    "display": {
+     "date": "2026-10-31",
+     "doc_number": "JN-RJ-2026-10",
+     "txn_id": null,
+     "line_count": 499,
+     "why": "Post JN-RJ-2026-10",
+     "summaries": [
+      {
+       "title": "SUMMARY BY ACCOUNT (499 lines; every line is covered by fingerprint d31ffeb9bd93)",
+       "accounts": [
+        {
+         "account": "6000 Job Costs:Job Cost 1000 (id 1000)",
+         "lines": 125,
+         "debit": "563,367.76",
+         "credit": "313.49"
+        },
+        {
+         "account": "6001 Job Costs:Job Cost 1001 (id 1001)",
+         "lines": 124,
+         "debit": "0.00",
+         "credit": "563,367.76"
+        },
+        {
+         "account": "6002 Job Costs:Job Cost 1002 (id 1002)",
+         "lines": 125,
+         "debit": "559,368.49",
+         "credit": "0.00"
+        },
+        {
+         "account": "6003 Job Costs:Job Cost 1003 (id 1003)",
+         "lines": 125,
+         "debit": "0.00",
+         "credit": "559,055.00"
+        }
+       ],
+       "other": null,
+       "total": {
+        "lines": 499,
+        "debit": "1,122,736.25",
+        "credit": "1,122,736.25"
+       },
+       "balanced": true
+      }
+     ]
+    }
+   },
+   {
+    "id": 4,
+    "item_id": 4,
+    "fingerprint": "2705f8d55a7b",
+    "operation": "create",
+    "txn_type": "JournalEntry",
+    "txn_id": null,
+    "layout": "journal-summary",
+    "display": {
+     "date": "2026-10-31",
+     "doc_number": "JN-RJ-2026-11",
+     "txn_id": null,
+     "line_count": 467,
+     "why": "Post JN-RJ-2026-11",
+     "summaries": [
+      {
+       "title": "SUMMARY BY ACCOUNT (467 lines; every line is covered by fingerprint 2705f8d55a7b)",
+       "accounts": [
+        {
+         "account": "6000 Job Costs:Job Cost 1000 (id 1000)",
+         "lines": 117,
+         "debit": "0.00",
+         "credit": "513,915.72"
+        },
+        {
+         "account": "6001 Job Costs:Job Cost 1001 (id 1001)",
+         "lines": 117,
+         "debit": "509,524.56",
+         "credit": "8,721.33"
+        },
+        {
+         "account": "6002 Job Costs:Job Cost 1002 (id 1002)",
+         "lines": 116,
+         "debit": "0.00",
+         "credit": "509,524.56"
+        },
+        {
+         "account": "6003 Job Costs:Job Cost 1003 (id 1003)",
+         "lines": 117,
+         "debit": "522,637.05",
+         "credit": "0.00"
+        }
+       ],
+       "other": null,
+       "total": {
+        "lines": 467,
+        "debit": "1,032,161.61",
+        "credit": "1,032,161.61"
+       },
+       "balanced": true
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "show_line": "::estmere-changeset{preview_id=\"9c107ead574f44ed934df7f891469e43\" fingerprint=\"cee9b7d4dc2d\"}",
+ "next": "FIRST write this line on its own in your message, with one sentence saying what is in it (the person's screen draws the change from it): ::estmere-changeset{preview_id=\"9c107ead574f44ed934df7f891469e43\" fingerprint=\"cee9b7d4dc2d\"}. THEN, in that same message, call estmere_qbo_api_write with this preview_id and this change_set text, copied exactly. The person is asked for ONE yes there for the whole set. Nothing has been sent to QuickBooks."
+}

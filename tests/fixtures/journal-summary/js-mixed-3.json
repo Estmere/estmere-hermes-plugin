@@ -1,0 +1,182 @@
+{
+ "operation": "preview",
+ "preview_id": "5b5d49e69d50495b8a52f3cba53cd5d5",
+ "expires_in_seconds": 900,
+ "change_set": "QUICKBOOKS CHANGE SET [qbo-change-set/2] 3 changes fingerprint 4edc990bc999\nClient:  Acme Co (acme-co)\nCompany: Acme Co (realm 9130350000000001)\nBooks:   QuickBooks has the books closed through 2026-08-31 and refuses\n         changes on or before it\nSet:     2 create JournalEntry, 1 delete JournalEntry. One yes approves ALL\n         of them, in this order.\n============================================================================\nITEM 1 of 3   fingerprint 438228a4edd2\nChange:  CREATE JournalEntry (JN-BIG)\nDate:    2026-10-31\nReason:  Post the big one\n----------------------------------------------------------------------------\nWHAT THIS SETS\nAdjustment            True\nDocNumber             JN-BIG\nPrivateNote           JN-BIG month-end adjustments\nTxnDate               2026-10-31\n----------------------------------------------------------------------------\nSUMMARY BY ACCOUNT (300 lines; every line is covered by fingerprint\n438228a4edd2)\nAccount                                  Lines          Debit         Credit\n6000 Job Costs:Job Cost 1000 (id 1000)      75     212,880.50           0.00\n6001 Job Costs:Job Cost 1001 (id 1001)      75           0.00     212,880.50\n6002 Job Costs:Job Cost 1002 (id 1002)      75     215,656.25           0.00\n6003 Job Costs:Job Cost 1003 (id 1003)      75           0.00     215,656.25\nTotal                                      300     428,536.75     428,536.75\nDebits and credits are equal: balanced.\nNames: 150 customers (all verified in QuickBooks). Line memos: on 300 lines\n(not drawn here; each was checked as plain text and is sent exactly as\nprepared).\n----------------------------------------------------------------------------\n============================================================================\nITEM 2 of 3   fingerprint 1a7ac77400e8\nChange:  CREATE JournalEntry (JN-SMALL)\nDate:    2026-10-31\nReason:  Post the small one\n----------------------------------------------------------------------------\nWHAT THIS SETS\nAdjustment            True\nDocNumber             JN-SMALL\nPrivateNote           JN-SMALL month-end adjustments\nTxnDate               2026-10-31\n----------------------------------------------------------------------------\nTHE ENTRY TO BE POSTED\n #  Account                                   Debit       Credit\n 1  6000 Job Costs:Job Cost 1000 (id         100.00\n    1000)\n     name Customer 3000:Job 3000 | memo JN-SMALL | job 0000 catch-up\n 2  6001 Job Costs:Job Cost 1001 (id                      100.00\n    1001)\n     name Customer 3000:Job 3000 | memo JN-SMALL | job 0000 catch-up\n 3  6002 Job Costs:Job Cost 1002 (id         137.01\n    1002)\n     name Customer 3001:Job 3001 | memo JN-SMALL | job 0001 catch-up\n 4  6003 Job Costs:Job Cost 1003 (id                      137.01\n    1003)\n     name Customer 3001:Job 3001 | memo JN-SMALL | job 0001 catch-up\n 5  6000 Job Costs:Job Cost 1000 (id         174.02\n    1000)\n     name Customer 3002:Job 3002 | memo JN-SMALL | job 0002 catch-up\n 6  6001 Job Costs:Job Cost 1001 (id                      174.02\n    1001)\n     name Customer 3002:Job 3002 | memo JN-SMALL | job 0002 catch-up\n                                  Total       411.03       411.03\nDebits and credits are equal: balanced.\n----------------------------------------------------------------------------\n============================================================================\nITEM 3 of 3   fingerprint 76f12ffd9989\nChange:  DELETE JournalEntry Id 903 (WIP-903)\n*** DELETE: this removes the entry below from the books. QuickBooks' API\ncannot restore a deleted entry. ***\nDate:    2026-10-31\nReason:  Delete the old WIP entry\n----------------------------------------------------------------------------\nTHE ENTRY AS IT IS NOW (it is the one that will be deleted)\nAdjustment                 True\nDocNumber                  WIP-903\nPrivateNote                WIP-903 month-end adjustments\nTxnDate                    2026-10-31\n----------------------------------------------------------------------------\nSUMMARY BY ACCOUNT \u2014 THE ENTRY AS IT IS NOW (500 lines; every line is\ncovered by fingerprint 76f12ffd9989)\nAccount                                  Lines          Debit         Credit\n6000 Job Costs:Job Cost 1000 (id 1000)     125     559,055.00           0.00\n6001 Job Costs:Job Cost 1001 (id 1001)     125           0.00     559,055.00\n6002 Job Costs:Job Cost 1002 (id 1002)     125     563,681.25           0.00\n6003 Job Costs:Job Cost 1003 (id 1003)     125           0.00     563,681.25\nTotal                                      500   1,122,736.25   1,122,736.25\nDebits and credits are equal: balanced.\nNames: 250 customers (all verified in QuickBooks). Line memos: on 500 lines\n(not drawn here; each was checked as plain text and is sent exactly as\nprepared).\n----------------------------------------------------------------------------\n============================================================================\nNothing is sent to QuickBooks until you approve. Each change is checked,\nwritten and read back on its own; one can fail while the others go through.",
+ "fingerprint": "4edc990bc999",
+ "count": 3,
+ "items": [
+  {
+   "item_id": 1,
+   "fingerprint": "438228a4edd2",
+   "operation": "create",
+   "entity": "JournalEntry",
+   "id": null,
+   "summary": "Post the big one"
+  },
+  {
+   "item_id": 2,
+   "fingerprint": "1a7ac77400e8",
+   "operation": "create",
+   "entity": "JournalEntry",
+   "id": null,
+   "summary": "Post the small one"
+  },
+  {
+   "item_id": 3,
+   "fingerprint": "76f12ffd9989",
+   "operation": "delete",
+   "entity": "JournalEntry",
+   "id": "903",
+   "summary": "Delete the old WIP entry"
+  }
+ ],
+ "warnings": [],
+ "closing_date": "2026-08-31",
+ "ledger_change_set": {
+  "id": "5b5d49e69d50495b8a52f3cba53cd5d5",
+  "schema": "qbo-change-set/4",
+  "layout": "journal-summary",
+  "headline": "3 changes: 2 create JournalEntry, 1 delete JournalEntry",
+  "summary": "3 changes: 2 create JournalEntry, 1 delete JournalEntry",
+  "status": "proposed",
+  "digest": "61dfd751d40281d56dd16cbb51c4d1ed3f4eb9024bf415e2b15e547718852c6a",
+  "fingerprint": "4edc990bc999",
+  "count": 3,
+  "entity": "acme-co",
+  "period": "2026-10-31",
+  "items": [
+   {
+    "id": 1,
+    "item_id": 1,
+    "fingerprint": "438228a4edd2",
+    "operation": "create",
+    "txn_type": "JournalEntry",
+    "txn_id": null,
+    "layout": "journal-summary",
+    "display": {
+     "date": "2026-10-31",
+     "doc_number": "JN-BIG",
+     "txn_id": null,
+     "line_count": 300,
+     "why": "Post the big one",
+     "summaries": [
+      {
+       "title": "SUMMARY BY ACCOUNT (300 lines; every line is covered by fingerprint 438228a4edd2)",
+       "accounts": [
+        {
+         "account": "6000 Job Costs:Job Cost 1000 (id 1000)",
+         "lines": 75,
+         "debit": "212,880.50",
+         "credit": "0.00"
+        },
+        {
+         "account": "6001 Job Costs:Job Cost 1001 (id 1001)",
+         "lines": 75,
+         "debit": "0.00",
+         "credit": "212,880.50"
+        },
+        {
+         "account": "6002 Job Costs:Job Cost 1002 (id 1002)",
+         "lines": 75,
+         "debit": "215,656.25",
+         "credit": "0.00"
+        },
+        {
+         "account": "6003 Job Costs:Job Cost 1003 (id 1003)",
+         "lines": 75,
+         "debit": "0.00",
+         "credit": "215,656.25"
+        }
+       ],
+       "other": null,
+       "total": {
+        "lines": 300,
+        "debit": "428,536.75",
+        "credit": "428,536.75"
+       },
+       "balanced": true
+      }
+     ]
+    }
+   },
+   {
+    "id": 2,
+    "item_id": 2,
+    "fingerprint": "1a7ac77400e8",
+    "operation": "create",
+    "txn_type": "JournalEntry",
+    "txn_id": null,
+    "layout": "full",
+    "display": {
+     "date": "2026-10-31",
+     "doc_number": "JN-SMALL",
+     "txn_id": null,
+     "line_count": 6,
+     "why": "Post the small one",
+     "totals": {
+      "debit": "411.03",
+      "credit": "411.03",
+      "amount": "822.06"
+     }
+    }
+   },
+   {
+    "id": 3,
+    "item_id": 3,
+    "fingerprint": "76f12ffd9989",
+    "operation": "delete",
+    "txn_type": "JournalEntry",
+    "txn_id": "903",
+    "layout": "journal-summary",
+    "display": {
+     "date": "2026-10-31",
+     "doc_number": "WIP-903",
+     "txn_id": "903",
+     "line_count": 500,
+     "why": "Delete the old WIP entry",
+     "summaries": [
+      {
+       "title": "SUMMARY BY ACCOUNT \u2014 THE ENTRY AS IT IS NOW (500 lines; every line is covered by fingerprint 76f12ffd9989)",
+       "accounts": [
+        {
+         "account": "6000 Job Costs:Job Cost 1000 (id 1000)",
+         "lines": 125,
+         "debit": "559,055.00",
+         "credit": "0.00"
+        },
+        {
+         "account": "6001 Job Costs:Job Cost 1001 (id 1001)",
+         "lines": 125,
+         "debit": "0.00",
+         "credit": "559,055.00"
+        },
+        {
+         "account": "6002 Job Costs:Job Cost 1002 (id 1002)",
+         "lines": 125,
+         "debit": "563,681.25",
+         "credit": "0.00"
+        },
+        {
+         "account": "6003 Job Costs:Job Cost 1003 (id 1003)",
+         "lines": 125,
+         "debit": "0.00",
+         "credit": "563,681.25"
+        }
+       ],
+       "other": null,
+       "total": {
+        "lines": 500,
+        "debit": "1,122,736.25",
+        "credit": "1,122,736.25"
+       },
+       "balanced": true
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "show_line": "::estmere-changeset{preview_id=\"5b5d49e69d50495b8a52f3cba53cd5d5\" fingerprint=\"4edc990bc999\"}",
+ "next": "FIRST write this line on its own in your message, with one sentence saying what is in it (the person's screen draws the change from it): ::estmere-changeset{preview_id=\"5b5d49e69d50495b8a52f3cba53cd5d5\" fingerprint=\"4edc990bc999\"}. THEN, in that same message, call estmere_qbo_api_write with this preview_id and this change_set text, copied exactly. The person is asked for ONE yes there for the whole set. Nothing has been sent to QuickBooks."
+}

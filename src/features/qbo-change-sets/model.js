@@ -19,6 +19,8 @@ export const ZERO_LAYOUT = 'apply-credits';
 export const LINK_LAYOUT = 'link-customer';
 /** ONE card for any bulk AR application (0.1.10, RJ Dec 7): existing payments and new $0 payments mixed, one signed column. */
 export const AR_LAYOUT = 'apply-ar';
+/** `/4` layout of a set with any journal entry too large to draw line by line (gateway qbo_changeset.JOURNAL_SUMMARY_LAYOUT, Dec 21): an account summary. */
+export const JOURNAL_SUMMARY_LAYOUT = 'journal-summary';
 const SCHEMAS = new Set([CHANGE_SET_SCHEMA, CARD_SCHEMA, UNIFORM_SCHEMA]);
 /** The most changes one set may hold: the gateway's set size is a setting (2 to 200, RJ Dec 7); the card's 300-line block decides what fits. */
 export const MAX_ITEMS = 200;
@@ -373,6 +375,9 @@ export function parseChangeSetCard(raw) {
         if (raw.ledger.layout === AR_LAYOUT) {
             return parseArCard(raw, ledgerItems);
         }
+        if (raw.ledger.layout === JOURNAL_SUMMARY_LAYOUT) {
+            return parseJournalSummaryCard(raw, ledgerItems);
+        }
         return parseUniformCard(raw, ledgerItems);
     }
     const text = safeBlock(raw.text);
@@ -515,6 +520,11 @@ const squash = (value) => value.replace(/\s+/g, '').toLowerCase();
 /** Does the drawing say what the exact text says? Every drawn account and amount must be in the text (the gateway wraps long
  *  names, so spaces are ignored). A mismatch means: trust the text, not the drawing. */
 export function agreesWithText(card) {
+    if (card.journal) {
+        // a journal-summary item is held to its text when it is read (parseJournalSummaryCard): every line of its part of the text is placed, every
+        // table rebuilt from the payload and compared line for line
+        return { agrees: card.matches === true, missing: card.matches === true ? [] : ['the journal summary text'] };
+    }
     if (card.uniform) {
         // a compact set is held to its text as a whole when it is read (parseUniformCard): every line of the text is rebuilt from the payload and compared
         return { agrees: card.matches === true, missing: card.matches === true ? [] : ['the compact text'] };
@@ -1548,6 +1558,490 @@ function parseLinkCard(raw, ledgerItems) {
     return {
         kind: 'link', count, destructive: 0, fingerprint, head: readHead(headLines.join('\n')).head, headline,
         items, problems, text, link: { entity, reason, total, count, currency }
+    };
+}
+
+// -- `/4`, journal-summary (Dec 21): a journal entry too large to draw line by line, as an account summary ------------------
+//
+// Gateway: qbo_changeset.journal_summary_card_payload / _summary_body_lines. The payload carries, per item, its fingerprint, operation, date, number, reason,
+// line count and either its account tables (`display.summaries`, a journal-summary item) or its totals (`display.totals`, a normal item of the same set).
+// The card is drawn only when every line of the text is placed: each identity row and each account table rebuilt from the payload (Python's wrapping, code
+// points) and compared line for line; the header facts, the names/classes/memos line, the exact fields and the warnings, which the payload does not carry,
+// are read from the text under the gateway's own structure and rebuilt to check they are exactly that structure. A normal item of the set is drawn as its
+// exact text (its totals checked). Any unknown field, shape or difference: null or a problem, and the native card stays.
+const JS_KEYS = {
+    top: new Set(['id', 'schema', 'layout', 'headline', 'summary', 'status', 'digest', 'fingerprint', 'count', 'entity', 'period', 'items']),
+    item: new Set(['id', 'item_id', 'fingerprint', 'operation', 'txn_type', 'txn_id', 'layout', 'display']),
+    display: new Set(['date', 'doc_number', 'txn_id', 'line_count', 'why', 'summaries', 'totals']),
+    summary: new Set(['title', 'accounts', 'other', 'total', 'balanced']),
+    account: new Set(['account', 'lines', 'debit', 'credit']),
+    other: new Set(['count', 'lines', 'debit', 'credit']),
+    total: new Set(['lines', 'debit', 'credit']),
+    totals: new Set(['debit', 'credit', 'amount'])
+};
+const jsKnown = (obj, keys) => isObj(obj) && Object.keys(obj).every(key => keys.has(key));
+const jsStrOrNull = value => value === null || typeof value === 'string';
+const JS_OPS = new Set(['create', 'update', 'delete', 'void']);
+const JS_SINGLE_FIRST = /^QUICKBOOKS CHANGE SET {2}\[qbo-change-set\/2\] {2}fingerprint ([0-9a-f]{12})$/;
+const JS_SINGLE_FOOTER = 'Nothing is sent to QuickBooks until you approve.';
+const JS_TABLE_HEAD = `${'Account'.padEnd(40)} ${'Lines'.padStart(5)} ${'Debit'.padStart(14)} ${'Credit'.padStart(14)}`;
+const JS_NOW = 'SUMMARY BY ACCOUNT \u2014 THE ENTRY AS IT IS NOW';
+const JS_TITLES = { create: ['SUMMARY BY ACCOUNT'], update: ['SUMMARY BY ACCOUNT \u2014 AFTER THIS CHANGE', 'SUMMARY BY ACCOUNT \u2014 BEFORE THIS CHANGE'], delete: [JS_NOW], void: [JS_NOW] };
+const JS_BANNER = {
+    delete: '*** DELETE: this removes the entry below from the books. QuickBooks\' API cannot restore a deleted entry. ***',
+    void: '*** VOID: the entry stays in the books with its number and every amount set to zero. QuickBooks\' API cannot reverse a void. ***'
+};
+const JS_NOTE = '(QuickBooks has the books closed through \\d{4}-\\d{2}-\\d{2} and refuses changes on or before it|no books closing date is set in QuickBooks|the books closing date could not be read; QuickBooks enforces it)';
+const JS_DATED = new RegExp(`^(\\S+) \\(${JS_NOTE}\\)$`);
+const JS_UNDATED = new RegExp(`^${JS_NOTE}$`);
+const JS_LINES_NOTE = /^(\d+) of (\d+) lines change \((\d+) new, (\d+) edited\), (\d+) removed, (\d+) unchanged\. The tables below summarize the whole entry by account\.$/;
+const JS_UNBALANCED = /^Debits \S+ and credits \S+ do not match; QuickBooks will refuse this entry\.$/;
+const JS_META = [
+    /^Names: \d+ [a-z]+(, \d+ [a-z]+)* \((all verified in QuickBooks|\d+ not found in QuickBooks)\)\./,
+    /^Classes: \d+ \(verified in QuickBooks\)\./,
+    /^Locations\/departments: \d+\./,
+    /^Line memos: on \d+ lines \(not drawn here; each was checked as plain text and is sent exactly as prepared\)\./
+];
+const JS_LINE_FIELD = /^ {2}(\S+) on (\d+) lines?(: | \(\d+ different values\)$)/;
+const JS_STOP = Symbol('journal-summary-stop');
+const cpSlice = (line, from, to) => cp(line).slice(from, to).join('');
+/** The gateway's `clean`: one line (Python `str.split()`), control and format characters as `\uXXXX`, cut to `limit` code points with an ellipsis. */
+export function jsClean(value, limit = 0) {
+    const flat = String(value ?? '').split(/\s+/u).filter(Boolean).join(' ');
+    const out = cp(flat).map(ch => (/[\p{Cc}\p{Cf}]/u.test(ch) ? `\\u${ch.codePointAt(0).toString(16).padStart(4, '0')}` : ch));
+    return !limit || out.length <= limit ? out.join('') : `${out.slice(0, Math.max(limit - 1, 1)).join('').trimEnd()}\u2026`;
+}
+/** The gateway's `wrapped(prefix, text, width, limit)`. */
+function jsWrapped(prefix, text, width = WIDTH, limit = 400) {
+    const parts = pyWrap(jsClean(text, limit), width - cp(prefix).length);
+    const indent = ' '.repeat(cp(prefix).length);
+    return parts.length ? [prefix + parts[0], ...parts.slice(1).map(more => indent + more)] : [prefix];
+}
+/** One account row as the gateway draws it (`_summary_row`): "(id 123)" never splits across two lines. */
+function jsRow(label, lines, debit, credit) {
+    const tail = ` ${padLeft(String(lines), 5)} ${padLeft(debit, 14)} ${padLeft(credit, 14)}`;
+    const parts = pyWrap(label.split(' (id ').join(' (id\u0000'), 40).map(part => part.split('\u0000').join(' '));
+    const list = parts.length ? parts : ['-'];
+    return [padRight(list[0], 40) + tail, ...list.slice(1).map(more => `  ${more}`)];
+}
+/** One account table as the gateway draws it (`_draw_summary`), from the payload's raw strings. */
+function jsTable(s) {
+    return [...jsWrapped('', s.rawTitle, WIDTH, 0), JS_TABLE_HEAD, ...s.raw.flatMap(a => jsRow(a.account, a.lines, a.debit, a.credit)),
+        ...(s.other ? jsRow(`... and ${s.other.count} other accounts`, s.other.lines, s.other.debit, s.other.credit) : []),
+        ...jsRow('Total', s.total.lines, s.total.debit, s.total.credit),
+        s.balanced ? 'Debits and credits are equal: balanced.' : `Debits and credits are NOT BALANCED (off by ${s.offBy}).`];
+}
+const jsMoneyOk = value => typeof value === 'string' && MONEY_TEXT.test(value);
+/** A payload table, checked: known keys only, every value the shape the text prints, the rows adding up to the total, the title the gateway's own. */
+function jsSummary(raw, name, fingerprint) {
+    if (!jsKnown(raw, JS_KEYS.summary) || typeof raw.title !== 'string' || !Array.isArray(raw.accounts) || !raw.accounts.length || !jsKnown(raw.total, JS_KEYS.total)
+        || typeof raw.balanced !== 'boolean' || !(raw.other === null || jsKnown(raw.other, JS_KEYS.other))) {
+        return null;
+    }
+    const accounts = raw.accounts.map(a => (jsKnown(a, JS_KEYS.account) && typeof a.account === 'string' && a.account && Number.isInteger(a.lines) && a.lines > 0
+        && jsMoneyOk(a.debit) && jsMoneyOk(a.credit) ? a : null));
+    const o = raw.other;
+    const t = raw.total;
+    if (accounts.includes(null) || (o && !(Number.isInteger(o.count) && o.count > 0 && Number.isInteger(o.lines) && o.lines > 0 && jsMoneyOk(o.debit) && jsMoneyOk(o.credit)))
+        || !(Number.isInteger(t.lines) && t.lines > 0 && jsMoneyOk(t.debit) && jsMoneyOk(t.credit))) {
+        return null;
+    }
+    const rows = o ? [...accounts, o] : accounts;
+    const lines = rows.reduce((n, a) => n + a.lines, 0);
+    const debit = rows.reduce((n, a) => n + textCents(a.debit), 0);
+    const credit = rows.reduce((n, a) => n + textCents(a.credit), 0);
+    if (lines !== t.lines || debit !== textCents(t.debit) || credit !== textCents(t.credit) || raw.balanced !== (debit === credit)
+        || raw.title !== `${name} (${t.lines} lines; every line is covered by fingerprint ${fingerprint})`) {
+        return null;
+    }
+    return {
+        rawTitle: raw.title, raw: accounts, name, title: safeText(raw.title), balanced: raw.balanced, offBy: moneyText(Math.abs(debit - credit)),
+        accounts: accounts.map(a => ({ account: safeText(a.account), lines: a.lines, debit: a.debit, credit: a.credit })),
+        other: o ? { count: o.count, lines: o.lines, debit: o.debit, credit: o.credit } : null, total: { lines: t.lines, debit: t.debit, credit: t.credit }
+    };
+}
+/** The payload shape of one item, or false (an unknown key, operation or value type is never drawn). */
+function jsItemShapeOk(item, index) {
+    const d = item.display;
+    if (!jsKnown(item, JS_KEYS.item) || !jsKnown(d, JS_KEYS.display) || item.id !== index + 1 || item.item_id !== index + 1 || !JS_OPS.has(item.operation)
+        || typeof item.txn_type !== 'string' || !/^[A-Za-z]{2,40}$/.test(item.txn_type) || typeof item.fingerprint !== 'string' || !/^[0-9a-f]{12}$/.test(item.fingerprint)
+        || !jsStrOrNull(item.txn_id) || item.txn_id !== d.txn_id || !jsStrOrNull(d.date) || !jsStrOrNull(d.doc_number) || typeof d.why !== 'string'
+        || !Number.isInteger(d.line_count) || d.line_count < 0) {
+        return false;
+    }
+    if (item.layout === JOURNAL_SUMMARY_LAYOUT) {
+        return item.txn_type === 'JournalEntry' && Array.isArray(d.summaries) && !('totals' in d);
+    }
+    return item.layout === 'full' && !('summaries' in d) && jsKnown(d.totals, JS_KEYS.totals) && ['debit', 'credit', 'amount'].every(k => typeof d.totals[k] === 'string');
+}
+/** Key/value rows of a header section (`fit(label, w) + " " + value`, wrapped under the value); a longer label is its own line (its value indented 6). */
+function jsPairs(lines, w) {
+    const out = [];
+    for (const line of lines) {
+        if (line.startsWith(' '.repeat(w + 1)) || (/^ {6}\S/.test(line) && out.length)) {
+            const last = out[out.length - 1];
+            last[1] = last[1] ? `${last[1]} ${line.trim()}` : line.trim();
+        }
+        else if (cp(line).length > w && cp(line)[w] === ' ') {
+            out.push([cpSlice(line, 0, w).trim(), cpSlice(line, w + 1)]);
+        }
+        else {
+            out.push([line.trim(), '']);
+        }
+    }
+    return out;
+}
+/** One item's part of the text (from its Change row to its closing rule), read against its payload. Problems are pushed; the card is returned. */
+function jsItem(item, index, part, single, problems) {
+    const d = item.display;
+    const op = item.operation;
+    const summarized = item.layout === JOURNAL_SUMMARY_LAYOUT;
+    const card = {
+        journal: true, matches: false, layout: summarized ? 'summary' : 'full', position: index + 1, operation: op, entity: safeText(item.txn_type),
+        fingerprint: item.fingerprint, txnId: safeText(d.txn_id), docNumber: safeText(d.doc_number), date: safeText(d.date), why: safeText(d.why), lineCount: d.line_count,
+        dateRow: null, sets: [], changes: [], linesNote: '', lineMoves: null, facts: [], summaries: [], meta: '', exact: [], exactLines: [], warnings: [], body: [], totals: null,
+        balanced: null, fieldsMore: 0
+    };
+    let at = 0;
+    const bad = message => {
+        problems.push(`item ${index + 1}: ${message} (line ${at + 1} of its text)`);
+        throw JS_STOP;
+    };
+    const expect = (expected, what) => {
+        const want = expected.map(line => safeBlock(line));
+        if (want.some((line, k) => part[at + k] !== line)) {
+            bad(`the text's ${what} is not what the payload says`);
+        }
+        at += want.length;
+    };
+    const block = (first, indent) => {
+        const out = [part[at++]];
+        while (at < part.length && new RegExp(`^ {${indent}}\\S`).test(part[at])) {
+            out.push(part[at++]);
+        }
+        return out;
+    };
+    const joined = (lines, prefix) => lines.map((line, k) => (k ? line.trim() : cpSlice(line, prefix))).join(' ');
+    try {
+        expect(jsWrapped('Change:  ', `${op.toUpperCase()} ${item.txn_type}${d.txn_id ? ` Id ${d.txn_id}` : ''}${d.doc_number ? ` (${jsClean(d.doc_number, 30)})` : ''}`), 'Change row');
+        if (JS_BANNER[op]) {
+            expect(jsWrapped('', JS_BANNER[op]), `${op} banner`);
+        }
+        if (single) {
+            const label = d.date ? 'Date:    ' : 'Books:   ';
+            if (!(part[at] ?? '').startsWith(label)) {
+                bad('the text has no date row');
+            }
+            const rows = block(part[at], 9);
+            const value = joined(rows, 9);
+            const m = d.date ? JS_DATED.exec(value) : JS_UNDATED.exec(value);
+            if (!m || (d.date && m[1] !== d.date)) {
+                bad('the text\'s date row is not the payload\'s date');
+            }
+            at -= rows.length;
+            expect(jsWrapped(label, value), 'date row');
+            card.dateRow = [label.trim().replace(':', ''), value];
+        }
+        else if (d.date) {
+            expect(jsWrapped('Date:    ', d.date), 'date row');
+            card.dateRow = ['Date', card.date];
+        }
+        expect(jsWrapped('Reason:  ', d.why, WIDTH, 200), 'reason');
+        expect([RULE], 'rule');
+        if (!summarized) {
+            const rest = part.slice(at);
+            if (rest.length < 1 || rest[rest.length - 1] !== RULE) {
+                bad('the entry does not end with a rule');
+            }
+            card.body = rest.slice(0, -1);
+            const t = d.totals;
+            const je = item.txn_type === 'JournalEntry';
+            const rows = je ? [`${'Total'.padStart(39)} ${padLeft(t.debit, 12)} ${padLeft(t.credit, 12)}`]
+                : ['Total', 'Payment amount', 'Sum of all lines'].map(label => `${label.padStart(39)} ${padLeft(t.amount, 12)}`);
+            const found = card.body.findIndex(line => rows.includes(line));
+            const sentence = t.debit === t.credit ? 'Debits and credits are equal: balanced.' : 'Debits and credits are NOT BALANCED.';
+            if (found < 0 ? d.line_count > 0 : je && card.body[found + 1] !== sentence) {
+                bad('the entry\'s totals are not the payload\'s');
+            }
+            card.totals = found < 0 ? null : { ...t };
+            card.balanced = je && found >= 0 ? t.debit === t.credit : null;
+            at = part.length;
+            return card;
+        }
+        if (op === 'create' && part[at] === 'WHAT THIS SETS') {
+            at++;
+            const rows = [];
+            while (at < part.length && part[at] !== RULE) {
+                rows.push(part[at++]);
+            }
+            card.sets = jsPairs(rows, 21);
+            expect([RULE], 'rule');
+        }
+        if (op === 'update') {
+            expect(['WHAT CHANGES'.padEnd(21) + 'BEFORE'.padEnd(25) + '->  AFTER'], 'WHAT CHANGES head');
+            let mode = '';
+            while (at < part.length && !part[at].startsWith('Lines:   ')) {
+                const line = part[at++];
+                const last = card.changes[card.changes.length - 1];
+                if (last && (line.startsWith('   was: ') || line.startsWith('   now: '))) {
+                    mode = line.startsWith('   was: ') ? 'was' : 'now';
+                    last[mode] = cpSlice(line, 8);
+                }
+                else if (last && mode && /^ {8}\S/.test(line)) {
+                    last[mode] += ` ${line.trim()}`;
+                }
+                else if (!line.startsWith(' ') && cpSlice(line, 45, 49) === ' -> ') {
+                    mode = '';
+                    card.changes.push({ label: cpSlice(line, 0, 20).trim(), was: cpSlice(line, 21, 45).trim(), now: cpSlice(line, 49) });
+                }
+                else {
+                    bad('a WHAT CHANGES row is not one this card reads');
+                }
+            }
+            if (at >= part.length) {
+                bad('the text has no Lines row');
+            }
+            const rows = block(part[at], 9);
+            const value = joined(rows, 9);
+            const m = JS_LINES_NOTE.exec(value);
+            if (!m || Number(m[2]) !== d.line_count || Number(m[3]) + Number(m[4]) !== Number(m[1]) || Number(m[1]) + Number(m[6]) !== Number(m[2])) {
+                bad('the text\'s Lines row does not add up');
+            }
+            at -= rows.length;
+            expect(jsWrapped('Lines:   ', value, WIDTH, 0), 'Lines row');
+            card.linesNote = value;
+            card.lineMoves = { added: Number(m[3]), removed: Number(m[5]) };
+            expect([RULE], 'rule');
+        }
+        if (op === 'delete' || op === 'void') {
+            expect([`THE ENTRY AS IT IS NOW (it is the one that will be ${op === 'delete' ? 'deleted' : 'voided'})`], 'entry head');
+            const rows = [];
+            while (at < part.length && part[at] !== RULE) {
+                rows.push(part[at++]);
+            }
+            card.facts = jsPairs(rows, 26);
+            expect([RULE], 'rule');
+        }
+        const names = JS_TITLES[op];
+        if (!Array.isArray(d.summaries) || d.summaries.length !== names.length) {
+            bad('the payload does not have the account tables this change draws');
+        }
+        d.summaries.forEach((raw, k) => {
+            const s = jsSummary(raw, names[k], item.fingerprint);
+            if (!s) {
+                bad(`account table ${k + 1} of the payload is not one this card draws`);
+            }
+            if (k) {
+                expect([''], 'gap between the account tables');
+            }
+            expect(jsTable(s), `account table ${k + 1}`);
+            card.summaries.push(s);
+        });
+        if (d.line_count !== card.summaries[0].total.lines) {
+            bad('the payload\'s line count is not its table\'s');
+        }
+        card.balanced = card.summaries[0].balanced;
+        const meta = [];
+        while (at < part.length && part[at] !== RULE && !part[at].startsWith('WARNING: ')) {
+            meta.push(part[at++]);
+        }
+        if (meta.length) {
+            let rest = meta.join(' ');
+            card.meta = rest;
+            for (const sentence of JS_META) {
+                const m = sentence.exec(rest);
+                rest = m ? rest.slice(m[0].length).replace(/^ /, '') : rest;
+            }
+            if (rest) {
+                bad('the names/classes/memos line is not one this card reads');
+            }
+            at -= meta.length;
+            expect(jsWrapped('', card.meta, WIDTH, 0), 'names/classes/memos line');
+        }
+        if (part[at] === RULE && at < part.length - 1) {
+            at++;
+            const verb = { update: 'CHANGES (exact fields, before -> after)', create: 'SETS (exact fields)' }[op] ?? 'IN THE ENTRY (more fields as they are now)';
+            const onLines = { update: 'Also changes on lines:', create: 'Also sets on lines:' }[op] ?? 'Also on lines:';
+            const end = line => line === undefined || line === RULE || line.startsWith('WARNING: ');
+            if (part[at] !== `ALSO ${verb}` && part[at] !== onLines) {
+                bad('the exact fields are not under the head this card reads');
+            }
+            if (part[at] === `ALSO ${verb}`) {
+                at++;
+                const start = at;
+                while (!end(part[at]) && part[at] !== onLines) {
+                    const line = part[at];
+                    const last = card.exact[card.exact.length - 1];
+                    if (/^ {6}\S/.test(line) && last) {
+                        last[1] = last[1] ? `${last[1]} ${line.trim()}` : line.trim();
+                    }
+                    else if (/^ \S/.test(line)) {
+                        if (last && !last[1]) {
+                            last[0] += ` ${line.trim()}`;
+                        }
+                        else {
+                            card.exact.push([line.trim(), '']);
+                        }
+                    }
+                    else {
+                        bad('an exact field is not one this card reads');
+                    }
+                    at++;
+                }
+                at = start;
+                for (const [path, value] of card.exact) {
+                    expect([...jsWrapped(' ', path, WIDTH, 0), ...jsWrapped('      ', value, WIDTH, 0)], 'exact field');
+                }
+            }
+            if (part[at] === onLines) {
+                at++;
+                const start = at;
+                while (!end(part[at])) {
+                    const line = part[at++];
+                    if (JS_LINE_FIELD.test(line)) {
+                        card.exactLines.push(line.trim());
+                    }
+                    else if (/^ {2}\S/.test(line) && card.exactLines.length) {
+                        card.exactLines[card.exactLines.length - 1] += ` ${line.trim()}`;
+                    }
+                    else {
+                        bad('a line-level field is not one this card reads');
+                    }
+                }
+                at = start;
+                for (const entry of card.exactLines) {
+                    expect(jsWrapped('  ', entry, WIDTH, 0), 'line-level field');
+                }
+            }
+        }
+        while ((part[at] ?? '').startsWith('WARNING: ')) {
+            const rows = block(part[at], 9);
+            const value = joined(rows, 9);
+            at -= rows.length;
+            expect(jsWrapped('WARNING: ', value, WIDTH, 300), 'warning');
+            card.warnings.push(value);
+        }
+        if (at !== part.length - 1 || part[at] !== RULE) {
+            bad('the text has a line this card does not place');
+        }
+        if (op === 'update') {
+            // the Lines row and the REMOVES warning are the text's own: they must agree with the two tables (before - after = removed - new)
+            const { added, removed } = card.lineMoves;
+            const said = card.warnings.filter(w => w.startsWith('This update REMOVES '));
+            const want = removed > 1 ? [`This update REMOVES ${removed} lines of this entry: `] : removed === 1 ? ['This update REMOVES the line '] : [];
+            if (removed - added !== card.summaries[1].total.lines - card.summaries[0].total.lines || said.length !== want.length || said.some((w, k) => !w.startsWith(want[k]))) {
+                bad('the Lines row or the REMOVES warning does not agree with the tables');
+            }
+        }
+        if (op === 'create' || op === 'update') {
+            const s = card.summaries[0];
+            const said = card.warnings.filter(w => JS_UNBALANCED.test(w));
+            const want = s.balanced ? [] : [`Debits ${s.total.debit} and credits ${s.total.credit} do not match; QuickBooks will refuse this entry.`];
+            if (said.length !== want.length || said.some((w, k) => w !== want[k])) {
+                bad('the balance warning is not the table\'s');
+            }
+        }
+    }
+    catch (error) {
+        if (error !== JS_STOP) {
+            throw error;
+        }
+    }
+    return card;
+}
+function parseJournalSummaryCard(raw, ledgerItems) {
+    const ledger = raw.ledger;
+    if (!jsKnown(ledger, JS_KEYS.top) || !ledgerItems.every(jsItemShapeOk) || !ledgerItems.some(item => item.layout === JOURNAL_SUMMARY_LAYOUT)) {
+        return null;
+    }
+    const text = safeBlock(raw.text);
+    const lines = text.split('\n');
+    const count = ledgerItems.length;
+    const problems = [];
+    const counts = {};
+    for (const item of ledgerItems) {
+        const key = `${item.operation} ${item.txn_type}`;
+        counts[key] = (counts[key] ?? 0) + 1;
+    }
+    const kinds = Object.keys(counts).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)).map(key => `${counts[key]} ${key}`).join(', ');
+    const first0 = ledgerItems[0];
+    const headline = count === 1 ? `1 ${first0.txn_type} to ${first0.operation}` : `${count} changes: ${kinds}`;
+    if (ledger.headline !== headline || ledger.summary !== (count === 1 ? first0.display.why : headline)) {
+        problems.push('the drawing model\'s headline is not the set the text shows');
+    }
+    if (ledger.count !== count || ledger.status !== 'proposed' || typeof ledger.entity !== 'string') {
+        problems.push('the drawing model does not describe this set');
+    }
+    let fingerprint = '';
+    let headLines = [];
+    const parts = [];
+    if (count === 1) {
+        const first = JS_SINGLE_FIRST.exec(lines[0] ?? '');
+        const changeAt = lines.findIndex(line => line.startsWith('Change:  '));
+        if (!first || changeAt < 3 || lines[lines.length - 1] !== JS_SINGLE_FOOTER) {
+            return null;
+        }
+        fingerprint = first[1];
+        headLines = lines.slice(1, changeAt);
+        if (!headLines.every(line => /^(Client|Company): {1,}\S/.test(line) || /^ {9}\S/.test(line))) {
+            problems.push('the head of the text has a line this card does not read');
+        }
+        if (first0.fingerprint !== fingerprint) {
+            problems.push('item 1: the drawing model and the text carry different fingerprints');
+        }
+        parts.push(lines.slice(changeAt, -1));
+    }
+    else {
+        const first = UNIFORM_FIRST.exec(lines[0] ?? '');
+        const cuts = lines.reduce((acc, line, i) => (line === HEAVY ? [...acc, i] : acc), []);
+        if (!first || cuts.length !== count + 1 || cuts[0] < 2) {
+            return null;
+        }
+        fingerprint = first[2];
+        if (Number(first[1]) !== count) {
+            problems.push('the text and the drawing model count a different number of changes');
+        }
+        headLines = lines.slice(1, cuts[0]);
+        if (!headLines.every(line => /^(Client|Company|Books|Set): {1,}\S/.test(line) || /^ {9}\S/.test(line))) {
+            problems.push('the head of the text has a line this card does not read');
+        }
+        const set = jsWrapped('Set:     ', `${kinds}. One yes approves ALL of them, in this order.`, WIDTH, 300).map(line => safeBlock(line));
+        const setAt = headLines.findIndex(line => line.startsWith('Set:'));
+        if (setAt < 0 || setAt + set.length !== headLines.length || set.some((line, k) => headLines[setAt + k] !== line)) {
+            problems.push('the text\'s Set row is not the payload\'s changes');
+        }
+        const footer = jsWrapped('', UNIFORM_FOOTER, WIDTH, 300).map(line => safeBlock(line));
+        const tail = lines.slice(cuts[count] + 1);
+        if (tail.length !== footer.length || footer.some((line, k) => tail[k] !== line)) {
+            problems.push('the text ends with a line this card does not place');
+        }
+        ledgerItems.forEach((item, i) => {
+            const part = lines.slice(cuts[i] + 1, cuts[i + 1]);
+            if (part[0] !== `ITEM ${i + 1} of ${count}   fingerprint ${item.fingerprint}`) {
+                problems.push(`item ${i + 1}: its banner is not the payload's position and fingerprint`);
+            }
+            parts.push(part.slice(1));
+        });
+    }
+    if (ledger.fingerprint !== fingerprint) {
+        problems.push('the drawing model and the text carry different fingerprints');
+    }
+    if (typeof raw.fingerprint === 'string' && raw.fingerprint !== fingerprint) {
+        problems.push('the preview result and the text carry different fingerprints');
+    }
+    const head = readHead(headLines.join('\n')).head;
+    const client = (head.find(([key]) => key === 'Client') || [])[1] || '';
+    if (!head.some(([key]) => key === 'Company') || !client.endsWith(`(${safeText(ledger.entity)})`)) {
+        problems.push('the text\'s client is not the drawing model\'s');
+    }
+    const items = ledgerItems.map((item, i) => jsItem(item, i, parts[i], count === 1, problems));
+    const matches = problems.length === 0;
+    for (const card of items) {
+        card.matches = matches;
+    }
+    return {
+        kind: 'journal', journal: true, count, destructive: items.filter(card => card.operation === 'delete' || card.operation === 'void').length,
+        fingerprint, head, headline, items, problems, text
     };
 }
 

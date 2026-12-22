@@ -1,0 +1,93 @@
+{
+ "operation": "preview",
+ "preview_id": "acdefa272b524d38bdb49ef3cbdda569",
+ "expires_in_seconds": 900,
+ "change_set": "QUICKBOOKS CHANGE SET  [qbo-change-set/2]  fingerprint 6c4e2aa8b7ef\nClient:  Acme Co (acme-co)\nCompany: Acme Co (realm 9130350000000001)\nChange:  CREATE JournalEntry (JN-RJ-2026-08)\nDate:    2026-10-31 (QuickBooks has the books closed through 2026-08-31 and\n         refuses changes on or before it)\nReason:  Post the month-end adjustments\n----------------------------------------------------------------------------\nWHAT THIS SETS\nAdjustment            True\nDocNumber             JN-RJ-2026-08\nPrivateNote           JN-RJ-2026-08 month-end adjustments\nTxnDate               2026-10-31\n----------------------------------------------------------------------------\nSUMMARY BY ACCOUNT (500 lines; every line is covered by fingerprint\n6c4e2aa8b7ef)\nAccount                                  Lines          Debit         Credit\n6000 Job Costs:Job Cost 1000 (id 1000)     125     559,055.00           0.00\n6001 Job Costs:Job Cost 1001 (id 1001)     125           0.00     559,055.00\n6002 Job Costs:Job Cost 1002 (id 1002)     125     563,681.25           0.00\n6003 Job Costs:Job Cost 1003 (id 1003)     125           0.00     563,682.25\nTotal                                      500   1,122,736.25   1,122,737.25\nDebits and credits are NOT BALANCED (off by 1.00).\nNames: 250 customers (all verified in QuickBooks). Line memos: on 500 lines\n(not drawn here; each was checked as plain text and is sent exactly as\nprepared).\nWARNING: Debits 1,122,736.25 and credits 1,122,737.25 do not match;\n         QuickBooks will refuse this entry.\n----------------------------------------------------------------------------\nNothing is sent to QuickBooks until you approve.",
+ "fingerprint": "6c4e2aa8b7ef",
+ "count": 1,
+ "items": [
+  {
+   "item_id": 1,
+   "fingerprint": "6c4e2aa8b7ef",
+   "operation": "create",
+   "entity": "JournalEntry",
+   "id": null,
+   "summary": "Post the month-end adjustments"
+  }
+ ],
+ "warnings": [
+  "Debits 1,122,736.25 and credits 1,122,737.25 do not match; QuickBooks will refuse this entry."
+ ],
+ "closing_date": "2026-08-31",
+ "ledger_change_set": {
+  "id": "acdefa272b524d38bdb49ef3cbdda569",
+  "schema": "qbo-change-set/4",
+  "layout": "journal-summary",
+  "headline": "1 JournalEntry to create",
+  "summary": "Post the month-end adjustments",
+  "status": "proposed",
+  "digest": "27827fcff466e010554003f314ad6e8e88a5c50d5409e27b2adba631f92be9cf",
+  "fingerprint": "6c4e2aa8b7ef",
+  "count": 1,
+  "entity": "acme-co",
+  "period": "2026-10-31",
+  "items": [
+   {
+    "id": 1,
+    "item_id": 1,
+    "fingerprint": "6c4e2aa8b7ef",
+    "operation": "create",
+    "txn_type": "JournalEntry",
+    "txn_id": null,
+    "layout": "journal-summary",
+    "display": {
+     "date": "2026-10-31",
+     "doc_number": "JN-RJ-2026-08",
+     "txn_id": null,
+     "line_count": 500,
+     "why": "Post the month-end adjustments",
+     "summaries": [
+      {
+       "title": "SUMMARY BY ACCOUNT (500 lines; every line is covered by fingerprint 6c4e2aa8b7ef)",
+       "accounts": [
+        {
+         "account": "6000 Job Costs:Job Cost 1000 (id 1000)",
+         "lines": 125,
+         "debit": "559,055.00",
+         "credit": "0.00"
+        },
+        {
+         "account": "6001 Job Costs:Job Cost 1001 (id 1001)",
+         "lines": 125,
+         "debit": "0.00",
+         "credit": "559,055.00"
+        },
+        {
+         "account": "6002 Job Costs:Job Cost 1002 (id 1002)",
+         "lines": 125,
+         "debit": "563,681.25",
+         "credit": "0.00"
+        },
+        {
+         "account": "6003 Job Costs:Job Cost 1003 (id 1003)",
+         "lines": 125,
+         "debit": "0.00",
+         "credit": "563,682.25"
+        }
+       ],
+       "other": null,
+       "total": {
+        "lines": 500,
+        "debit": "1,122,736.25",
+        "credit": "1,122,737.25"
+       },
+       "balanced": false
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "show_line": "::estmere-changeset{preview_id=\"acdefa272b524d38bdb49ef3cbdda569\" fingerprint=\"6c4e2aa8b7ef\"}",
+ "next": "FIRST write this line on its own in your message, with one sentence saying what is in it (the person's screen draws the change from it): ::estmere-changeset{preview_id=\"acdefa272b524d38bdb49ef3cbdda569\" fingerprint=\"6c4e2aa8b7ef\"}. THEN, in that same message, call estmere_qbo_api_write with this preview_id and this change_set text, copied exactly. The person is asked for ONE yes there. Nothing has been sent to QuickBooks."
+}

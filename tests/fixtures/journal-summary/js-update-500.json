@@ -1,0 +1,135 @@
+{
+ "operation": "preview",
+ "preview_id": "e2e63a74e5d9444c9549827941064628",
+ "expires_in_seconds": 900,
+ "change_set": "QUICKBOOKS CHANGE SET  [qbo-change-set/2]  fingerprint cf3d0af433ae\nClient:  Acme Co (acme-co)\nCompany: Acme Co (realm 9130350000000001)\nChange:  UPDATE JournalEntry Id 902 (WIP-902)\nDate:    2026-10-31 (QuickBooks has the books closed through 2026-08-31 and\n         refuses changes on or before it)\nReason:  Recode the WIP memos\n----------------------------------------------------------------------------\nWHAT CHANGES         BEFORE                   ->  AFTER\nLines:   64 of 498 lines change (0 new, 64 edited), 2 removed, 434\n         unchanged. The tables below summarize the whole entry by account.\n----------------------------------------------------------------------------\nSUMMARY BY ACCOUNT \u2014 AFTER THIS CHANGE (498 lines; every line is covered by\nfingerprint cf3d0af433ae)\nAccount                                  Lines          Debit         Credit\n6000 Job Costs:Job Cost 1000 (id 1000)     124     557,104.50           0.00\n6001 Job Costs:Job Cost 1001 (id 1001)     124           0.00     557,104.50\n6002 Job Costs:Job Cost 1002 (id 1002)     123     553,268.49           0.00\n6003 Job Costs:Job Cost 1003 (id 1003)     123           0.00     553,268.49\n6100 Job Costs:Job Cost 1100 (id 1100)       4       3,938.01       3,938.01\nTotal                                      498   1,114,311.00   1,114,311.00\nDebits and credits are equal: balanced.\n\nSUMMARY BY ACCOUNT \u2014 BEFORE THIS CHANGE (500 lines; every line is covered by\nfingerprint cf3d0af433ae)\nAccount                                  Lines          Debit         Credit\n6000 Job Costs:Job Cost 1000 (id 1000)     125     559,055.00           0.00\n6001 Job Costs:Job Cost 1001 (id 1001)     125           0.00     559,055.00\n6002 Job Costs:Job Cost 1002 (id 1002)     125     563,681.25           0.00\n6003 Job Costs:Job Cost 1003 (id 1003)     125           0.00     563,681.25\nTotal                                      500   1,122,736.25   1,122,736.25\nDebits and credits are equal: balanced.\nNames: 249 customers (all verified in QuickBooks). Line memos: on 498 lines\n(not drawn here; each was checked as plain text and is sent exactly as\nprepared).\nWARNING: This update REMOVES 2 lines of this entry: QuickBooks replaces the\n         whole line list on a sparse update, so any line left out is\n         deleted.\n----------------------------------------------------------------------------\nNothing is sent to QuickBooks until you approve.",
+ "fingerprint": "cf3d0af433ae",
+ "count": 1,
+ "items": [
+  {
+   "item_id": 1,
+   "fingerprint": "cf3d0af433ae",
+   "operation": "update",
+   "entity": "JournalEntry",
+   "id": "902",
+   "summary": "Recode the WIP memos"
+  }
+ ],
+ "warnings": [
+  "This update REMOVES 2 lines of this entry: QuickBooks replaces the whole line list on a sparse update, so any line left out is deleted."
+ ],
+ "closing_date": "2026-08-31",
+ "ledger_change_set": {
+  "id": "e2e63a74e5d9444c9549827941064628",
+  "schema": "qbo-change-set/4",
+  "layout": "journal-summary",
+  "headline": "1 JournalEntry to update",
+  "summary": "Recode the WIP memos",
+  "status": "proposed",
+  "digest": "c8d5a0fb2500dfcfe10fce8234754d523f92a3d5fc5adf36a96f553e81d2314d",
+  "fingerprint": "cf3d0af433ae",
+  "count": 1,
+  "entity": "acme-co",
+  "period": "2026-10-31",
+  "items": [
+   {
+    "id": 1,
+    "item_id": 1,
+    "fingerprint": "cf3d0af433ae",
+    "operation": "update",
+    "txn_type": "JournalEntry",
+    "txn_id": "902",
+    "layout": "journal-summary",
+    "display": {
+     "date": "2026-10-31",
+     "doc_number": "WIP-902",
+     "txn_id": "902",
+     "line_count": 498,
+     "why": "Recode the WIP memos",
+     "summaries": [
+      {
+       "title": "SUMMARY BY ACCOUNT \u2014 AFTER THIS CHANGE (498 lines; every line is covered by fingerprint cf3d0af433ae)",
+       "accounts": [
+        {
+         "account": "6000 Job Costs:Job Cost 1000 (id 1000)",
+         "lines": 124,
+         "debit": "557,104.50",
+         "credit": "0.00"
+        },
+        {
+         "account": "6001 Job Costs:Job Cost 1001 (id 1001)",
+         "lines": 124,
+         "debit": "0.00",
+         "credit": "557,104.50"
+        },
+        {
+         "account": "6002 Job Costs:Job Cost 1002 (id 1002)",
+         "lines": 123,
+         "debit": "553,268.49",
+         "credit": "0.00"
+        },
+        {
+         "account": "6003 Job Costs:Job Cost 1003 (id 1003)",
+         "lines": 123,
+         "debit": "0.00",
+         "credit": "553,268.49"
+        },
+        {
+         "account": "6100 Job Costs:Job Cost 1100 (id 1100)",
+         "lines": 4,
+         "debit": "3,938.01",
+         "credit": "3,938.01"
+        }
+       ],
+       "other": null,
+       "total": {
+        "lines": 498,
+        "debit": "1,114,311.00",
+        "credit": "1,114,311.00"
+       },
+       "balanced": true
+      },
+      {
+       "title": "SUMMARY BY ACCOUNT \u2014 BEFORE THIS CHANGE (500 lines; every line is covered by fingerprint cf3d0af433ae)",
+       "accounts": [
+        {
+         "account": "6000 Job Costs:Job Cost 1000 (id 1000)",
+         "lines": 125,
+         "debit": "559,055.00",
+         "credit": "0.00"
+        },
+        {
+         "account": "6001 Job Costs:Job Cost 1001 (id 1001)",
+         "lines": 125,
+         "debit": "0.00",
+         "credit": "559,055.00"
+        },
+        {
+         "account": "6002 Job Costs:Job Cost 1002 (id 1002)",
+         "lines": 125,
+         "debit": "563,681.25",
+         "credit": "0.00"
+        },
+        {
+         "account": "6003 Job Costs:Job Cost 1003 (id 1003)",
+         "lines": 125,
+         "debit": "0.00",
+         "credit": "563,681.25"
+        }
+       ],
+       "other": null,
+       "total": {
+        "lines": 500,
+        "debit": "1,122,736.25",
+        "credit": "1,122,736.25"
+       },
+       "balanced": true
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "show_line": "::estmere-changeset{preview_id=\"e2e63a74e5d9444c9549827941064628\" fingerprint=\"cf3d0af433ae\"}",
+ "next": "FIRST write this line on its own in your message, with one sentence saying what is in it (the person's screen draws the change from it): ::estmere-changeset{preview_id=\"e2e63a74e5d9444c9549827941064628\" fingerprint=\"cf3d0af433ae\"}. THEN, in that same message, call estmere_qbo_api_write with this preview_id and this change_set text, copied exactly. The person is asked for ONE yes there. Nothing has been sent to QuickBooks."
+}
