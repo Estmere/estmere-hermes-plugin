@@ -34,6 +34,9 @@ def test_make(gw, monkeypatch):
     del lines[450:452]
     _stored_je(world, "903", 500)
     _stored_je(world, "904", 6)
+    _stored_je(world, "905", 44)
+    hard = je_body(42, doc="JN-LONG")
+    hard["PrivateNote"] = "https://example.com/bank-reconciliation/" + "a" * 65
     unbalanced = je_body(500)
     unbalanced["Line"][499]["Amount"] = unbalanced["Line"][499]["Amount"] + 1
     project = je_body(500, project=True)
@@ -58,6 +61,8 @@ def test_make(gw, monkeypatch):
         got["js-mixed-small-delete"] = await call(t, qbo_api.TOOL_PREVIEW, {"client": "Acme Co", "changes": [
             {"entity": "JournalEntry", "operation": "create", "body": je_body(60, doc="JN-SIXTY"), "summary": "Post sixty lines"},
             {"entity": "JournalEntry", "operation": "delete", "body": {"Id": "904"}, "summary": "Delete the small WIP entry"}]})
+        got["js-update-remove-all"] = await preview_one(call, t, {"Id": "905", "Line": []}, operation="update", summary="Clear the WIP entry")
+        got["js-hard-wrap"] = await preview_one(call, t, hard)
         return got
 
     for name, result in run(gw, monkeypatch, scenario, world=world).items():

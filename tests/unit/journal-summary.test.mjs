@@ -12,7 +12,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { agreesWithText, isApprovalFor, JOURNAL_SUMMARY_LAYOUT, parseChangeSetCard, previewFromEvent, UNIFORM_SCHEMA } from '../../src/features/qbo-change-sets/model.js'
 import { fixture, previewEvent } from './helpers.mjs'
 
-const VALID = ['js-create-500', 'js-brookens-4', 'js-delete-500', 'js-update-500', 'js-accounts-170', 'js-unbalanced', 'js-project-500', 'js-mixed-3', 'js-mixed-small-delete']
+const VALID = ['js-create-500', 'js-brookens-4', 'js-delete-500', 'js-update-500', 'js-accounts-170', 'js-unbalanced', 'js-project-500', 'js-mixed-3', 'js-mixed-small-delete', 'js-update-remove-all', 'js-hard-wrap']
 const fx = name => fixture(`journal-summary/${name}`)
 const wireOf = (f, patch = {}) => ({ fingerprint: f.fingerprint, ledger: f.ledger_change_set, schema: f.ledger_change_set.schema, text: f.change_set, ...patch })
 const copy = value => JSON.parse(JSON.stringify(value))
@@ -56,7 +56,7 @@ const refused = (label, wire) => {
 }
 
 describe('journal-summary (qbo-change-set/4): every real gateway shape is drawn, held to its text', () => {
-  it('parses all nine real previews: no problems, every item agrees with the text, assess() lets it take over', () => {
+  it('parses all eleven real previews: no problems, every item agrees with the text, assess() lets it take over', () => {
     for (const name of VALID) {
       const f = fx(name)
       const set = parseChangeSetCard(wireOf(f))
@@ -143,7 +143,7 @@ describe('journal-summary (qbo-change-set/4): every real gateway shape is drawn,
     const pj = parseChangeSetCard(wireOf(fx('js-project-500'))).items[0]
 
     assert.deepEqual(pj.exactLines, ['ProjectRef on 250 lines: id 9000; id 9001; id 9002'])
-    assert.deepEqual(pj.exact.find(([path]) => path === 'CustomField[#0].StringValue'), ['CustomField[#0].StringValue', `month-end-${'z'.repeat(60)} -END`])
+    assert.deepEqual(pj.exact.find(([path]) => path === 'CustomField[#0].StringValue'), ['CustomField[#0].StringValue', `month-end-${'z'.repeat(60)}\n-END`], 'the gateway hard-wrapped this value inside the word: the break is kept, no space added')
     assert.equal(pj.exact.length, 4)
   })
 
@@ -158,6 +158,41 @@ describe('journal-summary (qbo-change-set/4): every real gateway shape is drawn,
 
     assert.deepEqual(small.items.map(i => [i.layout, i.operation]), [['summary', 'create'], ['full', 'delete']])
     assert.ok(small.items[1].body[0].startsWith('THE ENTRY AS IT IS NOW'))
+  })
+})
+
+describe('journal-summary: review of 0.1.18', () => {
+  it('an update that removes every line of a large entry: an empty AFTER table (0 lines, 0.00), the BEFORE table, REMOVES 44 lines', () => {
+    const item = parseChangeSetCard(wireOf(fx('js-update-remove-all'))).items[0]
+
+    assert.deepEqual(item.summaries[0].accounts, [])
+    assert.deepEqual(item.summaries[0].total, { lines: 0, debit: '0.00', credit: '0.00' })
+    assert.equal(item.summaries[1].total.lines, 44)
+    assert.match(item.warnings[0], /^This update REMOVES 44 lines/)
+    refused('rows in an empty table', (() => {
+      const f = fx('js-update-remove-all')
+      const ledger = copy(f.ledger_change_set)
+
+      ledger.items[0].display.summaries[0].total.lines = 1
+      return wireOf(f, { ledger })
+    })())
+  })
+
+  it('a value the gateway hard-wraps inside a word keeps the break, never an added space', () => {
+    const f = fx('js-hard-wrap')
+    const set = parseChangeSetCard(wireOf(f))
+    const note = set.items[0].sets.find(([k]) => k === 'PrivateNote')[1]
+
+    assert.equal(note.replace('\n', ''), `https://example.com/bank-reconciliation/${'a'.repeat(65)}`)
+    assert.ok(!note.includes(' '), 'no space the value does not have')
+    assert.ok(f.change_set.includes(note.split('\n')[0]))
+  })
+
+  it('a normal item of a mixed set shows no line count of the payload\'s own (the text is drawn instead)', () => {
+    const set = parseChangeSetCard(wireOf(fx('js-mixed-3')))
+
+    assert.deepEqual(set.items.map(i => i.lineCount), [300, null, 500])
+    assert.doesNotMatch(view(fx('js-mixed-3'), [1, false]).text, /\b6 lines\b/)
   })
 })
 

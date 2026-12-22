@@ -717,12 +717,15 @@ function JournalTable({ s, c, fingerprint }) {
   )
 }
 
+// a value the gateway hard-wrapped inside a word keeps that break (model.js jsGlue), never a space it does not have
+const pre = { whiteSpace: 'pre-wrap' }
+
 function JournalBody({ card, c, set }) {
   const destructive = isDestructive(card)
   const [label, tone] = OPERATION[card.operation](card)
   const books = set.count > 1 ? set.head.find(([k]) => k === 'Books') : null
   const kv = (rows, attr) =>
-    h('div', { [attr]: '', style: { display: 'grid', gap: 2 } }, rows.map(([k, v], i) => h(Field, { key: i, label: k }, v || h('span', { style: muted }, '-'))))
+    h('div', { [attr]: '', style: { display: 'grid', gap: 2 } }, rows.map(([k, v], i) => h(Field, { key: i, label: k }, v ? h('span', { style: pre }, v) : h('span', { style: muted }, '-'))))
   const section = (title, body) => h('div', { style: { display: 'grid', gap: 4 } }, h('div', { style: { ...muted, fontSize: '0.6875rem', fontWeight: 600, letterSpacing: 0.3, textTransform: 'uppercase' } }, title), body)
 
   return h(
@@ -735,12 +738,12 @@ function JournalBody({ card, c, set }) {
       card.balanced === null ? null : h(Pill, { c, tone: card.balanced ? 'success' : 'danger' }, card.balanced ? 'Balanced' : 'NOT BALANCED'),
       card.date ? h('span', { style: { fontVariantNumeric: 'tabular-nums' } }, card.date) : h('span', { style: muted }, 'no date'),
       card.docNumber ? h('span', { style: { fontWeight: 600 } }, card.docNumber) : null,
-      h('span', { style: muted }, `${card.lineCount} line${card.lineCount === 1 ? '' : 's'}`)
+      card.lineCount === null ? null : h('span', { style: muted }, `${card.lineCount} line${card.lineCount === 1 ? '' : 's'}`)
     ),
     destructive
       ? h(Banner, { c }, card.operation === 'delete' ? 'This entry will be deleted from QuickBooks. QuickBooks\' API cannot restore a deleted entry.' : 'This entry will be voided in QuickBooks: every amount set to zero. QuickBooks\' API cannot reverse a void.')
       : null,
-    card.warnings.map((warning, index) => h(Banner, { c, key: index }, warning)),
+    card.warnings.map((warning, index) => h(Banner, { c, key: index }, h('span', { style: pre }, warning))),
     h(Field, { label: 'Transaction' }, `${card.entity}${card.txnId ? ` ${card.txnId}` : ''}${card.docNumber ? ` (${card.docNumber})` : ''} · ${card.operation === 'create' ? 'new: created in QuickBooks when this is approved' : card.operation === 'update' ? 'this edits it in QuickBooks' : card.operation === 'delete' ? 'this deletes it in QuickBooks' : 'this voids it in QuickBooks'}`),
     card.dateRow ? h(Field, { label: card.dateRow[0] }, card.dateRow[1]) : null,
     books ? h(Field, { label: 'Books' }, books[1]) : null,
@@ -756,9 +759,9 @@ function JournalBody({ card, c, set }) {
               h(
                 Field,
                 { key: i, label: change.label },
-                h('span', { style: { background: c.remove, borderRadius: 3, padding: '0 4px' } }, change.was),
+                h('span', { style: { ...pre, background: c.remove, borderRadius: 3, padding: '0 4px' } }, change.was),
                 h('span', { style: { ...muted, padding: '0 6px' } }, '→'),
-                h('span', { style: { background: c.add, borderRadius: 3, padding: '0 4px' } }, change.now)
+                h('span', { style: { ...pre, background: c.add, borderRadius: 3, padding: '0 4px' } }, change.now)
               )
             ),
             card.linesNote ? h(Field, { label: 'Lines' }, card.linesNote) : null
@@ -770,7 +773,7 @@ function JournalBody({ card, c, set }) {
     card.meta ? h('div', { 'data-journal-meta': '', style: { ...muted, fontSize: '0.75rem' } }, card.meta) : null,
     card.exact.length ? section(card.operation === 'update' ? 'Also changes (exact fields, before → after)' : card.operation === 'create' ? 'Also sets (exact fields)' : 'Also in the entry (as it is now)', kv(card.exact, 'data-journal-exact')) : null,
     card.exactLines.length
-      ? section(card.operation === 'update' ? 'Also changes on lines' : card.operation === 'create' ? 'Also sets on lines' : 'Also on lines', h('ul', { 'data-journal-exact-lines': '', style: { fontSize: '0.75rem', margin: 0, paddingLeft: 18 } }, card.exactLines.map((entry, i) => h('li', { key: i }, entry))))
+      ? section(card.operation === 'update' ? 'Also changes on lines' : card.operation === 'create' ? 'Also sets on lines' : 'Also on lines', h('ul', { 'data-journal-exact-lines': '', style: { fontSize: '0.75rem', margin: 0, paddingLeft: 18 } }, card.exactLines.map((entry, i) => h('li', { key: i, style: pre }, entry))))
       : null,
     card.layout === 'full'
       ? section(

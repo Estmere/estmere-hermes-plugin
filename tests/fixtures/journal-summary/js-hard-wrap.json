@@ -1,0 +1,91 @@
+{
+ "operation": "preview",
+ "preview_id": "0478f12afe1f49518abecbe6e6beb18f",
+ "expires_in_seconds": 900,
+ "change_set": "QUICKBOOKS CHANGE SET  [qbo-change-set/2]  fingerprint 5c3ef3f35faf\nClient:  Acme Co (acme-co)\nCompany: Acme Co (realm 9130350000000001)\nChange:  CREATE JournalEntry (JN-LONG)\nDate:    2026-10-31 (QuickBooks has the books closed through 2026-08-31 and\n         refuses changes on or before it)\nReason:  Post the month-end adjustments\n----------------------------------------------------------------------------\nWHAT THIS SETS\nAdjustment            True\nDocNumber             JN-LONG\nPrivateNote           https://example.com/bank-reconciliation/aaaaaaaaaaaaaa\n                      aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\nTxnDate               2026-10-31\n----------------------------------------------------------------------------\nSUMMARY BY ACCOUNT (42 lines; every line is covered by fingerprint\n5c3ef3f35faf)\nAccount                                  Lines          Debit         Credit\n6000 Job Costs:Job Cost 1000 (id 1000)      11       5,171.10           0.00\n6001 Job Costs:Job Cost 1001 (id 1001)      11           0.00       5,171.10\n6002 Job Costs:Job Cost 1002 (id 1002)      10       4,701.00           0.00\n6003 Job Costs:Job Cost 1003 (id 1003)      10           0.00       4,701.00\nTotal                                       42       9,872.10       9,872.10\nDebits and credits are equal: balanced.\nNames: 21 customers (all verified in QuickBooks). Line memos: on 42 lines\n(not drawn here; each was checked as plain text and is sent exactly as\nprepared).\n----------------------------------------------------------------------------\nNothing is sent to QuickBooks until you approve.",
+ "fingerprint": "5c3ef3f35faf",
+ "count": 1,
+ "items": [
+  {
+   "item_id": 1,
+   "fingerprint": "5c3ef3f35faf",
+   "operation": "create",
+   "entity": "JournalEntry",
+   "id": null,
+   "summary": "Post the month-end adjustments"
+  }
+ ],
+ "warnings": [],
+ "closing_date": "2026-08-31",
+ "ledger_change_set": {
+  "id": "0478f12afe1f49518abecbe6e6beb18f",
+  "schema": "qbo-change-set/4",
+  "layout": "journal-summary",
+  "headline": "1 JournalEntry to create",
+  "summary": "Post the month-end adjustments",
+  "status": "proposed",
+  "digest": "7f76e00aa061d3ddd99bafe3d309e6a24d9585d70dc2f39b216afb658f656b4a",
+  "fingerprint": "5c3ef3f35faf",
+  "count": 1,
+  "entity": "acme-co",
+  "period": "2026-10-31",
+  "items": [
+   {
+    "id": 1,
+    "item_id": 1,
+    "fingerprint": "5c3ef3f35faf",
+    "operation": "create",
+    "txn_type": "JournalEntry",
+    "txn_id": null,
+    "layout": "journal-summary",
+    "display": {
+     "date": "2026-10-31",
+     "doc_number": "JN-LONG",
+     "txn_id": null,
+     "line_count": 42,
+     "why": "Post the month-end adjustments",
+     "summaries": [
+      {
+       "title": "SUMMARY BY ACCOUNT (42 lines; every line is covered by fingerprint 5c3ef3f35faf)",
+       "accounts": [
+        {
+         "account": "6000 Job Costs:Job Cost 1000 (id 1000)",
+         "lines": 11,
+         "debit": "5,171.10",
+         "credit": "0.00"
+        },
+        {
+         "account": "6001 Job Costs:Job Cost 1001 (id 1001)",
+         "lines": 11,
+         "debit": "0.00",
+         "credit": "5,171.10"
+        },
+        {
+         "account": "6002 Job Costs:Job Cost 1002 (id 1002)",
+         "lines": 10,
+         "debit": "4,701.00",
+         "credit": "0.00"
+        },
+        {
+         "account": "6003 Job Costs:Job Cost 1003 (id 1003)",
+         "lines": 10,
+         "debit": "0.00",
+         "credit": "4,701.00"
+        }
+       ],
+       "other": null,
+       "total": {
+        "lines": 42,
+        "debit": "9,872.10",
+        "credit": "9,872.10"
+       },
+       "balanced": true
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "show_line": "::estmere-changeset{preview_id=\"0478f12afe1f49518abecbe6e6beb18f\" fingerprint=\"5c3ef3f35faf\"}",
+ "next": "FIRST write this line on its own in your message, with one sentence saying what is in it (the person's screen draws the change from it): ::estmere-changeset{preview_id=\"0478f12afe1f49518abecbe6e6beb18f\" fingerprint=\"5c3ef3f35faf\"}. THEN, in that same message, call estmere_qbo_api_write with this preview_id and this change_set text, copied exactly. The person is asked for ONE yes there. Nothing has been sent to QuickBooks."
+}

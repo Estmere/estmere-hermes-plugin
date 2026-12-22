@@ -1605,6 +1605,10 @@ const JS_META = [
 const JS_LINE_FIELD = /^ {2}(\S+) on (\d+) lines?(: | \(\d+ different values\)$)/;
 const JS_STOP = Symbol('journal-summary-stop');
 const cpSlice = (line, from, to) => cp(line).slice(from, to).join('');
+/** A wrapped value's next line joined to it as it is drawn: the gateway's textwrap breaks a word longer than the room (break_long_words) at the full width
+ *  without a space, so after a full-width line the break is kept as a line break, never shown as a space the value does not have (review of 0.1.18). */
+const jsGlue = (value, prev, next) => (value ? `${value}${cp(prev).length >= WIDTH ? '\n' : ' '}${next}` : next);
+const jsFlat = value => value.replace(/\n/g, ' ');
 /** The gateway's `clean`: one line (Python `str.split()`), control and format characters as `\uXXXX`, cut to `limit` code points with an ellipsis. */
 export function jsClean(value, limit = 0) {
     const flat = String(value ?? '').split(/\s+/u).filter(Boolean).join(' ');
@@ -1634,7 +1638,7 @@ function jsTable(s) {
 const jsMoneyOk = value => typeof value === 'string' && MONEY_TEXT.test(value);
 /** A payload table, checked: known keys only, every value the shape the text prints, the rows adding up to the total, the title the gateway's own. */
 function jsSummary(raw, name, fingerprint) {
-    if (!jsKnown(raw, JS_KEYS.summary) || typeof raw.title !== 'string' || !Array.isArray(raw.accounts) || !raw.accounts.length || !jsKnown(raw.total, JS_KEYS.total)
+    if (!jsKnown(raw, JS_KEYS.summary) || typeof raw.title !== 'string' || !Array.isArray(raw.accounts) || !jsKnown(raw.total, JS_KEYS.total)
         || typeof raw.balanced !== 'boolean' || !(raw.other === null || jsKnown(raw.other, JS_KEYS.other))) {
         return null;
     }
@@ -1643,7 +1647,7 @@ function jsSummary(raw, name, fingerprint) {
     const o = raw.other;
     const t = raw.total;
     if (accounts.includes(null) || (o && !(Number.isInteger(o.count) && o.count > 0 && Number.isInteger(o.lines) && o.lines > 0 && jsMoneyOk(o.debit) && jsMoneyOk(o.credit)))
-        || !(Number.isInteger(t.lines) && t.lines > 0 && jsMoneyOk(t.debit) && jsMoneyOk(t.credit))) {
+        || !(Number.isInteger(t.lines) && t.lines >= 0 && jsMoneyOk(t.debit) && jsMoneyOk(t.credit)) || (!accounts.length && (t.lines !== 0 || o))) {
         return null;
     }
     const rows = o ? [...accounts, o] : accounts;
@@ -1677,10 +1681,11 @@ function jsItemShapeOk(item, index) {
 /** Key/value rows of a header section (`fit(label, w) + " " + value`, wrapped under the value); a longer label is its own line (its value indented 6). */
 function jsPairs(lines, w) {
     const out = [];
+    let prev = '';
     for (const line of lines) {
         if (line.startsWith(' '.repeat(w + 1)) || (/^ {6}\S/.test(line) && out.length)) {
             const last = out[out.length - 1];
-            last[1] = last[1] ? `${last[1]} ${line.trim()}` : line.trim();
+            last[1] = jsGlue(last[1], last[1] ? prev : '', line.trim());
         }
         else if (cp(line).length > w && cp(line)[w] === ' ') {
             out.push([cpSlice(line, 0, w).trim(), cpSlice(line, w + 1)]);
@@ -1688,6 +1693,7 @@ function jsPairs(lines, w) {
         else {
             out.push([line.trim(), '']);
         }
+        prev = line;
     }
     return out;
 }
@@ -1698,7 +1704,7 @@ function jsItem(item, index, part, single, problems) {
     const summarized = item.layout === JOURNAL_SUMMARY_LAYOUT;
     const card = {
         journal: true, matches: false, layout: summarized ? 'summary' : 'full', position: index + 1, operation: op, entity: safeText(item.txn_type),
-        fingerprint: item.fingerprint, txnId: safeText(d.txn_id), docNumber: safeText(d.doc_number), date: safeText(d.date), why: safeText(d.why), lineCount: d.line_count,
+        fingerprint: item.fingerprint, txnId: safeText(d.txn_id), docNumber: safeText(d.doc_number), date: safeText(d.date), why: safeText(d.why), lineCount: summarized ? d.line_count : null,
         dateRow: null, sets: [], changes: [], linesNote: '', lineMoves: null, facts: [], summaries: [], meta: '', exact: [], exactLines: [], warnings: [], body: [], totals: null,
         balanced: null, fieldsMore: 0
     };
@@ -1788,7 +1794,7 @@ function jsItem(item, index, part, single, problems) {
                     last[mode] = cpSlice(line, 8);
                 }
                 else if (last && mode && /^ {8}\S/.test(line)) {
-                    last[mode] += ` ${line.trim()}`;
+                    last[mode] = jsGlue(last[mode], part[at - 2], line.trim());
                 }
                 else if (!line.startsWith(' ') && cpSlice(line, 45, 49) === ' -> ') {
                     mode = '';
@@ -1873,11 +1879,11 @@ function jsItem(item, index, part, single, problems) {
                     const line = part[at];
                     const last = card.exact[card.exact.length - 1];
                     if (/^ {6}\S/.test(line) && last) {
-                        last[1] = last[1] ? `${last[1]} ${line.trim()}` : line.trim();
+                        last[1] = jsGlue(last[1], last[1] ? part[at - 1] : '', line.trim());
                     }
                     else if (/^ \S/.test(line)) {
                         if (last && !last[1]) {
-                            last[0] += ` ${line.trim()}`;
+                            last[0] = jsGlue(last[0], part[at - 1], line.trim());
                         }
                         else {
                             card.exact.push([line.trim(), '']);
@@ -1902,7 +1908,7 @@ function jsItem(item, index, part, single, problems) {
                         card.exactLines.push(line.trim());
                     }
                     else if (/^ {2}\S/.test(line) && card.exactLines.length) {
-                        card.exactLines[card.exactLines.length - 1] += ` ${line.trim()}`;
+                        card.exactLines[card.exactLines.length - 1] = jsGlue(card.exactLines[card.exactLines.length - 1], part[at - 2], line.trim());
                     }
                     else {
                         bad('a line-level field is not one this card reads');
@@ -1919,7 +1925,7 @@ function jsItem(item, index, part, single, problems) {
             const value = joined(rows, 9);
             at -= rows.length;
             expect(jsWrapped('WARNING: ', value, WIDTH, 300), 'warning');
-            card.warnings.push(value);
+            card.warnings.push(rows.slice(1).reduce((acc, line, k) => jsGlue(acc, rows[k], line.trim()), cpSlice(rows[0], 9)));
         }
         if (at !== part.length - 1 || part[at] !== RULE) {
             bad('the text has a line this card does not place');
@@ -1927,7 +1933,7 @@ function jsItem(item, index, part, single, problems) {
         if (op === 'update') {
             // the Lines row and the REMOVES warning are the text's own: they must agree with the two tables (before - after = removed - new)
             const { added, removed } = card.lineMoves;
-            const said = card.warnings.filter(w => w.startsWith('This update REMOVES '));
+            const said = card.warnings.map(jsFlat).filter(w => w.startsWith('This update REMOVES '));
             const want = removed > 1 ? [`This update REMOVES ${removed} lines of this entry: `] : removed === 1 ? ['This update REMOVES the line '] : [];
             if (removed - added !== card.summaries[1].total.lines - card.summaries[0].total.lines || said.length !== want.length || said.some((w, k) => !w.startsWith(want[k]))) {
                 bad('the Lines row or the REMOVES warning does not agree with the tables');
@@ -1935,7 +1941,7 @@ function jsItem(item, index, part, single, problems) {
         }
         if (op === 'create' || op === 'update') {
             const s = card.summaries[0];
-            const said = card.warnings.filter(w => JS_UNBALANCED.test(w));
+            const said = card.warnings.map(jsFlat).filter(w => JS_UNBALANCED.test(w));
             const want = s.balanced ? [] : [`Debits ${s.total.debit} and credits ${s.total.credit} do not match; QuickBooks will refuse this entry.`];
             if (said.length !== want.length || said.some((w, k) => w !== want[k])) {
                 bad('the balance warning is not the table\'s');
