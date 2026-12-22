@@ -6,9 +6,11 @@
 //
 // Areas used (all present on the Desktop members run, v0.23.4): `ctx.onEvent('tool.complete' | 'tool.start')`, `composer.top` + `useComposerSession`, `host.request`,
 // `host.profileRoutes` / `host.requestProfile` (to reach the connection a chat lives on when it is not the active one), and `TRANSCRIPT_DIRECTIVE_AREA`.
-// Nothing here reaches the server except `approval.pending`, `approval.respond` and the read-only `session.events.since`.
+// Nothing here reaches the server except `approval.pending`, `approval.respond` and the read-only `session.events.since`, and, only when the person clicks the
+// card's Preview PDF / Download CSV button, the read-only file read Desktop's own preview pane uses (reviewIo below).
 import { installNativeHider } from './hide-native.js'
 import { createStore } from './store.js'
+import { reviewFor, reviewIo } from './review-files.js'
 import { composerTopView, directiveView } from './ui.js'
 
 const METHODS = new Set(['approval.pending', 'approval.respond', 'session.events.since'])
@@ -58,7 +60,7 @@ function registerQboChangeSets({ ctx, sdk }) {
     store.started(event)
   })
 
-  const contributions = [{ area: sdk.COMPOSER_AREAS.top, id: 'changeset-card', render: composerTopView(store, sdk.useComposerSession) }]
+  const contributions = [{ area: sdk.COMPOSER_AREAS.top, id: 'changeset-card', render: composerTopView(store, sdk.useComposerSession, (sid, previewId, set) => reviewFor(store, sid2 => reviewIo(store, sdk, sid2), sid, previewId, set)) }]
 
   if (typeof sdk.TRANSCRIPT_DIRECTIVE_AREA === 'string') {
     const views = directiveView(store)

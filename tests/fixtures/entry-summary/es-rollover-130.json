@@ -1,0 +1,691 @@
+{
+ "operation": "preview",
+ "preview_id": "a2311ac52a4548e095f0bfb0b236c194",
+ "expires_in_seconds": 1800,
+ "change_set": "QUICKBOOKS CHANGE SET  [qbo-change-set/2]  fingerprint 240c96f62edd\nClient:  Acme Co (acme-co)\nCompany: Acme Co (realm 9130350000000001)\nChange:  CREATE Bill\nDate:    2026-10-05 (QuickBooks has the books closed through 2026-08-31 and\n         refuses changes on or before it)\nReason:  Post the expenses\n----------------------------------------------------------------------------\nWHAT THIS SETS\nTxnDate               2026-10-05\nVendorRef             Shipper Inc\n----------------------------------------------------------------------------\nSUMMARY BY ACCOUNT / ITEM / CATEGORY (130 lines; every line is covered by\nfingerprint 240c96f62edd)\nAccount / Item / Category                Lines         Amount\n6000 Job Costs:Job Cost 1000 (id 1000)       1           1.25\n6001 Job Costs:Job Cost 1001 (id 1001)       1           1.25\n6002 Job Costs:Job Cost 1002 (id 1002)       1           1.25\n6003 Job Costs:Job Cost 1003 (id 1003)       1           1.25\n6004 Job Costs:Job Cost 1004 (id 1004)       1           1.25\n6005 Job Costs:Job Cost 1005 (id 1005)       1           1.25\n6006 Job Costs:Job Cost 1006 (id 1006)       1           1.25\n6007 Job Costs:Job Cost 1007 (id 1007)       1           1.25\n6008 Job Costs:Job Cost 1008 (id 1008)       1           1.25\n6009 Job Costs:Job Cost 1009 (id 1009)       1           1.25\n6010 Job Costs:Job Cost 1010 (id 1010)       1           1.25\n6011 Job Costs:Job Cost 1011 (id 1011)       1           1.25\n6012 Job Costs:Job Cost 1012 (id 1012)       1           1.25\n6013 Job Costs:Job Cost 1013 (id 1013)       1           1.25\n6014 Job Costs:Job Cost 1014 (id 1014)       1           1.25\n6015 Job Costs:Job Cost 1015 (id 1015)       1           1.25\n6016 Job Costs:Job Cost 1016 (id 1016)       1           1.25\n6017 Job Costs:Job Cost 1017 (id 1017)       1           1.25\n6018 Job Costs:Job Cost 1018 (id 1018)       1           1.25\n6019 Job Costs:Job Cost 1019 (id 1019)       1           1.25\n6020 Job Costs:Job Cost 1020 (id 1020)       1           1.25\n6021 Job Costs:Job Cost 1021 (id 1021)       1           1.25\n6022 Job Costs:Job Cost 1022 (id 1022)       1           1.25\n6023 Job Costs:Job Cost 1023 (id 1023)       1           1.25\n6024 Job Costs:Job Cost 1024 (id 1024)       1           1.25\n6025 Job Costs:Job Cost 1025 (id 1025)       1           1.25\n6026 Job Costs:Job Cost 1026 (id 1026)       1           1.25\n6027 Job Costs:Job Cost 1027 (id 1027)       1           1.25\n6028 Job Costs:Job Cost 1028 (id 1028)       1           1.25\n6029 Job Costs:Job Cost 1029 (id 1029)       1           1.25\n6030 Job Costs:Job Cost 1030 (id 1030)       1           1.25\n6031 Job Costs:Job Cost 1031 (id 1031)       1           1.25\n6032 Job Costs:Job Cost 1032 (id 1032)       1           1.25\n6033 Job Costs:Job Cost 1033 (id 1033)       1           1.25\n6034 Job Costs:Job Cost 1034 (id 1034)       1           1.25\n6035 Job Costs:Job Cost 1035 (id 1035)       1           1.25\n6036 Job Costs:Job Cost 1036 (id 1036)       1           1.25\n6037 Job Costs:Job Cost 1037 (id 1037)       1           1.25\n6038 Job Costs:Job Cost 1038 (id 1038)       1           1.25\n6039 Job Costs:Job Cost 1039 (id 1039)       1           1.25\n6040 Job Costs:Job Cost 1040 (id 1040)       1           1.25\n6041 Job Costs:Job Cost 1041 (id 1041)       1           1.25\n6042 Job Costs:Job Cost 1042 (id 1042)       1           1.25\n6043 Job Costs:Job Cost 1043 (id 1043)       1           1.25\n6044 Job Costs:Job Cost 1044 (id 1044)       1           1.25\n6045 Job Costs:Job Cost 1045 (id 1045)       1           1.25\n6046 Job Costs:Job Cost 1046 (id 1046)       1           1.25\n6047 Job Costs:Job Cost 1047 (id 1047)       1           1.25\n6048 Job Costs:Job Cost 1048 (id 1048)       1           1.25\n6049 Job Costs:Job Cost 1049 (id 1049)       1           1.25\n6050 Job Costs:Job Cost 1050 (id 1050)       1           1.25\n6051 Job Costs:Job Cost 1051 (id 1051)       1           1.25\n6052 Job Costs:Job Cost 1052 (id 1052)       1           1.25\n6053 Job Costs:Job Cost 1053 (id 1053)       1           1.25\n6054 Job Costs:Job Cost 1054 (id 1054)       1           1.25\n6055 Job Costs:Job Cost 1055 (id 1055)       1           1.25\n6056 Job Costs:Job Cost 1056 (id 1056)       1           1.25\n6057 Job Costs:Job Cost 1057 (id 1057)       1           1.25\n6058 Job Costs:Job Cost 1058 (id 1058)       1           1.25\n6059 Job Costs:Job Cost 1059 (id 1059)       1           1.25\n6060 Job Costs:Job Cost 1060 (id 1060)       1           1.25\n6061 Job Costs:Job Cost 1061 (id 1061)       1           1.25\n6062 Job Costs:Job Cost 1062 (id 1062)       1           1.25\n6063 Job Costs:Job Cost 1063 (id 1063)       1           1.25\n6064 Job Costs:Job Cost 1064 (id 1064)       1           1.25\n6065 Job Costs:Job Cost 1065 (id 1065)       1           1.25\n6066 Job Costs:Job Cost 1066 (id 1066)       1           1.25\n6067 Job Costs:Job Cost 1067 (id 1067)       1           1.25\n6068 Job Costs:Job Cost 1068 (id 1068)       1           1.25\n6069 Job Costs:Job Cost 1069 (id 1069)       1           1.25\n6070 Job Costs:Job Cost 1070 (id 1070)       1           1.25\n6071 Job Costs:Job Cost 1071 (id 1071)       1           1.25\n6072 Job Costs:Job Cost 1072 (id 1072)       1           1.25\n6073 Job Costs:Job Cost 1073 (id 1073)       1           1.25\n6074 Job Costs:Job Cost 1074 (id 1074)       1           1.25\n6075 Job Costs:Job Cost 1075 (id 1075)       1           1.25\n6076 Job Costs:Job Cost 1076 (id 1076)       1           1.25\n6077 Job Costs:Job Cost 1077 (id 1077)       1           1.25\n6078 Job Costs:Job Cost 1078 (id 1078)       1           1.25\n6079 Job Costs:Job Cost 1079 (id 1079)       1           1.25\n6080 Job Costs:Job Cost 1080 (id 1080)       1           1.25\n6081 Job Costs:Job Cost 1081 (id 1081)       1           1.25\n6082 Job Costs:Job Cost 1082 (id 1082)       1           1.25\n6083 Job Costs:Job Cost 1083 (id 1083)       1           1.25\n6084 Job Costs:Job Cost 1084 (id 1084)       1           1.25\n6085 Job Costs:Job Cost 1085 (id 1085)       1           1.25\n6086 Job Costs:Job Cost 1086 (id 1086)       1           1.25\n6087 Job Costs:Job Cost 1087 (id 1087)       1           1.25\n6088 Job Costs:Job Cost 1088 (id 1088)       1           1.25\n6089 Job Costs:Job Cost 1089 (id 1089)       1           1.25\n6090 Job Costs:Job Cost 1090 (id 1090)       1           1.25\n6091 Job Costs:Job Cost 1091 (id 1091)       1           1.25\n6092 Job Costs:Job Cost 1092 (id 1092)       1           1.25\n6093 Job Costs:Job Cost 1093 (id 1093)       1           1.25\n6094 Job Costs:Job Cost 1094 (id 1094)       1           1.25\n6095 Job Costs:Job Cost 1095 (id 1095)       1           1.25\n6096 Job Costs:Job Cost 1096 (id 1096)       1           1.25\n6097 Job Costs:Job Cost 1097 (id 1097)       1           1.25\n6098 Job Costs:Job Cost 1098 (id 1098)       1           1.25\n6099 Job Costs:Job Cost 1099 (id 1099)       1           1.25\n6100 Job Costs:Job Cost 1100 (id 1100)       1           1.25\n6101 Job Costs:Job Cost 1101 (id 1101)       1           1.25\n6102 Job Costs:Job Cost 1102 (id 1102)       1           1.25\n6103 Job Costs:Job Cost 1103 (id 1103)       1           1.25\n6104 Job Costs:Job Cost 1104 (id 1104)       1           1.25\n6105 Job Costs:Job Cost 1105 (id 1105)       1           1.25\n6106 Job Costs:Job Cost 1106 (id 1106)       1           1.25\n6107 Job Costs:Job Cost 1107 (id 1107)       1           1.25\n6108 Job Costs:Job Cost 1108 (id 1108)       1           1.25\n6109 Job Costs:Job Cost 1109 (id 1109)       1           1.25\n6110 Job Costs:Job Cost 1110 (id 1110)       1           1.25\n6111 Job Costs:Job Cost 1111 (id 1111)       1           1.25\n6112 Job Costs:Job Cost 1112 (id 1112)       1           1.25\n6113 Job Costs:Job Cost 1113 (id 1113)       1           1.25\n6114 Job Costs:Job Cost 1114 (id 1114)       1           1.25\n6115 Job Costs:Job Cost 1115 (id 1115)       1           1.25\n6116 Job Costs:Job Cost 1116 (id 1116)       1           1.25\n6117 Job Costs:Job Cost 1117 (id 1117)       1           1.25\n6118 Job Costs:Job Cost 1118 (id 1118)       1           1.25\n6119 Job Costs:Job Cost 1119 (id 1119)       1           1.25\n... and 10 other groups                     10          12.50\nSum of lines                               130         162.50\nLine memos: on 130 lines (not drawn here; each was checked as plain text and\nis sent exactly as prepared).\nThe review PDF and CSV show the individual lines when available.\n----------------------------------------------------------------------------\nNothing is sent to QuickBooks until you approve.",
+ "fingerprint": "240c96f62edd",
+ "count": 1,
+ "items": [
+  {
+   "item_id": 1,
+   "fingerprint": "240c96f62edd",
+   "operation": "create",
+   "entity": "Bill",
+   "id": null,
+   "summary": "Post the expenses"
+  }
+ ],
+ "warnings": [],
+ "closing_date": "2026-08-31",
+ "ledger_change_set": {
+  "id": "a2311ac52a4548e095f0bfb0b236c194",
+  "schema": "qbo-change-set/4",
+  "layout": "entry-summary",
+  "headline": "1 Bill to create",
+  "summary": "Post the expenses",
+  "status": "proposed",
+  "digest": "f07c1683f7ddcd323ecfeb3b1cdf201b1787eeb566e0cc3245615701bdc78098",
+  "fingerprint": "240c96f62edd",
+  "count": 1,
+  "entity": "acme-co",
+  "period": "2026-10-05",
+  "items": [
+   {
+    "id": 1,
+    "item_id": 1,
+    "fingerprint": "240c96f62edd",
+    "operation": "create",
+    "txn_type": "Bill",
+    "txn_id": null,
+    "layout": "entry-summary",
+    "display": {
+     "date": "2026-10-05",
+     "doc_number": null,
+     "txn_id": null,
+     "line_count": 130,
+     "why": "Post the expenses",
+     "summaries": [
+      {
+       "title": "SUMMARY BY ACCOUNT / ITEM / CATEGORY (130 lines; every line is covered by fingerprint 240c96f62edd)",
+       "groups": [
+        {
+         "group": "6000 Job Costs:Job Cost 1000 (id 1000)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6001 Job Costs:Job Cost 1001 (id 1001)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6002 Job Costs:Job Cost 1002 (id 1002)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6003 Job Costs:Job Cost 1003 (id 1003)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6004 Job Costs:Job Cost 1004 (id 1004)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6005 Job Costs:Job Cost 1005 (id 1005)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6006 Job Costs:Job Cost 1006 (id 1006)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6007 Job Costs:Job Cost 1007 (id 1007)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6008 Job Costs:Job Cost 1008 (id 1008)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6009 Job Costs:Job Cost 1009 (id 1009)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6010 Job Costs:Job Cost 1010 (id 1010)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6011 Job Costs:Job Cost 1011 (id 1011)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6012 Job Costs:Job Cost 1012 (id 1012)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6013 Job Costs:Job Cost 1013 (id 1013)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6014 Job Costs:Job Cost 1014 (id 1014)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6015 Job Costs:Job Cost 1015 (id 1015)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6016 Job Costs:Job Cost 1016 (id 1016)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6017 Job Costs:Job Cost 1017 (id 1017)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6018 Job Costs:Job Cost 1018 (id 1018)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6019 Job Costs:Job Cost 1019 (id 1019)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6020 Job Costs:Job Cost 1020 (id 1020)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6021 Job Costs:Job Cost 1021 (id 1021)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6022 Job Costs:Job Cost 1022 (id 1022)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6023 Job Costs:Job Cost 1023 (id 1023)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6024 Job Costs:Job Cost 1024 (id 1024)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6025 Job Costs:Job Cost 1025 (id 1025)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6026 Job Costs:Job Cost 1026 (id 1026)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6027 Job Costs:Job Cost 1027 (id 1027)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6028 Job Costs:Job Cost 1028 (id 1028)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6029 Job Costs:Job Cost 1029 (id 1029)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6030 Job Costs:Job Cost 1030 (id 1030)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6031 Job Costs:Job Cost 1031 (id 1031)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6032 Job Costs:Job Cost 1032 (id 1032)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6033 Job Costs:Job Cost 1033 (id 1033)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6034 Job Costs:Job Cost 1034 (id 1034)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6035 Job Costs:Job Cost 1035 (id 1035)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6036 Job Costs:Job Cost 1036 (id 1036)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6037 Job Costs:Job Cost 1037 (id 1037)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6038 Job Costs:Job Cost 1038 (id 1038)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6039 Job Costs:Job Cost 1039 (id 1039)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6040 Job Costs:Job Cost 1040 (id 1040)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6041 Job Costs:Job Cost 1041 (id 1041)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6042 Job Costs:Job Cost 1042 (id 1042)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6043 Job Costs:Job Cost 1043 (id 1043)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6044 Job Costs:Job Cost 1044 (id 1044)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6045 Job Costs:Job Cost 1045 (id 1045)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6046 Job Costs:Job Cost 1046 (id 1046)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6047 Job Costs:Job Cost 1047 (id 1047)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6048 Job Costs:Job Cost 1048 (id 1048)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6049 Job Costs:Job Cost 1049 (id 1049)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6050 Job Costs:Job Cost 1050 (id 1050)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6051 Job Costs:Job Cost 1051 (id 1051)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6052 Job Costs:Job Cost 1052 (id 1052)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6053 Job Costs:Job Cost 1053 (id 1053)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6054 Job Costs:Job Cost 1054 (id 1054)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6055 Job Costs:Job Cost 1055 (id 1055)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6056 Job Costs:Job Cost 1056 (id 1056)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6057 Job Costs:Job Cost 1057 (id 1057)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6058 Job Costs:Job Cost 1058 (id 1058)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6059 Job Costs:Job Cost 1059 (id 1059)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6060 Job Costs:Job Cost 1060 (id 1060)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6061 Job Costs:Job Cost 1061 (id 1061)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6062 Job Costs:Job Cost 1062 (id 1062)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6063 Job Costs:Job Cost 1063 (id 1063)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6064 Job Costs:Job Cost 1064 (id 1064)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6065 Job Costs:Job Cost 1065 (id 1065)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6066 Job Costs:Job Cost 1066 (id 1066)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6067 Job Costs:Job Cost 1067 (id 1067)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6068 Job Costs:Job Cost 1068 (id 1068)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6069 Job Costs:Job Cost 1069 (id 1069)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6070 Job Costs:Job Cost 1070 (id 1070)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6071 Job Costs:Job Cost 1071 (id 1071)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6072 Job Costs:Job Cost 1072 (id 1072)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6073 Job Costs:Job Cost 1073 (id 1073)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6074 Job Costs:Job Cost 1074 (id 1074)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6075 Job Costs:Job Cost 1075 (id 1075)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6076 Job Costs:Job Cost 1076 (id 1076)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6077 Job Costs:Job Cost 1077 (id 1077)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6078 Job Costs:Job Cost 1078 (id 1078)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6079 Job Costs:Job Cost 1079 (id 1079)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6080 Job Costs:Job Cost 1080 (id 1080)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6081 Job Costs:Job Cost 1081 (id 1081)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6082 Job Costs:Job Cost 1082 (id 1082)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6083 Job Costs:Job Cost 1083 (id 1083)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6084 Job Costs:Job Cost 1084 (id 1084)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6085 Job Costs:Job Cost 1085 (id 1085)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6086 Job Costs:Job Cost 1086 (id 1086)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6087 Job Costs:Job Cost 1087 (id 1087)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6088 Job Costs:Job Cost 1088 (id 1088)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6089 Job Costs:Job Cost 1089 (id 1089)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6090 Job Costs:Job Cost 1090 (id 1090)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6091 Job Costs:Job Cost 1091 (id 1091)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6092 Job Costs:Job Cost 1092 (id 1092)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6093 Job Costs:Job Cost 1093 (id 1093)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6094 Job Costs:Job Cost 1094 (id 1094)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6095 Job Costs:Job Cost 1095 (id 1095)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6096 Job Costs:Job Cost 1096 (id 1096)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6097 Job Costs:Job Cost 1097 (id 1097)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6098 Job Costs:Job Cost 1098 (id 1098)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6099 Job Costs:Job Cost 1099 (id 1099)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6100 Job Costs:Job Cost 1100 (id 1100)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6101 Job Costs:Job Cost 1101 (id 1101)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6102 Job Costs:Job Cost 1102 (id 1102)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6103 Job Costs:Job Cost 1103 (id 1103)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6104 Job Costs:Job Cost 1104 (id 1104)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6105 Job Costs:Job Cost 1105 (id 1105)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6106 Job Costs:Job Cost 1106 (id 1106)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6107 Job Costs:Job Cost 1107 (id 1107)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6108 Job Costs:Job Cost 1108 (id 1108)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6109 Job Costs:Job Cost 1109 (id 1109)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6110 Job Costs:Job Cost 1110 (id 1110)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6111 Job Costs:Job Cost 1111 (id 1111)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6112 Job Costs:Job Cost 1112 (id 1112)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6113 Job Costs:Job Cost 1113 (id 1113)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6114 Job Costs:Job Cost 1114 (id 1114)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6115 Job Costs:Job Cost 1115 (id 1115)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6116 Job Costs:Job Cost 1116 (id 1116)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6117 Job Costs:Job Cost 1117 (id 1117)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6118 Job Costs:Job Cost 1118 (id 1118)",
+         "lines": 1,
+         "amount": "1.25"
+        },
+        {
+         "group": "6119 Job Costs:Job Cost 1119 (id 1119)",
+         "lines": 1,
+         "amount": "1.25"
+        }
+       ],
+       "other": {
+        "count": 10,
+        "lines": 10,
+        "amount": "12.50"
+       },
+       "total": {
+        "lines": 130,
+        "amount": "162.50"
+       }
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "review_files": {
+  "pdf": {
+   "fetch_id": "231f12b2797b4d6d899de6a923acbbaa",
+   "name": "qbo-preview-240c96f62edd.pdf",
+   "size": 236875,
+   "sha256": "d3e85703b4faae5eefd264f1cf5b4b21f696b22a6664c3528bc98cd7fe407845",
+   "mime_type": "application/pdf",
+   "pages": 8,
+   "lossy_text": false,
+   "cut_cells": 0
+  },
+  "csv": {
+   "fetch_id": "f8ad3e22d7974bfeabd038373a6a4057",
+   "name": "qbo-preview-240c96f62edd.csv",
+   "size": 32824,
+   "sha256": "7b4bd42da868bb02e396ac87c099b14d28ceb22bf8f5b2b24c31b02adf5ab2c6",
+   "mime_type": "text/csv",
+   "rows": 130
+  },
+  "expires_in_seconds": 1800,
+  "next_step": "In the shell run: python3 \"$(ls -d ~/.hermes/external_skills/*/files-excel-pdf/scripts/estie_fetch.py /opt/lead-distribution/core-skills/files-excel-pdf/scripts/estie_fetch.py 2>/dev/null | head -1)\" 231f12b2797b4d6d899de6a923acbbaa  (it saves the PDF under fetched/ in your workspace and prints the path), then put MEDIA:<that path> on its own line in your message so the person can read every line in the preview pane, before calling estmere_qbo_api_write. The same lines as a CSV for Excel: run the same command with f8ad3e22d7974bfeabd038373a6a4057."
+ },
+ "show_line": "::estmere-changeset{preview_id=\"a2311ac52a4548e095f0bfb0b236c194\" fingerprint=\"240c96f62edd\"}",
+ "next": "Before the card: download the review PDF (python3 \"$(ls -d ~/.hermes/external_skills/*/files-excel-pdf/scripts/estie_fetch.py /opt/lead-distribution/core-skills/files-excel-pdf/scripts/estie_fetch.py 2>/dev/null | head -1)\" 231f12b2797b4d6d899de6a923acbbaa) and put MEDIA:<the path it prints> on its own line in your message, so the person can read every line. FIRST write this line on its own in your message, with one sentence saying what is in it (the person's screen draws the change from it): ::estmere-changeset{preview_id=\"a2311ac52a4548e095f0bfb0b236c194\" fingerprint=\"240c96f62edd\"}. THEN, in that same message, call estmere_qbo_api_write with this preview_id and this change_set text, copied exactly. The person is asked for ONE yes there. Nothing has been sent to QuickBooks."
+}
