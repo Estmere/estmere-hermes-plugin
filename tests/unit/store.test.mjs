@@ -248,7 +248,7 @@ describe('estmere store: two connections open (the re-test failure)', () => {
     assert.ok(!asked.includes('p-chat'))
   })
 
-  it('when the active gateway holds the chat, no other route is ever asked', async () => {
+  it('when the active gateway holds the chat, it wins: other routes are only probed with the read-only approval.pending (in parallel) and never used', async () => {
     const active = fakeConnection('member', { 'm-chat': [row('je-edit', 'req-1')] })
     const other = fakeConnection('other', {})
     const w = wire(active, [other])
@@ -256,8 +256,11 @@ describe('estmere store: two connections open (the re-test failure)', () => {
 
     store.ingest(inSession(realEvent('je-edit'), 'm-chat'))
     await store.sweep('m-chat')
-    assert.equal(other.calls.length, 0)
-    assert.deepEqual(w.routeCalls, [])
+    assert.deepEqual(other.calls.map(c => c.method), ['approval.pending'])
+    assert.equal(store.routeOf('m-chat').active, true)
+    await store.sweep('m-chat')
+    await store.decide(fixture('je-edit').preview_id, 'once', 'req-1')
+    assert.deepEqual(other.calls.map(c => c.method), ['approval.pending'], 'once found, only the active gateway is asked or answered')
   })
 
   it('a chat no connection holds gets no card and no buttons, and is not hammered (backoff)', async () => {
