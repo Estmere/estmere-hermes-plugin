@@ -1911,8 +1911,9 @@ function jsItem(item, index, part, single, problems) {
             expect(entry ? esTable(s) : jsTable(s), `account table ${k + 1}`);
             card.summaries.push(s);
         });
-        // the payload's line count is the entry's normalized lines: without its subtotal lines on a create or update, with them on a delete or void
-        if (entry ? d.line_count !== card.summaries[0].total.lines && d.line_count !== card.summaries[0].lineCount : d.line_count !== card.summaries[0].total.lines) {
+        // the payload's line count is the entry's normalized lines (qbo_changeset.summary_card_payload): without its subtotal lines on a create or update,
+        // every line of the entry as it is on a delete or void
+        if (d.line_count !== (entry && (op === 'delete' || op === 'void') ? card.summaries[0].lineCount : card.summaries[0].total.lines)) {
             bad('the payload\'s line count is not its table\'s');
         }
         card.balanced = entry ? null : card.summaries[0].balanced;
@@ -2180,7 +2181,8 @@ function isApprovalFor(command, previewText) {
 //   1. finds a saved file of THIS chat whose reported SHA-256 is the one the gateway gave for this preview (else: "ask the agent to fetch it first"),
 //   2. reads its bytes from the chat's backend (`/api/fs/read-data-url`, the route Desktop's own preview pane reads a MEDIA: file with),
 //   3. hashes those bytes with WebCrypto and refuses to open or save anything whose SHA-256 is not the preview's,
-//   4. shows the PDF in Desktop's preview pane with exactly those bytes (`openPreview` with the data URL), or saves the CSV through Desktop's save dialog.
+//   4. shows the PDF in Desktop's preview pane from exactly those bytes (`openPreview` with an in-memory snapshot, no workspace path to reload), or saves
+//      exactly those bytes as the CSV (a blob download, which Desktop routes to its save dialog).
 // Pure apart from the `io` functions the feature hands in, so it is tested in plain Node.
 
 const RF_FETCH_ID = /^[A-Za-z0-9_-]{8,120}$/
@@ -2327,7 +2329,8 @@ const NOTES = Object.freeze({
  * @param {'pdf'|'csv'} a.kind
  * @param {object|null} a.file          the preview's review file of that kind (reviewFilesOf)
  * @param {() => Promise<Array<{path,name,size,sha256}>>} a.saved   the files estie_fetch.py reported in this chat (looked up again if needed)
- * @param {object} a.io  {read(path) -> data URL, openPdf({path, name, dataUrl, size}) -> bool, saveCsv({path, name, dataUrl}) -> bool, subtle?}
+ * @param {object} a.io  {read(path) -> data URL, openPdf({bytes, dataUrl, name, size}) -> bool, saveCsv({bytes, name}) -> bool, subtle?}: open and save get
+ *                       only the bytes that were checked, never the path
  * @returns {Promise<{ok: boolean, note: string}>}
  */
 async function openReviewFile({ kind, file, saved, io }) {
@@ -2371,9 +2374,7 @@ async function openReviewFile({ kind, file, saved, io }) {
   const checked = `data:${RF_MIME[kind]};base64,${dataUrl.slice(dataUrl.indexOf(',') + 1)}`
 
   try {
-    const done = kind === 'pdf' ? await io.openPdf({ dataUrl: checked, name: file.name, path: target.path, size: file.size }) : await io.saveCsv({ dataUrl: checked, name: file.name, path: target.path })
-
-    if (done === 'cancelled') return { note: `${file.name} was not saved.`, ok: false }
+    const done = kind === 'pdf' ? await io.openPdf({ bytes, dataUrl: checked, name: file.name, size: file.size }) : await io.saveCsv({ bytes, name: file.name })
 
     return done === false ? { note: NOTES.noDesktop, ok: false } : { note: kind === 'pdf' ? `Opened ${file.name} (SHA-256 checked).` : `Saved ${file.name} (SHA-256 checked).`, ok: true }
   } catch {
@@ -2384,9 +2385,10 @@ async function openReviewFile({ kind, file, saved, io }) {
 // -- the review PDF / CSV of a summarized preview (0.1.19): read, open and save through what Desktop itself uses ------------------------------------------
 //
 // `window.hermesDesktop.api` + `/api/fs/read-data-url` is how Desktop's own preview pane reads a MEDIA: file from the chat's backend (lib/media.ts
-// readOwnerMediaDataUrl; the same bridge on Desktop v0.23.4 and v1.0.x, routed and authenticated by the app's main process, local or remote). The PDF opens in
-// Desktop's preview pane with the very bytes the card checked (`openPreview`, an SDK export since v1.0.0, with the data URL; on an older Desktop it is saved
-// instead), and the CSV is saved with Desktop's own save dialog (`saveGatewayFile`, what a MEDIA: file's download button calls). No new route, no new auth.
+// readOwnerMediaDataUrl; the same bridge on Desktop v0.23.4 and v1.0.x, routed and authenticated by the app's main process, local or remote). What opens or
+// is saved is the checked bytes only: the PDF in Desktop's preview pane (`openPreview`, an SDK export since v1.0.0) as an in-memory snapshot (a blob: URL and
+// the data URL, no workspace path, so a reload of the tab cannot swap in other bytes); the CSV, and the PDF on a Desktop without `openPreview`, as a blob
+// download, which Desktop's `will-download` handler (v0.23.4 and v1.0.x) turns into its save dialog in Downloads. No new route, no new auth.
 const rfRouteScope = route => ({
   ...(route && typeof route.connectionId === 'string' && route.connectionId ? { connectionId: route.connectionId } : {}),
   ...(route && !route.active && typeof route.profile === 'string' && route.profile ? { profile: route.profile } : {})
@@ -2413,18 +2415,28 @@ function reviewFor(store, ioFor, sessionId, previewId, set) {
   }
 }
 
-function reviewIo(store, sdk, sid, desk = typeof window !== 'undefined' ? window.hermesDesktop : undefined) {
+function reviewIo(store, sdk, sid, desk = typeof window !== 'undefined' ? window.hermesDesktop : undefined, doc = typeof document !== 'undefined' ? document : undefined) {
   const route = store.routeOf(sid)
 
-  if (!route || !desk || typeof desk.api !== 'function') return null
+  if (!route || !desk || typeof desk.api !== 'function' || typeof URL?.createObjectURL !== 'function') return null
 
   const where = rfRouteScope(route)
-  const save = async (path, name) => {
-    if (typeof desk.saveGatewayFile !== 'function') return false
+  const blobUrl = (bytes, type) => URL.createObjectURL(new Blob([bytes], { type }))
+  const download = (bytes, name, type) => {
+    if (!doc?.body) return false
 
-    const result = await desk.saveGatewayFile({ ...where, path, suggestedName: name })
+    const href = blobUrl(bytes, type)
+    const a = doc.createElement('a')
 
-    return result && result.saved === false ? 'cancelled' : true
+    a.href = href
+    a.download = name
+    a.style.display = 'none'
+    doc.body.appendChild(a)
+    a.click()
+    a.remove()
+    setTimeout(() => URL.revokeObjectURL(href), 60_000)?.unref?.()
+
+    return true
   }
 
   return {
@@ -2441,16 +2453,18 @@ function reviewIo(store, sdk, sid, desk = typeof window !== 'undefined' ? window
 
       return typeof result === 'string' ? result : result?.dataUrl
     },
-    openPdf: async ({ dataUrl, name, path, size }) => {
+    openPdf: async ({ bytes, dataUrl, name, size }) => {
       if (typeof sdk.openPreview === 'function') {
-        sdk.openPreview({ byteSize: size, dataUrl, kind: 'file', label: name, mimeType: 'application/pdf', path, previewKind: 'pdf', source: path, url: `file://${encodeURI(path)}` })
+        const url = blobUrl(bytes, 'application/pdf')
+
+        sdk.openPreview({ byteSize: size, dataUrl, kind: 'file', label: name, mimeType: 'application/pdf', previewKind: 'pdf', source: name, transient: true, url })
 
         return true
       }
 
-      return save(path, name)
+      return download(bytes, name, 'application/pdf')
     },
-    saveCsv: ({ name, path }) => save(path, name)
+    saveCsv: async ({ bytes, name }) => download(bytes, name, 'text/csv')
   }
 }
 

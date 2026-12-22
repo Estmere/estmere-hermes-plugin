@@ -1906,8 +1906,9 @@ function jsItem(item, index, part, single, problems) {
             expect(entry ? esTable(s) : jsTable(s), `account table ${k + 1}`);
             card.summaries.push(s);
         });
-        // the payload's line count is the entry's normalized lines: without its subtotal lines on a create or update, with them on a delete or void
-        if (entry ? d.line_count !== card.summaries[0].total.lines && d.line_count !== card.summaries[0].lineCount : d.line_count !== card.summaries[0].total.lines) {
+        // the payload's line count is the entry's normalized lines (qbo_changeset.summary_card_payload): without its subtotal lines on a create or update,
+        // every line of the entry as it is on a delete or void
+        if (d.line_count !== (entry && (op === 'delete' || op === 'void') ? card.summaries[0].lineCount : card.summaries[0].total.lines)) {
             bad('the payload\'s line count is not its table\'s');
         }
         card.balanced = entry ? null : card.summaries[0].balanced;

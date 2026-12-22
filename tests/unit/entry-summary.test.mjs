@@ -180,6 +180,7 @@ describe('entry-summary: any difference between the payload and the text is the 
     refused('title', payload('es-bill-create', l => { l.items[0].display.summaries[0].title = l.items[0].display.summaries[0].title.replace('100 lines', '99 lines') }))
     refused('line_count', payload('es-bill-create', l => { l.items[0].display.line_count = 99 }))
     refused('subtotal_lines', payload('es-invoice-subtotal', l => { l.items[0].display.summaries[0].subtotal_lines = 2 }))
+    refused('line_count with the subtotal on a create (review of 0.1.19)', payload('es-invoice-subtotal', l => { l.items[0].display.line_count = 46 }))
     refused('unknown group field', payload('es-bill-create', l => { l.items[0].display.summaries[0].groups[0].note = 'x' }))
     refused('payment applications', payload('es-bill-create', l => { l.items[0].display.summaries[0].amount_kind = 'unsigned-applications' }))
     refused('a payment is never summarized', payload('es-bill-create', l => { l.items[0].txn_type = 'Payment' }))
@@ -261,11 +262,11 @@ describe('review files (0.1.19): what the gateway staged, what the agent saved, 
     const files = reviewFilesOf(f.review_files, f.fingerprint)
     const saved = [{ name: files.csv.name, path: '/w/fetched/x.csv', sha256: files.csv.sha256, size: files.csv.size }]
     const calls = []
-    const io = { read: async path => (calls.push(['read', path]), dataUrlOf(CSV, 'application/octet-stream')), saveCsv: async a => (calls.push(['save', a.path, a.name]), true), openPdf: async () => assert.fail('not a pdf') }
+    const io = { read: async path => (calls.push(['read', path]), dataUrlOf(CSV, 'application/octet-stream')), saveCsv: async a => (calls.push(['save', Buffer.from(a.bytes).equals(CSV), a.name]), true), openPdf: async () => assert.fail('not a pdf') }
     const done = await openReviewFile({ file: files.csv, io, kind: 'csv', saved: async () => saved })
 
     assert.deepEqual(done, { note: `Saved ${files.csv.name} (SHA-256 checked).`, ok: true })
-    assert.deepEqual(calls, [['read', '/w/fetched/x.csv'], ['save', '/w/fetched/x.csv', files.csv.name]])
+    assert.deepEqual(calls, [['read', '/w/fetched/x.csv'], ['save', true, files.csv.name]], 'the checked bytes are saved, not the path')
     const pdfBytes = Buffer.from('%PDF-1.7 test')
     const pdf = { ...files.pdf, sha256: await sha256Hex(pdfBytes), size: pdfBytes.length }
     let opened = null
@@ -274,7 +275,8 @@ describe('review files (0.1.19): what the gateway staged, what the agent saved, 
 
     assert.equal(shown.ok, true)
     assert.equal(opened.dataUrl, dataUrlOf(pdfBytes, 'application/pdf'))
-    assert.equal(opened.path, '/w/fetched/p.pdf')
+    assert.ok(Buffer.from(opened.bytes).equals(pdfBytes))
+    assert.equal(opened.path, undefined, 'no workspace path that a reload could read again')
   })
 
   it('refuses a file whose bytes are not the preview\'s, a saved file with another SHA-256, and says what to do when nothing was fetched', async () => {
@@ -292,28 +294,35 @@ describe('review files (0.1.19): what the gateway staged, what the agent saved, 
     assert.deepEqual(await openReviewFile({ file: files.csv, io: { ...never, read: async () => { throw new Error('404') } }, kind: 'csv', saved: async () => good }), { note: NOTES.readFailed('csv'), ok: false })
   })
 
-  it('reviewIo: reads through Desktop\'s own file route on the chat\'s connection, opens the PDF with openPreview, saves with Desktop\'s save dialog', async () => {
+  it('reviewIo: reads through Desktop\'s own file route on the chat\'s connection; opens the PDF as an in-memory snapshot; saves the checked bytes', async () => {
     const calls = []
-    const desk = {
-      api: async req => (calls.push(['api', req]), { dataUrl: 'data:application/pdf;base64,AAAA' }),
-      saveGatewayFile: async req => (calls.push(['save', req]), { saved: true })
-    }
+    const desk = { api: async req => (calls.push(['api', req]), { dataUrl: 'data:application/pdf;base64,AAAA' }) }
+    const clicks = []
+    const doc = { body: { appendChild: a => clicks.push(a) }, createElement: () => ({ click() { this.clicked = true }, remove() {}, style: {} }) }
     const previews = []
     const store = { routeOf: () => ({ active: true, connectionId: 'conn-1' }) }
-    const io = reviewIo(store, { openPreview: t => previews.push(t) }, 's1', desk)
+    const io = reviewIo(store, { openPreview: t => previews.push(t) }, 's1', desk, doc)
 
     assert.equal(await io.read('/opt/data/w/fetched/a b.pdf'), 'data:application/pdf;base64,AAAA')
     assert.deepEqual(calls[0], ['api', { connectionId: 'conn-1', path: '/api/fs/read-data-url?path=%2Fopt%2Fdata%2Fw%2Ffetched%2Fa%20b.pdf' }])
-    assert.equal(await io.openPdf({ dataUrl: 'data:application/pdf;base64,AAAA', name: 'p.pdf', path: '/w/p.pdf', size: 3 }), true)
-    assert.deepEqual(previews[0], { byteSize: 3, dataUrl: 'data:application/pdf;base64,AAAA', kind: 'file', label: 'p.pdf', mimeType: 'application/pdf', path: '/w/p.pdf', previewKind: 'pdf', source: '/w/p.pdf', url: 'file:///w/p.pdf' })
-    assert.equal(await io.saveCsv({ name: 'c.csv', path: '/w/c.csv' }), true)
-    assert.deepEqual(calls.at(-1), ['save', { connectionId: 'conn-1', path: '/w/c.csv', suggestedName: 'c.csv' }])
-    const old = reviewIo({ routeOf: () => ({ connectionId: 'c2', profile: 'lead' }) }, {}, 's1', { ...desk, saveGatewayFile: async req => (calls.push(['save', req]), { saved: false }) })
+    const retry = reviewIo({ routeOf: () => ({ connectionId: 'c2', profile: 'lead' }) }, {}, 's9', { api: async req => { calls.push(['api', req]); if (!req.path.includes('session_id')) throw new Error('404'); return 'data:x;base64,AA==' } }, doc)
 
-    assert.equal(await old.openPdf({ dataUrl: '', name: 'p.pdf', path: '/w/p.pdf', size: 3 }), 'cancelled', 'no openPreview (Desktop v0.23.4): saved instead; a cancelled dialog says so')
-    assert.deepEqual(calls.at(-1), ['save', { connectionId: 'c2', path: '/w/p.pdf', profile: 'lead', suggestedName: 'p.pdf' }])
-    assert.equal(reviewIo({ routeOf: () => null }, {}, 's1', desk), null, 'a chat with no route')
-    assert.equal(reviewIo(store, {}, 's1', {}), null, 'no Desktop bridge')
+    assert.equal(await retry.read('/workspace/fetched/p.pdf'), 'data:x;base64,AA==')
+    assert.deepEqual(calls.slice(-2).map(([, r]) => r), [{ connectionId: 'c2', path: '/api/fs/read-data-url?path=%2Fworkspace%2Ffetched%2Fp.pdf', profile: 'lead' }, { connectionId: 'c2', path: '/api/fs/read-data-url?path=%2Fworkspace%2Ffetched%2Fp.pdf&session_id=s9', profile: 'lead' }], 'a sandboxed path is read again with its session')
+    const bytes = new Uint8Array([37, 80, 68, 70])
+
+    assert.equal(await io.openPdf({ bytes, dataUrl: 'data:application/pdf;base64,JVBERg==', name: 'p.pdf', size: 4 }), true)
+    assert.equal(previews.length, 1)
+    assert.match(previews[0].url, /^blob:/)
+    assert.deepEqual({ ...previews[0], url: 'blob' }, { byteSize: 4, dataUrl: 'data:application/pdf;base64,JVBERg==', kind: 'file', label: 'p.pdf', mimeType: 'application/pdf', previewKind: 'pdf', source: 'p.pdf', transient: true, url: 'blob' })
+    assert.equal(await io.saveCsv({ bytes: new Uint8Array([97]), name: 'c.csv' }), true)
+    assert.equal(clicks.at(-1).download, 'c.csv')
+    assert.match(clicks.at(-1).href, /^blob:/)
+    assert.equal(clicks.at(-1).clicked, true)
+    assert.equal(await retry.openPdf({ bytes, dataUrl: '', name: 'p.pdf', size: 4 }), true, 'no openPreview (Desktop v0.23.4): the checked PDF is saved instead')
+    assert.equal(clicks.at(-1).download, 'p.pdf')
+    assert.equal(reviewIo({ routeOf: () => null }, {}, 's1', desk, doc), null, 'a chat with no route')
+    assert.equal(reviewIo(store, {}, 's1', {}, doc), null, 'no Desktop bridge')
   })
 
   it('the store keeps estie_fetch.py\'s saves per chat, live or from the chat\'s replay; reviewFor ties them to the card', async () => {
@@ -333,11 +342,11 @@ describe('review files (0.1.19): what the gateway staged, what the agent saved, 
 
     const set = parseChangeSetCard(store.wire(f.preview_id))
     const saved = []
-    const review = reviewFor(store, () => ({ openPdf: async () => true, read: async () => dataUrlOf(CSV), saveCsv: async a => (saved.push(a.path), true) }), 's1', f.preview_id, set)
+    const review = reviewFor(store, () => ({ openPdf: async () => true, read: async path => (saved.push(path), dataUrlOf(CSV)), saveCsv: async a => (saved.push(a.name), true) }), 's1', f.preview_id, set)
 
     assert.equal(review.files.csv.sha256, files.csv.sha256)
     assert.deepEqual(await review.open('csv'), { note: `Saved ${files.csv.name} (SHA-256 checked).`, ok: true })
-    assert.deepEqual(saved, ['/w/fetched/x.csv'])
+    assert.deepEqual(saved, ['/w/fetched/x.csv', files.csv.name])
     assert.equal(reviewFor(store, () => null, 's1', 'nope', null), null)
     store.dispose()
   })
