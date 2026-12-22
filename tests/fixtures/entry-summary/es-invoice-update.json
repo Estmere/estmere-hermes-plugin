@@ -1,0 +1,109 @@
+{
+ "operation": "preview",
+ "preview_id": "45c0291ad92f45eaab4e750caa8bb110",
+ "expires_in_seconds": 1800,
+ "change_set": "QUICKBOOKS CHANGE SET  [qbo-change-set/2]  fingerprint 457b3dff2720\nClient:  Acme Co (acme-co)\nCompany: Acme Co (realm 9130350000000001)\nChange:  UPDATE Invoice Id 702 (INV-9)\nDate:    2026-09-02 (QuickBooks has the books closed through 2026-08-31 and\n         refuses changes on or before it)\nReason:  Reprice the first fifty lines\n----------------------------------------------------------------------------\nWHAT CHANGES         BEFORE                   ->  AFTER\nLines:   50 of 98 lines change (0 new, 50 edited), 2 removed, 48 unchanged.\n         The tables below summarize the whole entry by account, item or\n         category.\n----------------------------------------------------------------------------\nSUMMARY BY ACCOUNT / ITEM / CATEGORY \u2014 AFTER THIS CHANGE (98 lines; every\nline is covered by fingerprint 457b3dff2720)\nAccount / Item / Category                Lines         Amount\nItem: Freight Income (id 90)                98         349.60\nSum of lines                                98         349.60\n\nSUMMARY BY ACCOUNT / ITEM / CATEGORY \u2014 BEFORE THIS CHANGE (100 lines; every\nline is covered by fingerprint 457b3dff2720)\nAccount / Item / Category                Lines         Amount\nItem: Freight Income (id 90)               100         415.00\nSum of lines                               100         415.00\nLine memos: on 98 lines (not drawn here; each was checked as plain text and\nis sent exactly as prepared).\nQuickBooks' recorded total before this change: 120.00 (QuickBooks recomputes\nit).\nThe review PDF and CSV show the individual lines when available.\nWARNING: This update REMOVES 2 lines of this entry: QuickBooks replaces the\n         whole line list on a sparse update, so any line left out is\n         deleted.\n----------------------------------------------------------------------------\nNothing is sent to QuickBooks until you approve.",
+ "fingerprint": "457b3dff2720",
+ "count": 1,
+ "items": [
+  {
+   "item_id": 1,
+   "fingerprint": "457b3dff2720",
+   "operation": "update",
+   "entity": "Invoice",
+   "id": "702",
+   "summary": "Reprice the first fifty lines"
+  }
+ ],
+ "warnings": [
+  "This update REMOVES 2 lines of this entry: QuickBooks replaces the whole line list on a sparse update, so any line left out is deleted."
+ ],
+ "closing_date": "2026-08-31",
+ "ledger_change_set": {
+  "id": "45c0291ad92f45eaab4e750caa8bb110",
+  "schema": "qbo-change-set/4",
+  "layout": "entry-summary",
+  "headline": "1 Invoice to update",
+  "summary": "Reprice the first fifty lines",
+  "status": "proposed",
+  "digest": "4668ff0c8c581bd411d7653ce5da4accc319dad39364e09593e437d881f87578",
+  "fingerprint": "457b3dff2720",
+  "count": 1,
+  "entity": "acme-co",
+  "period": "2026-09-02",
+  "items": [
+   {
+    "id": 1,
+    "item_id": 1,
+    "fingerprint": "457b3dff2720",
+    "operation": "update",
+    "txn_type": "Invoice",
+    "txn_id": "702",
+    "layout": "entry-summary",
+    "display": {
+     "date": "2026-09-02",
+     "doc_number": "INV-9",
+     "txn_id": "702",
+     "line_count": 98,
+     "why": "Reprice the first fifty lines",
+     "summaries": [
+      {
+       "title": "SUMMARY BY ACCOUNT / ITEM / CATEGORY \u2014 AFTER THIS CHANGE (98 lines; every line is covered by fingerprint 457b3dff2720)",
+       "groups": [
+        {
+         "group": "Item: Freight Income (id 90)",
+         "lines": 98,
+         "amount": "349.60"
+        }
+       ],
+       "other": null,
+       "total": {
+        "lines": 98,
+        "amount": "349.60"
+       }
+      },
+      {
+       "title": "SUMMARY BY ACCOUNT / ITEM / CATEGORY \u2014 BEFORE THIS CHANGE (100 lines; every line is covered by fingerprint 457b3dff2720)",
+       "groups": [
+        {
+         "group": "Item: Freight Income (id 90)",
+         "lines": 100,
+         "amount": "415.00"
+        }
+       ],
+       "other": null,
+       "total": {
+        "lines": 100,
+        "amount": "415.00"
+       }
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "review_files": {
+  "pdf": {
+   "fetch_id": "6c50e862b491464c94c9bd46ff745cb8",
+   "name": "qbo-preview-457b3dff2720.pdf",
+   "size": 223737,
+   "sha256": "3fc4af8b419eb18003179b5a5eb86f5dec658ceebb362e3fcd57a1ced159bf4e",
+   "mime_type": "application/pdf",
+   "pages": 7,
+   "lossy_text": false,
+   "cut_cells": 0
+  },
+  "csv": {
+   "fetch_id": "18971d5da1e4431ca421f2a50862236c",
+   "name": "qbo-preview-457b3dff2720.csv",
+   "size": 47125,
+   "sha256": "5430592b8d4eb3e649772792c0487595485006292b75605c9c2c7ea215fd5ea2",
+   "mime_type": "text/csv",
+   "rows": 198
+  },
+  "expires_in_seconds": 1800,
+  "next_step": "In the shell run: python3 \"$(ls -d ~/.hermes/external_skills/*/files-excel-pdf/scripts/estie_fetch.py /opt/lead-distribution/core-skills/files-excel-pdf/scripts/estie_fetch.py 2>/dev/null | head -1)\" 6c50e862b491464c94c9bd46ff745cb8  (it saves the PDF under fetched/ in your workspace and prints the path), then put MEDIA:<that path> on its own line in your message so the person can read every line in the preview pane, before calling estmere_qbo_api_write. The same lines as a CSV for Excel: run the same command with 18971d5da1e4431ca421f2a50862236c."
+ },
+ "show_line": "::estmere-changeset{preview_id=\"45c0291ad92f45eaab4e750caa8bb110\" fingerprint=\"457b3dff2720\"}",
+ "next": "Before the card: download the review PDF (python3 \"$(ls -d ~/.hermes/external_skills/*/files-excel-pdf/scripts/estie_fetch.py /opt/lead-distribution/core-skills/files-excel-pdf/scripts/estie_fetch.py 2>/dev/null | head -1)\" 6c50e862b491464c94c9bd46ff745cb8) and put MEDIA:<the path it prints> on its own line in your message, so the person can read every line. FIRST write this line on its own in your message, with one sentence saying what is in it (the person's screen draws the change from it): ::estmere-changeset{preview_id=\"45c0291ad92f45eaab4e750caa8bb110\" fingerprint=\"457b3dff2720\"}. THEN, in that same message, call estmere_qbo_api_write with this preview_id and this change_set text, copied exactly. The person is asked for ONE yes there. Nothing has been sent to QuickBooks."
+}

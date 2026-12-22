@@ -1,0 +1,92 @@
+{
+ "operation": "preview",
+ "preview_id": "aa5ff918b8ed4b2ab7b1f96c15731193",
+ "expires_in_seconds": 1800,
+ "change_set": "QUICKBOOKS CHANGE SET  [qbo-change-set/2]  fingerprint f237c0dc9448\nClient:  Acme Co (acme-co)\nCompany: Acme Co (realm 9130350000000001)\nChange:  VOID Invoice Id 703 (INV-9)\n*** VOID: the entry stays in the books with its number and every amount set\nto zero. QuickBooks' API cannot reverse a void. ***\nDate:    2026-09-02 (QuickBooks has the books closed through 2026-08-31 and\n         refuses changes on or before it)\nReason:  Void the wrong invoice\n----------------------------------------------------------------------------\nTHE ENTRY AS IT IS NOW (it is the one that will be voided)\nBalance                    120.0\nCustomerRef                Acme Retail (id 60)\nDocNumber                  INV-9\nTotalAmt                   120.0\nTxnDate                    2026-09-02\n----------------------------------------------------------------------------\nSUMMARY BY ACCOUNT / ITEM / CATEGORY \u2014 THE ENTRY AS IT IS NOW (100 lines;\nevery line is covered by fingerprint f237c0dc9448)\nAccount / Item / Category                Lines         Amount\nItem: Freight Income (id 90)               100         415.00\nSum of lines                               100         415.00\nLine memos: on 100 lines (not drawn here; each was checked as plain text and\nis sent exactly as prepared).\nThe review PDF and CSV show the individual lines when available.\n----------------------------------------------------------------------------\nNothing is sent to QuickBooks until you approve.",
+ "fingerprint": "f237c0dc9448",
+ "count": 1,
+ "items": [
+  {
+   "item_id": 1,
+   "fingerprint": "f237c0dc9448",
+   "operation": "void",
+   "entity": "Invoice",
+   "id": "703",
+   "summary": "Void the wrong invoice"
+  }
+ ],
+ "warnings": [],
+ "closing_date": "2026-08-31",
+ "ledger_change_set": {
+  "id": "aa5ff918b8ed4b2ab7b1f96c15731193",
+  "schema": "qbo-change-set/4",
+  "layout": "entry-summary",
+  "headline": "1 Invoice to void",
+  "summary": "Void the wrong invoice",
+  "status": "proposed",
+  "digest": "2f61ac13f56f1df658278a759814902b03b2d9c36f59793062aab3e617a9681b",
+  "fingerprint": "f237c0dc9448",
+  "count": 1,
+  "entity": "acme-co",
+  "period": "2026-09-02",
+  "items": [
+   {
+    "id": 1,
+    "item_id": 1,
+    "fingerprint": "f237c0dc9448",
+    "operation": "void",
+    "txn_type": "Invoice",
+    "txn_id": "703",
+    "layout": "entry-summary",
+    "display": {
+     "date": "2026-09-02",
+     "doc_number": "INV-9",
+     "txn_id": "703",
+     "line_count": 100,
+     "why": "Void the wrong invoice",
+     "summaries": [
+      {
+       "title": "SUMMARY BY ACCOUNT / ITEM / CATEGORY \u2014 THE ENTRY AS IT IS NOW (100 lines; every line is covered by fingerprint f237c0dc9448)",
+       "groups": [
+        {
+         "group": "Item: Freight Income (id 90)",
+         "lines": 100,
+         "amount": "415.00"
+        }
+       ],
+       "other": null,
+       "total": {
+        "lines": 100,
+        "amount": "415.00"
+       }
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "review_files": {
+  "pdf": {
+   "fetch_id": "a2ca63c4a9214e22b22c2b07b7b48a9c",
+   "name": "qbo-preview-f237c0dc9448.pdf",
+   "size": 113922,
+   "sha256": "5612af221566edc709776c0ba8cfa87ba860acffcb0e9b56b3f7322c643f6903",
+   "mime_type": "application/pdf",
+   "pages": 4,
+   "lossy_text": false,
+   "cut_cells": 0
+  },
+  "csv": {
+   "fetch_id": "fe9eeac3d4074f879c17252b8b222670",
+   "name": "qbo-preview-f237c0dc9448.csv",
+   "size": 23726,
+   "sha256": "dcbd7ce802d48e73e1b5d9cc3964499f0221cc8386c7e3beb60f4c59f8cec42d",
+   "mime_type": "text/csv",
+   "rows": 100
+  },
+  "expires_in_seconds": 1800,
+  "next_step": "In the shell run: python3 \"$(ls -d ~/.hermes/external_skills/*/files-excel-pdf/scripts/estie_fetch.py /opt/lead-distribution/core-skills/files-excel-pdf/scripts/estie_fetch.py 2>/dev/null | head -1)\" a2ca63c4a9214e22b22c2b07b7b48a9c  (it saves the PDF under fetched/ in your workspace and prints the path), then put MEDIA:<that path> on its own line in your message so the person can read every line in the preview pane, before calling estmere_qbo_api_write. The same lines as a CSV for Excel: run the same command with fe9eeac3d4074f879c17252b8b222670."
+ },
+ "show_line": "::estmere-changeset{preview_id=\"aa5ff918b8ed4b2ab7b1f96c15731193\" fingerprint=\"f237c0dc9448\"}",
+ "next": "Before the card: download the review PDF (python3 \"$(ls -d ~/.hermes/external_skills/*/files-excel-pdf/scripts/estie_fetch.py /opt/lead-distribution/core-skills/files-excel-pdf/scripts/estie_fetch.py 2>/dev/null | head -1)\" a2ca63c4a9214e22b22c2b07b7b48a9c) and put MEDIA:<the path it prints> on its own line in your message, so the person can read every line. FIRST write this line on its own in your message, with one sentence saying what is in it (the person's screen draws the change from it): ::estmere-changeset{preview_id=\"aa5ff918b8ed4b2ab7b1f96c15731193\" fingerprint=\"f237c0dc9448\"}. THEN, in that same message, call estmere_qbo_api_write with this preview_id and this change_set text, copied exactly. The person is asked for ONE yes there. Nothing has been sent to QuickBooks."
+}

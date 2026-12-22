@@ -17,6 +17,7 @@ if (!/^\d+\.\d+\.\d+$/.test(version)) throw new Error(`bad version ${version}`)
 // Dependency order: a module's imports come before it.
 const ORDER = [
   'src/features/qbo-change-sets/model.js',
+  'src/features/qbo-change-sets/review-files.js',
   'src/features/qbo-change-sets/store.js',
   'src/features/qbo-change-sets/hide-native.js',
   'src/features/qbo-change-sets/ui.js',

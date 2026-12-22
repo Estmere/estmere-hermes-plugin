@@ -21,6 +21,9 @@ export const LINK_LAYOUT = 'link-customer';
 export const AR_LAYOUT = 'apply-ar';
 /** `/4` layout of a set with any journal entry too large to draw line by line (gateway qbo_changeset.JOURNAL_SUMMARY_LAYOUT, Dec 21): an account summary. */
 export const JOURNAL_SUMMARY_LAYOUT = 'journal-summary';
+/** `/4` layout of a set with any other entry (a bill, invoice, credit memo, deposit, ...) too large to draw line by line (gateway
+ *  qbo_changeset.ENTRY_SUMMARY_LAYOUT, Dec 22): an amount summary by account, item or category. It wins over journal-summary when a set has both. */
+export const ENTRY_SUMMARY_LAYOUT = 'entry-summary';
 const SCHEMAS = new Set([CHANGE_SET_SCHEMA, CARD_SCHEMA, UNIFORM_SCHEMA]);
 /** The most changes one set may hold: the gateway's set size is a setting (2 to 200, RJ Dec 7); the card's 300-line block decides what fits. */
 export const MAX_ITEMS = 200;
@@ -375,7 +378,7 @@ export function parseChangeSetCard(raw) {
         if (raw.ledger.layout === AR_LAYOUT) {
             return parseArCard(raw, ledgerItems);
         }
-        if (raw.ledger.layout === JOURNAL_SUMMARY_LAYOUT) {
+        if (raw.ledger.layout === JOURNAL_SUMMARY_LAYOUT || raw.ledger.layout === ENTRY_SUMMARY_LAYOUT) {
             return parseJournalSummaryCard(raw, ledgerItems);
         }
         return parseUniformCard(raw, ledgerItems);
@@ -505,6 +508,10 @@ export function previewFromEvent(event) {
         if (isPreviewId(obj.preview_id) && typeof text === 'string' && text.length > 0 && text.length <= MAX_TEXT && isObj(ledger) && SCHEMAS.has(ledger.schema)) {
             const wire = { fingerprint: typeof obj.fingerprint === 'string' ? obj.fingerprint : '', ledger, schema: ledger.schema, text };
             if (parseChangeSetCard(wire)) {
+                // the review PDF/CSV the gateway staged for a summarized set (Dec 22): metadata only, read by review-files.js against the set fingerprint
+                if (isObj(obj.review_files)) {
+                    wire.reviewFiles = obj.review_files;
+                }
                 return { previewId: obj.preview_id, wire };
             }
         }
@@ -1577,7 +1584,12 @@ const JS_KEYS = {
     account: new Set(['account', 'lines', 'debit', 'credit']),
     other: new Set(['count', 'lines', 'debit', 'credit']),
     total: new Set(['lines', 'debit', 'credit']),
-    totals: new Set(['debit', 'credit', 'amount'])
+    totals: new Set(['debit', 'credit', 'amount']),
+    // entry-summary (Dec 22): qbo_changeset.amount_table_payload. `amount_kind` (a payment's applications) is not drawn: a payment is never summarized.
+    entrySummary: new Set(['title', 'groups', 'other', 'total', 'subtotal_lines']),
+    group: new Set(['group', 'lines', 'amount']),
+    entryOther: new Set(['count', 'lines', 'amount']),
+    entryTotal: new Set(['lines', 'amount'])
 };
 const jsKnown = (obj, keys) => isObj(obj) && Object.keys(obj).every(key => keys.has(key));
 const jsStrOrNull = value => value === null || typeof value === 'string';
@@ -1587,6 +1599,14 @@ const JS_SINGLE_FOOTER = 'Nothing is sent to QuickBooks until you approve.';
 const JS_TABLE_HEAD = `${'Account'.padEnd(40)} ${'Lines'.padStart(5)} ${'Debit'.padStart(14)} ${'Credit'.padStart(14)}`;
 const JS_NOW = 'SUMMARY BY ACCOUNT \u2014 THE ENTRY AS IT IS NOW';
 const JS_TITLES = { create: ['SUMMARY BY ACCOUNT'], update: ['SUMMARY BY ACCOUNT \u2014 AFTER THIS CHANGE', 'SUMMARY BY ACCOUNT \u2014 BEFORE THIS CHANGE'], delete: [JS_NOW], void: [JS_NOW] };
+const ES_BASE = 'SUMMARY BY ACCOUNT / ITEM / CATEGORY';
+const ES_NOW = `${ES_BASE} \u2014 THE ENTRY AS IT IS NOW`;
+const ES_TITLES = { create: [ES_BASE], update: [`${ES_BASE} \u2014 AFTER THIS CHANGE`, `${ES_BASE} \u2014 BEFORE THIS CHANGE`], delete: [ES_NOW], void: [ES_NOW] };
+/** Entities the gateway never summarizes (their lines are applications, checked only on the AR card): an entry-summary item of one is not drawn. */
+const ES_NEVER = new Set(['JournalEntry', 'Payment', 'BillPayment']);
+const ES_FILES_NOTE = 'The review PDF and CSV show the individual lines when available.';
+const ES_TOTAL_BEFORE = /^QuickBooks' recorded total before this change: (\S+) \(QuickBooks recomputes it\)\.$/;
+const ES_LINE_FIELD = /^ {2}(\S+) on (\d+) lines?$/;
 const JS_BANNER = {
     delete: '*** DELETE: this removes the entry below from the books. QuickBooks\' API cannot restore a deleted entry. ***',
     void: '*** VOID: the entry stays in the books with its number and every amount set to zero. QuickBooks\' API cannot reverse a void. ***'
@@ -1594,7 +1614,7 @@ const JS_BANNER = {
 const JS_NOTE = '(QuickBooks has the books closed through \\d{4}-\\d{2}-\\d{2} and refuses changes on or before it|no books closing date is set in QuickBooks|the books closing date could not be read; QuickBooks enforces it)';
 const JS_DATED = new RegExp(`^(\\S+) \\(${JS_NOTE}\\)$`);
 const JS_UNDATED = new RegExp(`^${JS_NOTE}$`);
-const JS_LINES_NOTE = /^(\d+) of (\d+) lines change \((\d+) new, (\d+) edited\), (\d+) removed, (\d+) unchanged\. The tables below summarize the whole entry by account\.$/;
+const JS_LINES_NOTE = /^(\d+) of (\d+) lines change \((\d+) new, (\d+) edited\), (\d+) removed, (\d+) unchanged\. The tables below summarize the whole entry by (account|account, item or category)\.$/;
 const JS_UNBALANCED = /^Debits \S+ and credits \S+ do not match; QuickBooks will refuse this entry\.$/;
 const JS_META = [
     /^Names: \d+ [a-z]+(, \d+ [a-z]+)* \((all verified in QuickBooks|\d+ not found in QuickBooks)\)\./,
@@ -1664,6 +1684,45 @@ function jsSummary(raw, name, fingerprint) {
         other: o ? { count: o.count, lines: o.lines, debit: o.debit, credit: o.credit } : null, total: { lines: t.lines, debit: t.debit, credit: t.credit }
     };
 }
+/** One amount row as the gateway draws it (`_amount_row`): the label wrapped at 40, lines and amount right-aligned. */
+function esRow(label, lines, amount) {
+    const parts = pyWrap(label, 40);
+    const list = parts.length ? parts : ['-'];
+    return [`${padRight(list[0], 40)} ${padLeft(String(lines), 5)} ${padLeft(amount, 14)}`, ...list.slice(1).map(more => `  ${more}`)];
+}
+/** One amount table as the gateway draws it (`entry_summary_tables`), from the payload's raw strings. */
+function esTable(s) {
+    return [...jsWrapped('', s.rawTitle, WIDTH, 0), ...esRow('Account / Item / Category', 'Lines', 'Amount'), ...s.raw.flatMap(g => esRow(g.group, g.lines, g.amount)),
+        ...(s.other ? esRow(`... and ${s.other.count} other groups`, s.other.lines, s.other.amount) : []), ...esRow('Sum of lines', s.total.lines, s.total.amount),
+        ...(s.subtotalLines ? jsWrapped('', `${s.subtotalLines} subtotal lines are in the review files and are not added into the amounts above.`, WIDTH, 0) : [])];
+}
+/** An entry-summary payload table, checked like an account table: known keys, the text's shapes, the rows adding up to the total, the gateway's title. The
+ *  title counts every line of that side, subtotal lines too (which the sum leaves out). */
+function esSummary(raw, name, fingerprint) {
+    if (!jsKnown(raw, JS_KEYS.entrySummary) || typeof raw.title !== 'string' || !Array.isArray(raw.groups) || !jsKnown(raw.total, JS_KEYS.entryTotal)
+        || !(raw.other === null || jsKnown(raw.other, JS_KEYS.entryOther)) || !(raw.subtotal_lines === undefined || (Number.isInteger(raw.subtotal_lines) && raw.subtotal_lines > 0))) {
+        return null;
+    }
+    const groups = raw.groups.map(g => (jsKnown(g, JS_KEYS.group) && typeof g.group === 'string' && g.group && Number.isInteger(g.lines) && g.lines > 0 && jsMoneyOk(g.amount) ? g : null));
+    const o = raw.other;
+    const t = raw.total;
+    if (groups.includes(null) || (o && !(Number.isInteger(o.count) && o.count > 0 && Number.isInteger(o.lines) && o.lines > 0 && jsMoneyOk(o.amount)))
+        || !(Number.isInteger(t.lines) && t.lines >= 0 && jsMoneyOk(t.amount)) || (!groups.length && (t.lines !== 0 || o))) {
+        return null;
+    }
+    const rows = o ? [...groups, o] : groups;
+    const subtotalLines = raw.subtotal_lines ?? 0;
+    const n = t.lines + subtotalLines;
+    if (rows.reduce((k, g) => k + g.lines, 0) !== t.lines || rows.reduce((k, g) => k + textCents(g.amount), 0) !== textCents(t.amount)
+        || raw.title !== `${name} (${n} lines; every line is covered by fingerprint ${fingerprint})`) {
+        return null;
+    }
+    return {
+        entry: true, rawTitle: raw.title, raw: groups, name, title: safeText(raw.title), lineCount: n, subtotalLines,
+        groups: groups.map(g => ({ group: safeText(g.group), lines: g.lines, amount: g.amount })),
+        other: o ? { count: o.count, lines: o.lines, amount: o.amount } : null, total: { lines: t.lines, amount: t.amount }
+    };
+}
 /** The payload shape of one item, or false (an unknown key, operation or value type is never drawn). */
 function jsItemShapeOk(item, index) {
     const d = item.display;
@@ -1675,6 +1734,9 @@ function jsItemShapeOk(item, index) {
     }
     if (item.layout === JOURNAL_SUMMARY_LAYOUT) {
         return item.txn_type === 'JournalEntry' && Array.isArray(d.summaries) && !('totals' in d);
+    }
+    if (item.layout === ENTRY_SUMMARY_LAYOUT) {
+        return !ES_NEVER.has(item.txn_type) && Array.isArray(d.summaries) && !('totals' in d);
     }
     return item.layout === 'full' && !('summaries' in d) && jsKnown(d.totals, JS_KEYS.totals) && ['debit', 'credit', 'amount'].every(k => typeof d.totals[k] === 'string');
 }
@@ -1701,12 +1763,13 @@ function jsPairs(lines, w) {
 function jsItem(item, index, part, single, problems) {
     const d = item.display;
     const op = item.operation;
-    const summarized = item.layout === JOURNAL_SUMMARY_LAYOUT;
+    const summarized = item.layout === JOURNAL_SUMMARY_LAYOUT || item.layout === ENTRY_SUMMARY_LAYOUT;
+    const entry = item.layout === ENTRY_SUMMARY_LAYOUT;
     const card = {
-        journal: true, matches: false, layout: summarized ? 'summary' : 'full', position: index + 1, operation: op, entity: safeText(item.txn_type),
+        journal: true, matches: false, layout: summarized ? 'summary' : 'full', entrySummary: entry, position: index + 1, operation: op, entity: safeText(item.txn_type),
         fingerprint: item.fingerprint, txnId: safeText(d.txn_id), docNumber: safeText(d.doc_number), date: safeText(d.date), why: safeText(d.why), lineCount: summarized ? d.line_count : null,
         dateRow: null, sets: [], changes: [], linesNote: '', lineMoves: null, facts: [], summaries: [], meta: '', exact: [], exactLines: [], warnings: [], body: [], totals: null,
-        balanced: null, fieldsMore: 0
+        balanced: null, fieldsMore: 0, totalBefore: ''
     };
     let at = 0;
     const bad = message => {
@@ -1810,7 +1873,7 @@ function jsItem(item, index, part, single, problems) {
             const rows = block(part[at], 9);
             const value = joined(rows, 9);
             const m = JS_LINES_NOTE.exec(value);
-            if (!m || Number(m[2]) !== d.line_count || Number(m[3]) + Number(m[4]) !== Number(m[1]) || Number(m[1]) + Number(m[6]) !== Number(m[2])) {
+            if (!m || m[7] !== (entry ? 'account, item or category' : 'account') || Number(m[2]) !== d.line_count || Number(m[3]) + Number(m[4]) !== Number(m[1]) || Number(m[1]) + Number(m[6]) !== Number(m[2])) {
                 bad('the text\'s Lines row does not add up');
             }
             at -= rows.length;
@@ -1828,27 +1891,29 @@ function jsItem(item, index, part, single, problems) {
             card.facts = jsPairs(rows, 26);
             expect([RULE], 'rule');
         }
-        const names = JS_TITLES[op];
+        const names = (entry ? ES_TITLES : JS_TITLES)[op];
         if (!Array.isArray(d.summaries) || d.summaries.length !== names.length) {
             bad('the payload does not have the account tables this change draws');
         }
         d.summaries.forEach((raw, k) => {
-            const s = jsSummary(raw, names[k], item.fingerprint);
+            const s = entry ? esSummary(raw, names[k], item.fingerprint) : jsSummary(raw, names[k], item.fingerprint);
             if (!s) {
                 bad(`account table ${k + 1} of the payload is not one this card draws`);
             }
             if (k) {
                 expect([''], 'gap between the account tables');
             }
-            expect(jsTable(s), `account table ${k + 1}`);
+            expect(entry ? esTable(s) : jsTable(s), `account table ${k + 1}`);
             card.summaries.push(s);
         });
-        if (d.line_count !== card.summaries[0].total.lines) {
+        // the payload's line count is the entry's normalized lines (qbo_changeset.summary_card_payload): without its subtotal lines on a create or update,
+        // every line of the entry as it is on a delete or void
+        if (d.line_count !== (entry && (op === 'delete' || op === 'void') ? card.summaries[0].lineCount : card.summaries[0].total.lines)) {
             bad('the payload\'s line count is not its table\'s');
         }
-        card.balanced = card.summaries[0].balanced;
+        card.balanced = entry ? null : card.summaries[0].balanced;
         const meta = [];
-        while (at < part.length && part[at] !== RULE && !part[at].startsWith('WARNING: ')) {
+        while (at < part.length && part[at] !== RULE && !part[at].startsWith('WARNING: ') && !(entry && (part[at].startsWith('QuickBooks\' recorded total before') || part[at] === ES_FILES_NOTE))) {
             meta.push(part[at++]);
         }
         if (meta.length) {
@@ -1863,6 +1928,23 @@ function jsItem(item, index, part, single, problems) {
             }
             at -= meta.length;
             expect(jsWrapped('', card.meta, WIDTH, 0), 'names/classes/memos line');
+        }
+        if (entry) {
+            if (op === 'update' && (part[at] ?? '').startsWith('QuickBooks\' recorded total before')) {
+                const rows = [part[at++]];
+                while (at < part.length && part[at] !== ES_FILES_NOTE && part[at] !== RULE && !part[at].startsWith('WARNING: ')) {
+                    rows.push(part[at++]);
+                }
+                const value = rows.join(' ');
+                const m = ES_TOTAL_BEFORE.exec(value);
+                if (!m || !MONEY_TEXT.test(m[1])) {
+                    bad('the text\'s recorded total is not one this card reads');
+                }
+                at -= rows.length;
+                expect(jsWrapped('', value, WIDTH, 0), 'recorded total');
+                card.totalBefore = m[1];
+            }
+            expect(jsWrapped('', ES_FILES_NOTE, WIDTH, 0), 'review files note');
         }
         if (part[at] === RULE && at < part.length - 1) {
             at++;
@@ -1904,7 +1986,7 @@ function jsItem(item, index, part, single, problems) {
                 const start = at;
                 while (!end(part[at])) {
                     const line = part[at++];
-                    if (JS_LINE_FIELD.test(line)) {
+                    if ((entry ? ES_LINE_FIELD : JS_LINE_FIELD).test(line)) {
                         card.exactLines.push(line.trim());
                     }
                     else if (/^ {2}\S/.test(line) && card.exactLines.length) {
@@ -1939,7 +2021,7 @@ function jsItem(item, index, part, single, problems) {
                 bad('the Lines row or the REMOVES warning does not agree with the tables');
             }
         }
-        if (op === 'create' || op === 'update') {
+        if (!entry && (op === 'create' || op === 'update')) {
             const s = card.summaries[0];
             const said = card.warnings.map(jsFlat).filter(w => JS_UNBALANCED.test(w));
             const want = s.balanced ? [] : [`Debits ${s.total.debit} and credits ${s.total.credit} do not match; QuickBooks will refuse this entry.`];
@@ -1957,7 +2039,8 @@ function jsItem(item, index, part, single, problems) {
 }
 function parseJournalSummaryCard(raw, ledgerItems) {
     const ledger = raw.ledger;
-    if (!jsKnown(ledger, JS_KEYS.top) || !ledgerItems.every(jsItemShapeOk) || !ledgerItems.some(item => item.layout === JOURNAL_SUMMARY_LAYOUT)) {
+    if (!jsKnown(ledger, JS_KEYS.top) || !ledgerItems.every(jsItemShapeOk) || !ledgerItems.some(item => item.layout === JOURNAL_SUMMARY_LAYOUT || item.layout === ENTRY_SUMMARY_LAYOUT)
+        || ledger.layout !== (ledgerItems.some(item => item.layout === ENTRY_SUMMARY_LAYOUT) ? ENTRY_SUMMARY_LAYOUT : JOURNAL_SUMMARY_LAYOUT)) {
         return null;
     }
     const text = safeBlock(raw.text);

@@ -671,7 +671,99 @@ function ArBody({ set, c }) {
 const COMPACT_BODY = { apply: ApplyBody, ar: ArBody, link: LinkBody, uniform: UniformBody, zero: ZeroBody }
 
 // -- a journal entry too large to draw line by line (`/4`, journal-summary): account tables, one item at a time ---------------------
-const JOURNAL_TABLE_NAME = { 'SUMMARY BY ACCOUNT': 'Summary by account', 'SUMMARY BY ACCOUNT — AFTER THIS CHANGE': 'After this change', 'SUMMARY BY ACCOUNT — BEFORE THIS CHANGE': 'Before this change (as it is now)', 'SUMMARY BY ACCOUNT — THE ENTRY AS IT IS NOW': 'The entry as it is now (what is removed)' }
+const JOURNAL_TABLE_NAME = {
+  'SUMMARY BY ACCOUNT': 'Summary by account', 'SUMMARY BY ACCOUNT — AFTER THIS CHANGE': 'After this change', 'SUMMARY BY ACCOUNT — BEFORE THIS CHANGE': 'Before this change (as it is now)', 'SUMMARY BY ACCOUNT — THE ENTRY AS IT IS NOW': 'The entry as it is now (what is removed)',
+  'SUMMARY BY ACCOUNT / ITEM / CATEGORY': 'Summary by account, item or category', 'SUMMARY BY ACCOUNT / ITEM / CATEGORY — AFTER THIS CHANGE': 'After this change',
+  'SUMMARY BY ACCOUNT / ITEM / CATEGORY — BEFORE THIS CHANGE': 'Before this change (as it is now)', 'SUMMARY BY ACCOUNT / ITEM / CATEGORY — THE ENTRY AS IT IS NOW': 'The entry as it is now (what is removed)'
+}
+
+// a large bill, invoice, credit memo, ... (`/4`, entry-summary, 0.1.19): one row per account, item or category with its line count and amount
+function EntryTable({ s, fingerprint }) {
+  const row = (key, label, lines, amount, style = {}) =>
+    h('tr', { 'data-entry-row': key, key, style }, h('td', { style: { ...cell, overflowWrap: 'anywhere' } }, label), h('td', { style: num }, String(lines)), h('td', { style: num }, amount))
+
+  return h(
+    'div',
+    { 'data-entry-table': s.name, style: { display: 'grid', gap: 4 } },
+    h(
+      'div',
+      { style: { alignItems: 'baseline', display: 'flex', flexWrap: 'wrap', gap: 8 } },
+      h('span', { style: { fontWeight: 600 } }, JOURNAL_TABLE_NAME[s.name] || s.name),
+      h('span', { style: { ...muted, fontSize: '0.6875rem' } }, `${s.lineCount} lines · every line is covered by fingerprint ${fingerprint}`)
+    ),
+    h(
+      'div',
+      { style: { overflowX: 'auto' } },
+      h(
+        'table',
+        { style: { borderCollapse: 'collapse', fontSize: '0.75rem', width: '100%' } },
+        h('thead', null, h('tr', null, h('th', { style: head }, 'Account / Item / Category'), ...['Lines', 'Amount'].map(label => h('th', { key: label, style: { ...head, textAlign: 'right' } }, label)))),
+        h(
+          'tbody',
+          null,
+          s.groups.map((g, i) => row(`g${i}`, g.group, g.lines, g.amount)),
+          s.other ? row('other', `… and ${s.other.count} other groups`, s.other.lines, s.other.amount, { fontStyle: 'italic' }) : null,
+          row('total', 'Sum of lines', s.total.lines, s.total.amount, { fontWeight: 600 })
+        )
+      )
+    ),
+    s.subtotalLines ? h('div', { 'data-entry-subtotals': s.subtotalLines, style: { ...muted, fontSize: '0.75rem' } }, `${s.subtotalLines} subtotal line${s.subtotalLines === 1 ? '' : 's'} ${s.subtotalLines === 1 ? 'is' : 'are'} in the review files and not added into the amounts above.`) : null
+  )
+}
+
+// The review PDF and CSV of a summarized set (0.1.19), beside the fingerprint the PDF's first page prints: open the PDF, save the CSV. Each click checks the
+// saved file's SHA-256 against the preview's before anything opens (review-files.js); a file the agent has not fetched yet only says so.
+const sizeLabel = bytes => (bytes < 1024 ? `${bytes} B` : bytes < 1024 * 1024 ? `${Math.round(bytes / 1024)} KB` : `${(bytes / (1024 * 1024)).toFixed(1)} MB`)
+const reviewStatus = (files, saved, kind) => {
+  const f = files[kind]
+
+  if (!f) return 'none'
+  if (f.unavailable) return 'unavailable'
+  if (saved.some(s => s.sha256 === f.sha256)) return 'ready'
+
+  return saved.some(s => s.name === f.name) ? 'mismatch' : 'missing'
+}
+
+function ReviewBar({ review, fingerprint, c }) {
+  const [state, setState] = useState({ busy: '', note: '', ok: false })
+  const { files, saved } = review
+  const pdf = files.pdf && !files.pdf.unavailable ? files.pdf : null
+  const csv = files.csv && !files.csv.unavailable ? files.csv : null
+  const status = { csv: reviewStatus(files, saved, 'csv'), pdf: reviewStatus(files, saved, 'pdf') }
+  const waiting = ['pdf', 'csv'].filter(kind => status[kind] === 'missing')
+  const click = kind => {
+    setState({ busy: kind, note: '', ok: false })
+    Promise.resolve(review.open(kind)).then(
+      result => setState({ busy: '', note: result.note, ok: result.ok }),
+      () => setState({ busy: '', note: 'The file could not be opened.', ok: false })
+    )
+  }
+  const tip = kind => (status[kind] === 'ready' ? 'SHA-256 is checked before it opens' : status[kind] === 'mismatch' ? 'The saved file does not match this preview' : `Ask the agent to fetch the review ${kind.toUpperCase()} first`)
+
+  return h(
+    'div',
+    { 'data-review-files': fingerprint, style: { border: '1px solid var(--ui-stroke-tertiary)', borderRadius: 6, display: 'grid', gap: 4, padding: '6px 8px' } },
+    h(
+      'div',
+      { style: { alignItems: 'center', display: 'flex', flexWrap: 'wrap', gap: 8 } },
+      h('span', { style: { ...muted, fontSize: '0.6875rem' } }, 'Every line, to match this card'),
+      h('span', { 'data-review-fingerprint': fingerprint, style: { fontFamily: mono, fontWeight: 600 } }, fingerprint),
+      pdf
+        ? h(Button, { c, 'data-review-status': status.pdf, 'data-action': 'review-pdf', disabled: Boolean(state.busy), key: 'pdf', label: `Preview the full PDF of every line (${pdf.name})`, onClick: () => click('pdf'), title: tip('pdf') },
+            state.busy === 'pdf' ? 'Checking…' : `Preview PDF (${[sizeLabel(pdf.size), pdf.pages ? `${pdf.pages} pages` : ''].filter(Boolean).join(' · ')})`)
+        : null,
+      csv
+        ? h(Button, { c, 'data-review-status': status.csv, 'data-action': 'review-csv', disabled: Boolean(state.busy), key: 'csv', label: `Download the full CSV of every line (${csv.name})`, onClick: () => click('csv'), title: tip('csv') },
+            state.busy === 'csv' ? 'Checking…' : `Download full CSV (${sizeLabel(csv.size)})`)
+        : null
+    ),
+    ['pdf', 'csv'].filter(kind => files[kind]?.unavailable).map(kind => h('div', { 'data-review-unavailable': kind, key: kind, style: { ...muted, fontSize: '0.6875rem' } }, files[kind].message || `The review ${kind.toUpperCase()} is not available for this preview.`)),
+    waiting.length && !state.note
+      ? h('div', { 'data-review-waiting': waiting.join(' '), style: { ...muted, fontSize: '0.6875rem' } }, `Not in this chat's workspace yet: ask the agent to fetch the review ${waiting.map(k => k.toUpperCase()).join(' and ')} first.`)
+      : null,
+    state.note ? h('div', { 'data-review-note': state.ok ? 'ok' : 'refused', role: state.ok ? undefined : 'alert', style: { color: state.ok ? c.green : c.red, fontSize: '0.6875rem', fontWeight: 500 } }, state.note) : null
+  )
+}
 
 function JournalTable({ s, c, fingerprint }) {
   const row = (key, label, lines, debit, credit, style = {}) =>
@@ -720,7 +812,7 @@ function JournalTable({ s, c, fingerprint }) {
 // a value the gateway hard-wrapped inside a word keeps that break (model.js jsGlue), never a space it does not have
 const pre = { whiteSpace: 'pre-wrap' }
 
-function JournalBody({ card, c, set }) {
+function JournalBody({ card, c, set, review }) {
   const destructive = isDestructive(card)
   const [label, tone] = OPERATION[card.operation](card)
   const books = set.count > 1 ? set.head.find(([k]) => k === 'Books') : null
@@ -769,8 +861,11 @@ function JournalBody({ card, c, set }) {
         )
       : null,
     card.facts.length ? section(`The entry as it is now (it is the one that will be ${card.operation === 'delete' ? 'deleted' : 'voided'})`, kv(card.facts, 'data-journal-facts')) : null,
-    card.summaries.map((s, i) => h(JournalTable, { c, fingerprint: card.fingerprint, key: i, s })),
+    review && review.files ? h(ReviewBar, { c, fingerprint: set.fingerprint, review }) : null,
+    card.summaries.map((s, i) => (s.entry ? h(EntryTable, { fingerprint: card.fingerprint, key: i, s }) : h(JournalTable, { c, fingerprint: card.fingerprint, key: i, s }))),
     card.meta ? h('div', { 'data-journal-meta': '', style: { ...muted, fontSize: '0.75rem' } }, card.meta) : null,
+    card.totalBefore ? h(Field, { label: 'Recorded total' }, `QuickBooks' recorded total before this change: ${card.totalBefore} (QuickBooks recomputes it).`) : null,
+    card.entrySummary ? h('div', { 'data-entry-files-note': '', style: { ...muted, fontSize: '0.75rem' } }, 'The review PDF and CSV show the individual lines.') : null,
     card.exact.length ? section(card.operation === 'update' ? 'Also changes (exact fields, before → after)' : card.operation === 'create' ? 'Also sets (exact fields)' : 'Also in the entry (as it is now)', kv(card.exact, 'data-journal-exact')) : null,
     card.exactLines.length
       ? section(card.operation === 'update' ? 'Also changes on lines' : card.operation === 'create' ? 'Also sets on lines' : 'Also on lines', h('ul', { 'data-journal-exact-lines': '', style: { fontSize: '0.75rem', margin: 0, paddingLeft: 18 } }, card.exactLines.map((entry, i) => h('li', { key: i, style: pre }, entry))))
@@ -865,7 +960,7 @@ export function assess(set) {
 // -- the card ------------------------------------------------------------------------------------------------------------------
 // ONE card: it is the approval. It mounts above the composer of the chat the approval belongs to, and the feature hides the native card for the very same
 // request while this one is mounted (hide-native.js). Approve / Reject answer that request on the connection that chat lives on.
-function ChangeSetView({ previewId, sessionId, set, store }) {
+function ChangeSetView({ previewId, sessionId, set, store, review = null }) {
   const c = palette(useDark())
 
   useSyncExternalStore(store.subscribe, store.snapshot)
@@ -987,7 +1082,7 @@ function ChangeSetView({ previewId, sessionId, set, store }) {
           )
         )
       : null,
-    h('div', { style: { minHeight: 0, overflowY: 'auto' } }, compact ? h(COMPACT_BODY[set.kind], { c, set }) : set.kind === 'journal' ? h(JournalBody, { c, card, set }) : h(ItemBody, { c, card, set })),
+    h('div', { style: { minHeight: 0, overflowY: 'auto' } }, compact ? h(COMPACT_BODY[set.kind], { c, set }) : set.kind === 'journal' ? h(JournalBody, { c, card, review, set }) : h(ItemBody, { c, card, set })),
     h(
       'footer',
       { 'data-change-set-actions': '', style: { alignItems: 'center', borderTop: '1px solid var(--ui-stroke-tertiary)', display: 'flex', flexWrap: 'wrap', gap: 8, padding: '8px 10px' } },
@@ -1029,7 +1124,8 @@ function MismatchNote() {
  * active chat, so with two chats or two connections open each card belongs to its own chat and answers on its own connection. Nothing is drawn unless Hermes
  * is asking a QuickBooks approval in this chat that the gateway's preview matches; otherwise this renders null and the native card is the whole story.
  */
-export function composerTopView(store, useComposerSession) {
+/** `reviewFor(sessionId, previewId, set)`: the review PDF/CSV of a summarized set and what its buttons do (index.js, 0.1.19), or null. */
+export function composerTopView(store, useComposerSession, reviewFor = null) {
   return function EstmereComposerTop() {
     const { sessionId } = useComposerSession()
 
@@ -1059,7 +1155,7 @@ export function composerTopView(store, useComposerSession) {
         const verdict = assess(set)
 
         return verdict.ok
-          ? h(ChangeSetView, { key: item.previewId, previewId: item.previewId, sessionId, set, store })
+          ? h(ChangeSetView, { key: item.previewId, previewId: item.previewId, review: typeof reviewFor === 'function' ? reviewFor(sessionId, item.previewId, set) : null, sessionId, set, store })
           : h(Note, { attr: 'data-estmere-changeset-declined', key: item.previewId }, `This QuickBooks approval is not drawn here (${verdict.reasons.join('; ')}). Decide on the approval card: it shows the whole text.`)
       })
     )

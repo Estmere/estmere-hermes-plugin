@@ -1,0 +1,97 @@
+{
+ "operation": "preview",
+ "preview_id": "af1581843c704f798e04ab7ace18b622",
+ "expires_in_seconds": 1800,
+ "change_set": "QUICKBOOKS CHANGE SET  [qbo-change-set/2]  fingerprint f03b02c5194a\nClient:  Acme Co (acme-co)\nCompany: Acme Co (realm 9130350000000001)\nChange:  CREATE Bill\nDate:    2026-10-05 (QuickBooks has the books closed through 2026-08-31 and\n         refuses changes on or before it)\nReason:  Post the billable expenses\n----------------------------------------------------------------------------\nWHAT THIS SETS\nDueDate               2026-11-04\nTxnDate               2026-10-05\nVendorRef             Shipper Inc\n----------------------------------------------------------------------------\nSUMMARY BY ACCOUNT / ITEM / CATEGORY (60 lines; every line is covered by\nfingerprint f03b02c5194a)\nAccount / Item / Category                Lines         Amount\n6000 Job Costs:Job Cost 1000 (id 1000)      30          37.50\n6001 Job Costs:Job Cost 1001 (id 1001)      30          37.50\nSum of lines                                60          75.00\nLine memos: on 60 lines (not drawn here; each was checked as plain text and\nis sent exactly as prepared).\nThe review PDF and CSV show the individual lines when available.\n----------------------------------------------------------------------------\nAlso sets on lines:\n  AccountBasedExpenseLineDetail.BillableStatus on 60 lines\n----------------------------------------------------------------------------\nNothing is sent to QuickBooks until you approve.",
+ "fingerprint": "f03b02c5194a",
+ "count": 1,
+ "items": [
+  {
+   "item_id": 1,
+   "fingerprint": "f03b02c5194a",
+   "operation": "create",
+   "entity": "Bill",
+   "id": null,
+   "summary": "Post the billable expenses"
+  }
+ ],
+ "warnings": [],
+ "closing_date": "2026-08-31",
+ "ledger_change_set": {
+  "id": "af1581843c704f798e04ab7ace18b622",
+  "schema": "qbo-change-set/4",
+  "layout": "entry-summary",
+  "headline": "1 Bill to create",
+  "summary": "Post the billable expenses",
+  "status": "proposed",
+  "digest": "8d2d96ad072dbc9bc1e5a32e5bd28258762b10dcbb146fc9f61e294edce60f50",
+  "fingerprint": "f03b02c5194a",
+  "count": 1,
+  "entity": "acme-co",
+  "period": "2026-10-05",
+  "items": [
+   {
+    "id": 1,
+    "item_id": 1,
+    "fingerprint": "f03b02c5194a",
+    "operation": "create",
+    "txn_type": "Bill",
+    "txn_id": null,
+    "layout": "entry-summary",
+    "display": {
+     "date": "2026-10-05",
+     "doc_number": null,
+     "txn_id": null,
+     "line_count": 60,
+     "why": "Post the billable expenses",
+     "summaries": [
+      {
+       "title": "SUMMARY BY ACCOUNT / ITEM / CATEGORY (60 lines; every line is covered by fingerprint f03b02c5194a)",
+       "groups": [
+        {
+         "group": "6000 Job Costs:Job Cost 1000 (id 1000)",
+         "lines": 30,
+         "amount": "37.50"
+        },
+        {
+         "group": "6001 Job Costs:Job Cost 1001 (id 1001)",
+         "lines": 30,
+         "amount": "37.50"
+        }
+       ],
+       "other": null,
+       "total": {
+        "lines": 60,
+        "amount": "75.00"
+       }
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "review_files": {
+  "pdf": {
+   "fetch_id": "3fb75f1dd00c4a4dbe5ebd0007e2aabf",
+   "name": "qbo-preview-f03b02c5194a.pdf",
+   "size": 71952,
+   "sha256": "3aefe4c77b4bd18cd4caf1c86f1d7a1c5e4f7d125a13c0f7add0957301e4772a",
+   "mime_type": "application/pdf",
+   "pages": 3,
+   "lossy_text": false,
+   "cut_cells": 0
+  },
+  "csv": {
+   "fetch_id": "23ed397fab2e471a969e6e29c7814727",
+   "name": "qbo-preview-f03b02c5194a.csv",
+   "size": 17413,
+   "sha256": "d6d772ad4de99bf33ec772301e9627779178e6346bf27776b00ca1ded34e35e6",
+   "mime_type": "text/csv",
+   "rows": 60
+  },
+  "expires_in_seconds": 1800,
+  "next_step": "In the shell run: python3 \"$(ls -d ~/.hermes/external_skills/*/files-excel-pdf/scripts/estie_fetch.py /opt/lead-distribution/core-skills/files-excel-pdf/scripts/estie_fetch.py 2>/dev/null | head -1)\" 3fb75f1dd00c4a4dbe5ebd0007e2aabf  (it saves the PDF under fetched/ in your workspace and prints the path), then put MEDIA:<that path> on its own line in your message so the person can read every line in the preview pane, before calling estmere_qbo_api_write. The same lines as a CSV for Excel: run the same command with 23ed397fab2e471a969e6e29c7814727."
+ },
+ "show_line": "::estmere-changeset{preview_id=\"af1581843c704f798e04ab7ace18b622\" fingerprint=\"f03b02c5194a\"}",
+ "next": "Before the card: download the review PDF (python3 \"$(ls -d ~/.hermes/external_skills/*/files-excel-pdf/scripts/estie_fetch.py /opt/lead-distribution/core-skills/files-excel-pdf/scripts/estie_fetch.py 2>/dev/null | head -1)\" 3fb75f1dd00c4a4dbe5ebd0007e2aabf) and put MEDIA:<the path it prints> on its own line in your message, so the person can read every line. FIRST write this line on its own in your message, with one sentence saying what is in it (the person's screen draws the change from it): ::estmere-changeset{preview_id=\"af1581843c704f798e04ab7ace18b622\" fingerprint=\"f03b02c5194a\"}. THEN, in that same message, call estmere_qbo_api_write with this preview_id and this change_set text, copied exactly. The person is asked for ONE yes there. Nothing has been sent to QuickBooks."
+}

@@ -1,0 +1,92 @@
+{
+ "operation": "preview",
+ "preview_id": "f074c95111ee42ada2448d42dca36a3f",
+ "expires_in_seconds": 1800,
+ "change_set": "QUICKBOOKS CHANGE SET  [qbo-change-set/2]  fingerprint 0a2d9200426f\nClient:  Acme Co (acme-co)\nCompany: Acme Co (realm 9130350000000001)\nChange:  DELETE Invoice Id 700 (INV-9)\n*** DELETE: this removes the entry below from the books. QuickBooks' API\ncannot restore a deleted entry. ***\nDate:    2026-09-02 (QuickBooks has the books closed through 2026-08-31 and\n         refuses changes on or before it)\nReason:  Delete the duplicate invoice\n----------------------------------------------------------------------------\nTHE ENTRY AS IT IS NOW (it is the one that will be deleted)\nBalance                    120.0\nCustomerRef                Acme Retail (id 60)\nDocNumber                  INV-9\nTotalAmt                   120.0\nTxnDate                    2026-09-02\n----------------------------------------------------------------------------\nSUMMARY BY ACCOUNT / ITEM / CATEGORY \u2014 THE ENTRY AS IT IS NOW (100 lines;\nevery line is covered by fingerprint 0a2d9200426f)\nAccount / Item / Category                Lines         Amount\nItem: Freight Income (id 90)               100         415.00\nSum of lines                               100         415.00\nLine memos: on 100 lines (not drawn here; each was checked as plain text and\nis sent exactly as prepared).\nThe review PDF and CSV show the individual lines when available.\n----------------------------------------------------------------------------\nNothing is sent to QuickBooks until you approve.",
+ "fingerprint": "0a2d9200426f",
+ "count": 1,
+ "items": [
+  {
+   "item_id": 1,
+   "fingerprint": "0a2d9200426f",
+   "operation": "delete",
+   "entity": "Invoice",
+   "id": "700",
+   "summary": "Delete the duplicate invoice"
+  }
+ ],
+ "warnings": [],
+ "closing_date": "2026-08-31",
+ "ledger_change_set": {
+  "id": "f074c95111ee42ada2448d42dca36a3f",
+  "schema": "qbo-change-set/4",
+  "layout": "entry-summary",
+  "headline": "1 Invoice to delete",
+  "summary": "Delete the duplicate invoice",
+  "status": "proposed",
+  "digest": "dd300297611b4801710db6c2d5521b8653869aabb4c2214a2b9c9dd4d3dde686",
+  "fingerprint": "0a2d9200426f",
+  "count": 1,
+  "entity": "acme-co",
+  "period": "2026-09-02",
+  "items": [
+   {
+    "id": 1,
+    "item_id": 1,
+    "fingerprint": "0a2d9200426f",
+    "operation": "delete",
+    "txn_type": "Invoice",
+    "txn_id": "700",
+    "layout": "entry-summary",
+    "display": {
+     "date": "2026-09-02",
+     "doc_number": "INV-9",
+     "txn_id": "700",
+     "line_count": 100,
+     "why": "Delete the duplicate invoice",
+     "summaries": [
+      {
+       "title": "SUMMARY BY ACCOUNT / ITEM / CATEGORY \u2014 THE ENTRY AS IT IS NOW (100 lines; every line is covered by fingerprint 0a2d9200426f)",
+       "groups": [
+        {
+         "group": "Item: Freight Income (id 90)",
+         "lines": 100,
+         "amount": "415.00"
+        }
+       ],
+       "other": null,
+       "total": {
+        "lines": 100,
+        "amount": "415.00"
+       }
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "review_files": {
+  "pdf": {
+   "fetch_id": "4f702f25578941f7b48b45d08d38187a",
+   "name": "qbo-preview-0a2d9200426f.pdf",
+   "size": 113935,
+   "sha256": "bdc7b20ce8a0683722a814a153b0c4dfa5a696f81b40dad952c4cf82d8623c51",
+   "mime_type": "application/pdf",
+   "pages": 4,
+   "lossy_text": false,
+   "cut_cells": 0
+  },
+  "csv": {
+   "fetch_id": "e4648fdd80e34a14a83a56972b559763",
+   "name": "qbo-preview-0a2d9200426f.csv",
+   "size": 23926,
+   "sha256": "6f5aaf7df98a5ed03bfe3b4325a65c6f647116268ba53ace47363b76c2408a81",
+   "mime_type": "text/csv",
+   "rows": 100
+  },
+  "expires_in_seconds": 1800,
+  "next_step": "In the shell run: python3 \"$(ls -d ~/.hermes/external_skills/*/files-excel-pdf/scripts/estie_fetch.py /opt/lead-distribution/core-skills/files-excel-pdf/scripts/estie_fetch.py 2>/dev/null | head -1)\" 4f702f25578941f7b48b45d08d38187a  (it saves the PDF under fetched/ in your workspace and prints the path), then put MEDIA:<that path> on its own line in your message so the person can read every line in the preview pane, before calling estmere_qbo_api_write. The same lines as a CSV for Excel: run the same command with e4648fdd80e34a14a83a56972b559763."
+ },
+ "show_line": "::estmere-changeset{preview_id=\"f074c95111ee42ada2448d42dca36a3f\" fingerprint=\"0a2d9200426f\"}",
+ "next": "Before the card: download the review PDF (python3 \"$(ls -d ~/.hermes/external_skills/*/files-excel-pdf/scripts/estie_fetch.py /opt/lead-distribution/core-skills/files-excel-pdf/scripts/estie_fetch.py 2>/dev/null | head -1)\" 4f702f25578941f7b48b45d08d38187a) and put MEDIA:<the path it prints> on its own line in your message, so the person can read every line. FIRST write this line on its own in your message, with one sentence saying what is in it (the person's screen draws the change from it): ::estmere-changeset{preview_id=\"f074c95111ee42ada2448d42dca36a3f\" fingerprint=\"0a2d9200426f\"}. THEN, in that same message, call estmere_qbo_api_write with this preview_id and this change_set text, copied exactly. The person is asked for ONE yes there. Nothing has been sent to QuickBooks."
+}

@@ -12,6 +12,7 @@
 // preview, only after the person pressed Approve or Reject on the card for it, and only through the route that answered `approval.pending` for that chat.
 
 import { isApprovalFor, previewFromEvent, previewIdNamed, WRITE_TOOL_LINE } from './model.js'
+import { fetchedFilesIn } from './review-files.js'
 
 export const MAX_KEPT = 48
 export const RECOVER_TRIES = 3
@@ -68,6 +69,7 @@ export function createStore({ request, routes = async () => [], activeRoute = ()
   let timer = null
   const sweeping = new Map() // session id -> promise
   const mismatches = new Map() // session id -> the request ids (space-joined) of its QuickBooks write approvals whose text matches none of its previews
+  const fetched = new Map() // session id -> the files estie_fetch.py reported saving in that chat ([{path, name, size, sha256}], oldest first)
   let disposed = false
 
   const bump = () => {
@@ -267,8 +269,25 @@ export function createStore({ request, routes = async () => [], activeRoute = ()
     return run
   }
 
+  /** The review files `estie_fetch.py` saved in a chat, read from any `tool.complete` of that chat (the card's Preview PDF / Download CSV buttons use them). */
+  function noteFetched(event) {
+    const sid = typeof event?.session_id === 'string' && isSessionId(event.session_id) ? event.session_id : null
+    const found = sid ? fetchedFilesIn(event?.payload) : []
+
+    if (!found.length) return false
+
+    const list = (fetched.get(sid) ?? []).filter(f => !found.some(n => n.path === f.path))
+
+    fetched.set(sid, [...list, ...found].slice(-24))
+    bump()
+
+    return true
+  }
+
   /** Keep a preview the gateway returned (from a `tool.complete` event of a chat), and watch that chat's approvals for a while. */
   function ingest(event) {
+    noteFetched(event)
+
     const preview = previewFromEvent(event)
 
     if (!preview) {
@@ -360,6 +379,8 @@ export function createStore({ request, routes = async () => [], activeRoute = ()
 
       for (const event of Array.isArray(result?.events) ? result.events : []) {
         if (event && event.type === 'tool.complete') {
+          noteFetched({ payload: event.payload, session_id: sid })
+
           if (ingestQuiet({ payload: event.payload, session_id: sid, type: 'tool.complete' })) {
             found = true
             open = true
@@ -476,6 +497,17 @@ export function createStore({ request, routes = async () => [], activeRoute = ()
     sweep,
 
     wire: id => previews.get(id)?.wire,
+
+    /** The review files estie_fetch.py reported saving in this chat. With `lookAgain`, a chat with none known here reads its replay once more first (this
+     *  window may have missed the event: opened late, reconnected). */
+    async fetchedFiles(sid, lookAgain = false) {
+      if (lookAgain && !disposed && sid && sessions.get(sid)?.route) {
+        await replay(sid)
+      }
+
+      return [...(fetched.get(sid) ?? [])]
+    },
+    fetchedNow: sid => [...(fetched.get(sid) ?? [])],
     previewIds: () => [...previews.keys()],
 
     /** The previews to draw above this chat's composer: the ones Hermes is asking about, and a just-answered one for a few seconds. */
@@ -583,6 +615,6 @@ export function createStore({ request, routes = async () => [], activeRoute = ()
     subscribe: fn => (listeners.add(fn), () => listeners.delete(fn)),
     snapshot: () => version,
     /** For tests and diagnostics. */
-    debug: () => ({ answered: [...answered], cards: [...cards], claims: [...claims.keys()], contested: [...contested], previews: [...previews.keys()], routes: [...sessions].map(([sid, s]) => [sid, s.route]) })
+    debug: () => ({ answered: [...answered], cards: [...cards], claims: [...claims.keys()], contested: [...contested], fetched: [...fetched], previews: [...previews.keys()], routes: [...sessions].map(([sid, s]) => [sid, s.route]) })
   }
 }

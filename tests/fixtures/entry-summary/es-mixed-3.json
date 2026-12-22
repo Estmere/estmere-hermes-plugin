@@ -1,0 +1,185 @@
+{
+ "operation": "preview",
+ "preview_id": "c840d52a55294806bebce8173de205cd",
+ "expires_in_seconds": 1800,
+ "change_set": "QUICKBOOKS CHANGE SET [qbo-change-set/2] 3 changes fingerprint 587ac1b59417\nClient:  Acme Co (acme-co)\nCompany: Acme Co (realm 9130350000000001)\nBooks:   QuickBooks has the books closed through 2026-08-31 and refuses\n         changes on or before it\nSet:     2 create Bill, 1 create JournalEntry. One yes approves ALL of them,\n         in this order.\n============================================================================\nITEM 1 of 3   fingerprint eaa82a040d74\nChange:  CREATE Bill\nDate:    2026-10-05\nReason:  Post the expense bill\n----------------------------------------------------------------------------\nWHAT THIS SETS\nTxnDate               2026-10-05\nVendorRef             Shipper Inc\n----------------------------------------------------------------------------\nSUMMARY BY ACCOUNT / ITEM / CATEGORY (100 lines; every line is covered by\nfingerprint eaa82a040d74)\nAccount / Item / Category                Lines         Amount\n6000 Job Costs:Job Cost 1000 (id 1000)      50          62.50\n6001 Job Costs:Job Cost 1001 (id 1001)      50          62.50\nSum of lines                               100         125.00\nLine memos: on 100 lines (not drawn here; each was checked as plain text and\nis sent exactly as prepared).\nThe review PDF and CSV show the individual lines when available.\n----------------------------------------------------------------------------\n============================================================================\nITEM 2 of 3   fingerprint f8e426e92260\nChange:  CREATE JournalEntry (JN-BIG)\nDate:    2026-10-31\nReason:  Post the journal\n----------------------------------------------------------------------------\nWHAT THIS SETS\nAdjustment            True\nDocNumber             JN-BIG\nPrivateNote           JN-BIG month-end adjustments\nTxnDate               2026-10-31\n----------------------------------------------------------------------------\nSUMMARY BY ACCOUNT (300 lines; every line is covered by fingerprint\nf8e426e92260)\nAccount                                  Lines          Debit         Credit\n6000 Job Costs:Job Cost 1000 (id 1000)      75     212,880.50           0.00\n6001 Job Costs:Job Cost 1001 (id 1001)      75           0.00     212,880.50\n6002 Job Costs:Job Cost 1002 (id 1002)      75     215,656.25           0.00\n6003 Job Costs:Job Cost 1003 (id 1003)      75           0.00     215,656.25\nTotal                                      300     428,536.75     428,536.75\nDebits and credits are equal: balanced.\nNames: 150 customers (all verified in QuickBooks). Line memos: on 300 lines\n(not drawn here; each was checked as plain text and is sent exactly as\nprepared).\n----------------------------------------------------------------------------\n============================================================================\nITEM 3 of 3   fingerprint 92c6d07385c3\nChange:  CREATE Bill\nDate:    2026-10-06\nReason:  Post the small bill\n----------------------------------------------------------------------------\nWHAT THIS SETS\nTxnDate               2026-10-06\nVendorRef             Shipper Inc\n----------------------------------------------------------------------------\nTHE ENTRY TO BE POSTED\n #  Account                                  Amount\n 1  6000 Job Costs:Job Cost 1000 (id           1.25\n    1000)\n     memo Expense 0\n 2  6001 Job Costs:Job Cost 1001 (id           1.25\n    1001)\n     memo Expense 1\n 3  6000 Job Costs:Job Cost 1000 (id           1.25\n    1000)\n     memo Expense 2\n                                  Total         3.75\n----------------------------------------------------------------------------\n============================================================================\nNothing is sent to QuickBooks until you approve. Each change is checked,\nwritten and read back on its own; one can fail while the others go through.",
+ "fingerprint": "587ac1b59417",
+ "count": 3,
+ "items": [
+  {
+   "item_id": 1,
+   "fingerprint": "eaa82a040d74",
+   "operation": "create",
+   "entity": "Bill",
+   "id": null
+  },
+  {
+   "item_id": 2,
+   "fingerprint": "f8e426e92260",
+   "operation": "create",
+   "entity": "JournalEntry",
+   "id": null
+  },
+  {
+   "item_id": 3,
+   "fingerprint": "92c6d07385c3",
+   "operation": "create",
+   "entity": "Bill",
+   "id": null
+  }
+ ],
+ "warnings": [],
+ "closing_date": "2026-08-31",
+ "ledger_change_set": {
+  "id": "c840d52a55294806bebce8173de205cd",
+  "schema": "qbo-change-set/4",
+  "layout": "entry-summary",
+  "headline": "3 changes: 2 create Bill, 1 create JournalEntry",
+  "summary": "3 changes: 2 create Bill, 1 create JournalEntry",
+  "status": "proposed",
+  "digest": "995cf73b3f9d1c31257e9c2e1ab9c0ff6e0d10b35b08c5784d038b6caf03d187",
+  "fingerprint": "587ac1b59417",
+  "count": 3,
+  "entity": "acme-co",
+  "period": "2026-10-05",
+  "items": [
+   {
+    "id": 1,
+    "item_id": 1,
+    "fingerprint": "eaa82a040d74",
+    "operation": "create",
+    "txn_type": "Bill",
+    "txn_id": null,
+    "layout": "entry-summary",
+    "display": {
+     "date": "2026-10-05",
+     "doc_number": null,
+     "txn_id": null,
+     "line_count": 100,
+     "why": "Post the expense bill",
+     "summaries": [
+      {
+       "title": "SUMMARY BY ACCOUNT / ITEM / CATEGORY (100 lines; every line is covered by fingerprint eaa82a040d74)",
+       "groups": [
+        {
+         "group": "6000 Job Costs:Job Cost 1000 (id 1000)",
+         "lines": 50,
+         "amount": "62.50"
+        },
+        {
+         "group": "6001 Job Costs:Job Cost 1001 (id 1001)",
+         "lines": 50,
+         "amount": "62.50"
+        }
+       ],
+       "other": null,
+       "total": {
+        "lines": 100,
+        "amount": "125.00"
+       }
+      }
+     ]
+    }
+   },
+   {
+    "id": 2,
+    "item_id": 2,
+    "fingerprint": "f8e426e92260",
+    "operation": "create",
+    "txn_type": "JournalEntry",
+    "txn_id": null,
+    "layout": "journal-summary",
+    "display": {
+     "date": "2026-10-31",
+     "doc_number": "JN-BIG",
+     "txn_id": null,
+     "line_count": 300,
+     "why": "Post the journal",
+     "summaries": [
+      {
+       "title": "SUMMARY BY ACCOUNT (300 lines; every line is covered by fingerprint f8e426e92260)",
+       "accounts": [
+        {
+         "account": "6000 Job Costs:Job Cost 1000 (id 1000)",
+         "lines": 75,
+         "debit": "212,880.50",
+         "credit": "0.00"
+        },
+        {
+         "account": "6001 Job Costs:Job Cost 1001 (id 1001)",
+         "lines": 75,
+         "debit": "0.00",
+         "credit": "212,880.50"
+        },
+        {
+         "account": "6002 Job Costs:Job Cost 1002 (id 1002)",
+         "lines": 75,
+         "debit": "215,656.25",
+         "credit": "0.00"
+        },
+        {
+         "account": "6003 Job Costs:Job Cost 1003 (id 1003)",
+         "lines": 75,
+         "debit": "0.00",
+         "credit": "215,656.25"
+        }
+       ],
+       "other": null,
+       "total": {
+        "lines": 300,
+        "debit": "428,536.75",
+        "credit": "428,536.75"
+       },
+       "balanced": true
+      }
+     ]
+    }
+   },
+   {
+    "id": 3,
+    "item_id": 3,
+    "fingerprint": "92c6d07385c3",
+    "operation": "create",
+    "txn_type": "Bill",
+    "txn_id": null,
+    "layout": "full",
+    "display": {
+     "date": "2026-10-06",
+     "doc_number": null,
+     "txn_id": null,
+     "line_count": 3,
+     "why": "Post the small bill",
+     "totals": {
+      "debit": "0.00",
+      "credit": "0.00",
+      "amount": "3.75"
+     }
+    }
+   }
+  ]
+ },
+ "review_files": {
+  "pdf": {
+   "fetch_id": "fe4657a26fad44e5a37fb90bc29945db",
+   "name": "qbo-preview-587ac1b59417.pdf",
+   "size": 460495,
+   "sha256": "392729bf9691da7eff514e85119fc5bc64472749950d5a3c30983289f64d0b5a",
+   "mime_type": "application/pdf",
+   "pages": 12,
+   "lossy_text": false,
+   "cut_cells": 0
+  },
+  "csv": {
+   "fetch_id": "c367777918154946bbeba01fa96f6a9f",
+   "name": "qbo-preview-587ac1b59417.csv",
+   "size": 141031,
+   "sha256": "446b48b241904d56324bbedda23e760f53377fb8c623c0210ea06e9dcc9c8cab",
+   "mime_type": "text/csv",
+   "rows": 400
+  },
+  "expires_in_seconds": 1800,
+  "next_step": "In the shell run: python3 \"$(ls -d ~/.hermes/external_skills/*/files-excel-pdf/scripts/estie_fetch.py /opt/lead-distribution/core-skills/files-excel-pdf/scripts/estie_fetch.py 2>/dev/null | head -1)\" fe4657a26fad44e5a37fb90bc29945db  (it saves the PDF under fetched/ in your workspace and prints the path), then put MEDIA:<that path> on its own line in your message so the person can read every line in the preview pane, before calling estmere_qbo_api_write. The same lines as a CSV for Excel: run the same command with c367777918154946bbeba01fa96f6a9f."
+ },
+ "show_line": "::estmere-changeset{preview_id=\"c840d52a55294806bebce8173de205cd\" fingerprint=\"587ac1b59417\"}",
+ "next": "Before the card: download the review PDF (python3 \"$(ls -d ~/.hermes/external_skills/*/files-excel-pdf/scripts/estie_fetch.py /opt/lead-distribution/core-skills/files-excel-pdf/scripts/estie_fetch.py 2>/dev/null | head -1)\" fe4657a26fad44e5a37fb90bc29945db) and put MEDIA:<the path it prints> on its own line in your message, so the person can read every line. FIRST write this line on its own in your message, with one sentence saying what is in it (the person's screen draws the change from it): ::estmere-changeset{preview_id=\"c840d52a55294806bebce8173de205cd\" fingerprint=\"587ac1b59417\"}. THEN, in that same message, call estmere_qbo_api_write with this preview_id and this change_set text, copied exactly. The person is asked for ONE yes there for the whole set. Nothing has been sent to QuickBooks."
+}

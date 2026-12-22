@@ -1,0 +1,93 @@
+{
+ "operation": "preview",
+ "preview_id": "457af9f106e24736ac988c95323d96a5",
+ "expires_in_seconds": 1800,
+ "change_set": "QUICKBOOKS CHANGE SET  [qbo-change-set/2]  fingerprint 207e8458b3f1\nClient:  Acme Co (acme-co)\nCompany: Acme Co (realm 9130350000000001)\nChange:  CREATE Invoice\nDate:    2026-10-07 (QuickBooks has the books closed through 2026-08-31 and\n         refuses changes on or before it)\nReason:  Bill the phased work\n----------------------------------------------------------------------------\nWHAT THIS SETS\nCustomerRef           Acme Retail\nTxnDate               2026-10-07\n----------------------------------------------------------------------------\nSUMMARY BY ACCOUNT / ITEM / CATEGORY (46 lines; every line is covered by\nfingerprint 207e8458b3f1)\nAccount / Item / Category                Lines         Amount\nItem: Freight Income (id 90)                45         183.00\nSum of lines                                45         183.00\n1 subtotal lines are in the review files and are not added into the amounts\nabove.\nLine memos: on 45 lines (not drawn here; each was checked as plain text and\nis sent exactly as prepared).\nThe review PDF and CSV show the individual lines when available.\n----------------------------------------------------------------------------\nNothing is sent to QuickBooks until you approve.",
+ "fingerprint": "207e8458b3f1",
+ "count": 1,
+ "items": [
+  {
+   "item_id": 1,
+   "fingerprint": "207e8458b3f1",
+   "operation": "create",
+   "entity": "Invoice",
+   "id": null,
+   "summary": "Bill the phased work"
+  }
+ ],
+ "warnings": [],
+ "closing_date": "2026-08-31",
+ "ledger_change_set": {
+  "id": "457af9f106e24736ac988c95323d96a5",
+  "schema": "qbo-change-set/4",
+  "layout": "entry-summary",
+  "headline": "1 Invoice to create",
+  "summary": "Bill the phased work",
+  "status": "proposed",
+  "digest": "b1074dfc65b2ecf56269aace41a48ce5c8c03acb3aacf5fb31c8cd8df3522b81",
+  "fingerprint": "207e8458b3f1",
+  "count": 1,
+  "entity": "acme-co",
+  "period": "2026-10-07",
+  "items": [
+   {
+    "id": 1,
+    "item_id": 1,
+    "fingerprint": "207e8458b3f1",
+    "operation": "create",
+    "txn_type": "Invoice",
+    "txn_id": null,
+    "layout": "entry-summary",
+    "display": {
+     "date": "2026-10-07",
+     "doc_number": null,
+     "txn_id": null,
+     "line_count": 45,
+     "why": "Bill the phased work",
+     "summaries": [
+      {
+       "title": "SUMMARY BY ACCOUNT / ITEM / CATEGORY (46 lines; every line is covered by fingerprint 207e8458b3f1)",
+       "groups": [
+        {
+         "group": "Item: Freight Income (id 90)",
+         "lines": 45,
+         "amount": "183.00"
+        }
+       ],
+       "other": null,
+       "total": {
+        "lines": 45,
+        "amount": "183.00"
+       },
+       "subtotal_lines": 1
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "review_files": {
+  "pdf": {
+   "fetch_id": "06b06ae0312c4d51887ffe0c57b0ce65",
+   "name": "qbo-preview-207e8458b3f1.pdf",
+   "size": 57053,
+   "sha256": "7d449d718baf810f2e039b0a8d14dc070d0844141677f06094ced3d4d76980da",
+   "mime_type": "application/pdf",
+   "pages": 3,
+   "lossy_text": false,
+   "cut_cells": 0
+  },
+  "csv": {
+   "fetch_id": "926db4e0ba0c42c1a119f690963e8ba8",
+   "name": "qbo-preview-207e8458b3f1.csv",
+   "size": 10011,
+   "sha256": "c64466c744f339a8314a227652d8ee6bb663e41d276cfd30d4d4fac178b79102",
+   "mime_type": "text/csv",
+   "rows": 46
+  },
+  "expires_in_seconds": 1800,
+  "next_step": "In the shell run: python3 \"$(ls -d ~/.hermes/external_skills/*/files-excel-pdf/scripts/estie_fetch.py /opt/lead-distribution/core-skills/files-excel-pdf/scripts/estie_fetch.py 2>/dev/null | head -1)\" 06b06ae0312c4d51887ffe0c57b0ce65  (it saves the PDF under fetched/ in your workspace and prints the path), then put MEDIA:<that path> on its own line in your message so the person can read every line in the preview pane, before calling estmere_qbo_api_write. The same lines as a CSV for Excel: run the same command with 926db4e0ba0c42c1a119f690963e8ba8."
+ },
+ "show_line": "::estmere-changeset{preview_id=\"457af9f106e24736ac988c95323d96a5\" fingerprint=\"207e8458b3f1\"}",
+ "next": "Before the card: download the review PDF (python3 \"$(ls -d ~/.hermes/external_skills/*/files-excel-pdf/scripts/estie_fetch.py /opt/lead-distribution/core-skills/files-excel-pdf/scripts/estie_fetch.py 2>/dev/null | head -1)\" 06b06ae0312c4d51887ffe0c57b0ce65) and put MEDIA:<the path it prints> on its own line in your message, so the person can read every line. FIRST write this line on its own in your message, with one sentence saying what is in it (the person's screen draws the change from it): ::estmere-changeset{preview_id=\"457af9f106e24736ac988c95323d96a5\" fingerprint=\"207e8458b3f1\"}. THEN, in that same message, call estmere_qbo_api_write with this preview_id and this change_set text, copied exactly. The person is asked for ONE yes there. Nothing has been sent to QuickBooks."
+}
