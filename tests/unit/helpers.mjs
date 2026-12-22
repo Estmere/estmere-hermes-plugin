@@ -27,7 +27,7 @@ export const id = n => String(n).padStart(2, '0').repeat(16).slice(0, 32).replac
  */
 export function fakeConnection(name, chats = {}, { epoch = null, events = {}, noEvents = false, noPending = false } = {}) {
   const calls = []
-  const state = { chats: Object.fromEntries(Object.entries(chats).map(([sid, rows]) => [sid, [...rows]])) }
+  const state = { chats: Object.fromEntries(Object.entries(chats).map(([sid, rows]) => [sid, [...rows]])), epoch }
   const request = async (method, params) => {
     calls.push({ method, params })
 
@@ -36,10 +36,15 @@ export function fakeConnection(name, chats = {}, { epoch = null, events = {}, no
     if (!rows) throw new Error(`session-scoped RPC rejected: method=${method} session_id='${params.session_id}' not in memory`)
     if (method === 'session.events.since') {
       if (noEvents) throw new Error('unknown method session.events.since')
-      // Hermes v1.0.3 (gateway/session_events.py::since): a cursor without the current replay epoch is answered with snapshot_required and no events.
-      if (epoch && params.replay_epoch !== epoch) return { count: 0, events: [], latest_seq: 9, replay_epoch: epoch, snapshot_required: true, truncated: true }
+      const all = (events[params.session_id] ?? []).map(e => ({ ...e }))
+      const latest = Math.max(0, ...all.map(e => e.seq ?? 0))
+      // Hermes v1.0.3 (gateway/session_events.py::since): a cursor without the current replay epoch (or past the latest frame) is answered with
+      // snapshot_required and no events; a current one gets the frames after last_seen (frames carry `seq` when the fake's events do).
+      if (state.epoch && (params.replay_epoch !== state.epoch || params.last_seen > latest)) return { count: 0, events: [], latest_seq: latest, replay_epoch: state.epoch, snapshot_required: true, truncated: true }
 
-      return { events: (events[params.session_id] ?? []).map(e => ({ ...e })), latest_seq: 0, truncated: false }
+      const after = all.filter(e => e.seq === undefined || e.seq > params.last_seen)
+
+      return { events: after, latest_seq: latest, ...(state.epoch ? { replay_epoch: state.epoch, snapshot_required: false } : {}), truncated: false }
     }
 
     if (method === 'approval.pending') {

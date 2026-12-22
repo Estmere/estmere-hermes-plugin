@@ -60,6 +60,11 @@ function registerQboChangeSets({ ctx, sdk }) {
     store.started(event)
   })
 
+  // The approval itself being asked (Desktop 1.0.x hands plugins the canonical `approval.request` event before its own dispatch): look at that chat now.
+  ctx.onEvent('approval.request', event => {
+    store.asked(event)
+  })
+
   const contributions = [{ area: sdk.COMPOSER_AREAS.top, id: 'changeset-card', render: composerTopView(store, sdk.useComposerSession, (sid, previewId, set) => reviewFor(store, sid2 => reviewIo(store, sdk, sid2), sid, previewId, set)) }]
 
   if (typeof sdk.TRANSCRIPT_DIRECTIVE_AREA === 'string') {
