@@ -1,0 +1,109 @@
+{
+ "operation": "preview",
+ "preview_id": "5fa35ca57cee4efa9967966aae4d6993",
+ "expires_in_seconds": 1800,
+ "change_set": "QUICKBOOKS CHANGE SET  [qbo-change-set/2]  fingerprint 265b6727ce6f\nClient:  Acme Co (acme-co)\nCompany: Acme Co (realm 9130350000000001)\nChange:  DELETE Invoice Id 700 (INV-9)\n*** DELETE: this removes the entry below from the books. QuickBooks' API\ncannot restore a deleted entry. ***\nDate:    2026-09-02 (QuickBooks has the books closed through 2026-08-31 and\n         refuses changes on or before it)\nReason:  Delete the duplicate invoice\n----------------------------------------------------------------------------\nTHE ENTRY AS IT IS NOW (it is the one that will be deleted)\nBalance                    120.0\nCustomerRef                Acme Retail (id 60)\nDocNumber                  INV-9\nTotalAmt                   120.0\nTxnDate                    2026-09-02\n----------------------------------------------------------------------------\nTHE LINES OF THE ENTRY AS THEY ARE NOW\n #  Account                                  Amount\n 1  Freight Income                           120.00\n     memo Freight\n                                  Total       120.00\n----------------------------------------------------------------------------\nALSO IN THE ENTRY (more fields as they are now)\n Line[Id=1].SalesItemLineDetail.Qty\n      1\n Line[Id=1].SalesItemLineDetail.UnitPrice\n      120\n----------------------------------------------------------------------------\nNothing is sent to QuickBooks until you approve.",
+ "fingerprint": "265b6727ce6f",
+ "count": 1,
+ "items": [
+  {
+   "item_id": 1,
+   "fingerprint": "265b6727ce6f",
+   "operation": "delete",
+   "entity": "Invoice",
+   "id": "700",
+   "summary": "Delete the duplicate invoice"
+  }
+ ],
+ "warnings": [],
+ "closing_date": "2026-08-31",
+ "ledger_change_set": {
+  "id": "5fa35ca57cee4efa9967966aae4d6993",
+  "headline": "1 Invoice to delete",
+  "summary": "Delete the duplicate invoice",
+  "status": "proposed",
+  "digest": "5e8b935a29492b41a6f5f84547221700c04cc12670eb23939b6db689a40cc19c",
+  "fingerprint": "265b6727ce6f",
+  "count": 1,
+  "entity": "acme-co",
+  "period": "2026-09-02",
+  "items": [
+   {
+    "id": 1,
+    "item_id": 1,
+    "fingerprint": "265b6727ce6f",
+    "operation": "delete",
+    "txn_type": "Invoice",
+    "txn_id": "700",
+    "sync_token": "1",
+    "status": "proposed",
+    "evidence": "Delete the duplicate invoice",
+    "before": {
+     "op": "delete_txn",
+     "txn": {
+      "TxnDate": "2026-09-02",
+      "DocNumber": "INV-9"
+     }
+    },
+    "after": {
+     "op": "delete_txn",
+     "txn": {
+      "TxnDate": "2026-09-02",
+      "DocNumber": "INV-9"
+     }
+    },
+    "display": {
+     "op": "delete_txn",
+     "operation": "delete_txn",
+     "date": "2026-09-02",
+     "before_date": "2026-09-02",
+     "memo": null,
+     "amount": 120.0,
+     "lines": [],
+     "before_lines": [
+      {
+       "account": "Freight Income",
+       "account_id": "90",
+       "posting_type": null,
+       "amount": 120.0,
+       "description": "Freight",
+       "line_id": "1",
+       "entity": null,
+       "class": null,
+       "line_no": 1
+      }
+     ],
+     "balanced": null,
+     "txn_id": "700",
+     "doc_number": "INV-9",
+     "txn": {
+      "id": "700",
+      "type": "Invoice",
+      "doc_number": "INV-9",
+      "lines": 1
+     },
+     "why": {
+      "text": "Delete the duplicate invoice"
+     },
+     "details": {
+      "sync_token": "1",
+      "txn_id": "700",
+      "txn_type": "Invoice"
+     },
+     "before_memo": null,
+     "totals": {
+      "debit": 0.0,
+      "credit": 0.0,
+      "amount": 120.0
+     },
+     "line_count": 1,
+     "unchanged_lines": 0
+    }
+   }
+  ],
+  "schema": "qbo-change-set/3",
+  "layout": "full"
+ },
+ "show_line": "::estmere-changeset{preview_id=\"5fa35ca57cee4efa9967966aae4d6993\" fingerprint=\"265b6727ce6f\"}",
+ "next": "FIRST write this line on its own in your message, with one sentence saying what is in it (the person's screen draws the change from it): ::estmere-changeset{preview_id=\"5fa35ca57cee4efa9967966aae4d6993\" fingerprint=\"265b6727ce6f\"}. THEN, in that same message, call estmere_qbo_api_write with this preview_id and this change_set text, copied exactly. The person is asked for ONE yes there. Nothing has been sent to QuickBooks."
+}

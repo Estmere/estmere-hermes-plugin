@@ -41,6 +41,15 @@ const totalMoney = (card, cents) => (card.strict ? moneyText(cents) : fmtCents(c
 
 const cell = { borderBottom: '1px solid var(--ui-stroke-tertiary)', padding: '5px 10px', verticalAlign: 'top' }
 const head = { ...cell, ...muted, borderBottom: '1px solid var(--ui-stroke-secondary)', fontSize: '0.6875rem', fontWeight: 500, textAlign: 'left', whiteSpace: 'nowrap' }
+// The exact-field rows (raw paths like `Line[#0].SalesItemLineDetail.ItemRef`) sit in a closed <details> (RJ, Dec 24: the structured top is what he reads),
+// the way the Double card folds its `Exact call (ids)`. Opening it shows the same rows as before; nothing the card checks, vouches or answers changes.
+const ExactFold = ({ count, children }) =>
+  h(
+    'details',
+    { 'data-exact-fields': String(count), style: { minWidth: 0 } },
+    h('summary', { style: { ...muted, cursor: 'pointer', fontSize: '0.6875rem' } }, `Exact fields (${count})`),
+    h('div', { style: { display: 'grid', gap: 4, marginTop: 4, minWidth: 0 } }, children)
+  )
 const num = { ...cell, fontVariantNumeric: 'tabular-nums', textAlign: 'right', whiteSpace: 'nowrap' }
 
 function Pill({ children, tone, c }) {
@@ -276,7 +285,7 @@ function ItemBody({ card, c, set }) {
       : null,
     h(Lines, { c, card: drawn, lines: drawn.lines, name: 'after', title: destructive ? 'Entry that will be removed (as it is now)' : edit ? afterTitle(card, drawn) : 'Entry to create', totals: card.hasSides || card.strict }),
     edit && drawn.beforeLines.length ? h(Lines, { c, card: drawn, lines: drawn.beforeLines, name: 'before', title: 'Lines this edit changes or removes (as they are now)', totals: false }) : null,
-    card.fields.length ? h(Fields, { c, card }) : null,
+    card.fields.length ? h(ExactFold, { count: card.fields.length }, h(Fields, { c, card })) : null,
     h(Field, { label: 'Why' }, card.why || h('span', { style: muted }, 'no reason recorded')),
     h(
       'div',
@@ -866,7 +875,7 @@ function JournalBody({ card, c, set, review }) {
     card.meta ? h('div', { 'data-journal-meta': '', style: { ...muted, fontSize: '0.75rem' } }, card.meta) : null,
     card.totalBefore ? h(Field, { label: 'Recorded total' }, `QuickBooks' recorded total before this change: ${card.totalBefore} (QuickBooks recomputes it).`) : null,
     card.entrySummary ? h('div', { 'data-entry-files-note': '', style: { ...muted, fontSize: '0.75rem' } }, 'The review PDF and CSV show the individual lines.') : null,
-    card.exact.length ? section(card.operation === 'update' ? 'Also changes (exact fields, before → after)' : card.operation === 'create' ? 'Also sets (exact fields)' : 'Also in the entry (as it is now)', kv(card.exact, 'data-journal-exact')) : null,
+    card.exact.length ? h(ExactFold, { count: card.exact.length }, section(card.operation === 'update' ? 'Also changes (exact fields, before → after)' : card.operation === 'create' ? 'Also sets (exact fields)' : 'Also in the entry (as it is now)', kv(card.exact, 'data-journal-exact'))) : null,
     card.exactLines.length
       ? section(card.operation === 'update' ? 'Also changes on lines' : card.operation === 'create' ? 'Also sets on lines' : 'Also on lines', h('ul', { 'data-journal-exact-lines': '', style: { fontSize: '0.75rem', margin: 0, paddingLeft: 18 } }, card.exactLines.map((entry, i) => h('li', { key: i, style: pre }, entry))))
       : null,

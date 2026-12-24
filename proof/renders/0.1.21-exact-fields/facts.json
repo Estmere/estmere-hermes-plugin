@@ -1,0 +1,36 @@
+{
+ "before-light": {
+  "folds": [],
+  "height": 558,
+  "pageErrors": []
+ },
+ "after-light": {
+  "folds": [
+   {
+    "count": "3",
+    "open": false,
+    "summary": "Exact fields (3)"
+   }
+  ],
+  "height": 479.546875,
+  "pageErrors": [],
+  "openedHeight": 558
+ },
+ "before-dark": {
+  "folds": [],
+  "height": 558,
+  "pageErrors": []
+ },
+ "after-dark": {
+  "folds": [
+   {
+    "count": "3",
+    "open": false,
+    "summary": "Exact fields (3)"
+   }
+  ],
+  "height": 479.546875,
+  "pageErrors": [],
+  "openedHeight": 558
+ }
+}

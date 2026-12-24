@@ -1,6 +1,6 @@
 {
   "name": "estmere-hermes-plugin",
-  "version": "0.1.20",
+  "version": "0.1.21",
   "private": true,
   "description": "The Estmere plugin for Hermes Desktop: one plugin, features added over time. First feature: QuickBooks change-set cards.",
   "type": "module",
