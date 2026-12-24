@@ -48,9 +48,19 @@ function render(name) {
 }
 
 describe('exact-field rows are folded: closed by default, the same rows inside (RJ, Dec 24)', () => {
-  for (const [name, op] of [['ef-invoice-create', 'create'], ['ef-invoice-update', 'update'], ['ef-invoice-delete', 'delete']]) {
-    it(`${op}: one closed "Exact fields (N)" fold holding every exact row; nothing else moved`, () => {
-      const { set, card, folds, outside, outsideText } = render(`exact-fields/${name}`)
+  // What stays open above the fold (rows that name what the entry or a line points at); everything else is folded. Explicit per fixture.
+  const OPEN = {
+    'ef-invoice-create': ['CustomerRef'],
+    'ef-invoice-update': [],
+    'ef-invoice-delete': ['CustomerRef'],
+    'ef-deposit-create': ['DepositToAccountRef', 'Line[#0].LinkedTxn[#0].TxnId', 'Line[#0].LinkedTxn[#0].TxnLineId', 'Line[#0].LinkedTxn[#0].TxnType',
+      'Line[#1].DepositLineDetail.Entity.type', 'Line[#1].DepositLineDetail.Entity.value']
+  }
+  const rowsOf = node => walk(node).nodes.filter(n => n.type === 'tbody').flatMap(n => n.props.children).filter(n => n && n.type === 'tr').map(tr => tr.props.children.filter(Boolean).map(textOf))
+
+  for (const [name, op] of [['ef-invoice-create', 'create'], ['ef-invoice-update', 'update'], ['ef-invoice-delete', 'delete'], ['ef-deposit-create', 'create']]) {
+    it(`${name}: link rows open, the rest in one closed "Exact fields (N)" fold; row order and text unchanged`, () => {
+      const { set, card, folds, all, outside, outsideText } = render(`exact-fields/${name}`)
 
       // still drawn by the plugin, still held to the gateway text
       assert.deepEqual(ui.assess(set), { ok: true, reasons: [] }, `${name}: drawn`)
@@ -58,27 +68,53 @@ describe('exact-field rows are folded: closed by default, the same rows inside (
       assert.equal(card.operation, op)
       assert.ok(card.fields.length >= 3, `${name}: the fixture carries exact rows`)
 
-      // closed by default, with a count
+      const asRow = f => (op === 'update' ? [f.path, f.was || '(none)', f.now || '(none)'] : [f.path, f.now || '(none)'])
+      const wantOpen = card.fields.filter(f => OPEN[name].includes(f.path)).map(asRow)
+      const wantFolded = card.fields.filter(f => !OPEN[name].includes(f.path)).map(asRow)
+      assert.equal(wantOpen.length, OPEN[name].length, `${name}: every expected open row is in the card`)
+
+      // the open rows: drawn as today, outside any fold, above it, in the gateway's order
+      const openTable = outside.nodes.find(n => n.props['data-change-set-fields'] === 'open')
+      if (wantOpen.length) {
+        assert.ok(openTable, `${name}: an open exact-field table`)
+        assert.deepEqual(rowsOf(openTable), wantOpen, `${name}: open rows`)
+        assert.match(walk(openTable).text.join(' '), op === 'update' ? /Also changes \(exact fields, before → after\)/ : op === 'create' ? /Also sets \(exact fields\)/ : /Also in the entry/)
+        if (folds.length) assert.ok(all.nodes.indexOf(openTable) < all.nodes.indexOf(folds[0]), `${name}: open rows above the fold`)
+      } else assert.equal(openTable, undefined, `${name}: no open table`)
+
+      // the folded rows: closed by default, N counts only them, the same rows when opened
       assert.equal(folds.length, 1, `${name}: one fold`)
       const fold = folds[0]
       assert.ok(!fold.props.open, `${name}: closed by default`)
-      const summary = fold.props.children.find(n => n && n.type === 'summary')
-      assert.equal(textOf(summary), `Exact fields (${card.fields.length})`)
+      assert.equal(textOf(fold.props.children.find(n => n && n.type === 'summary')), `Exact fields (${wantFolded.length})`)
+      assert.deepEqual(rowsOf(fold), wantFolded, `${name}: folded rows`)
 
-      // opened: the same rows as before (path, before, after for an update; path, value otherwise), in the gateway's order
-      const inside = walk(fold)
-      const rows = inside.nodes.filter(n => n.type === 'tbody').flatMap(n => n.props.children).filter(n => n && n.type === 'tr')
-      const want = card.fields.map(f => (op === 'update' ? [f.path, f.was || '(none)', f.now || '(none)'] : [f.path, f.now || '(none)']))
-      assert.deepEqual(rows.map(tr => tr.props.children.filter(Boolean).map(textOf)), want, `${name}: rows`)
-      assert.match(inside.text.join(' '), op === 'update' ? /Also changes \(exact fields, before → after\)/ : op === 'create' ? /Also sets \(exact fields\)/ : /Also in the entry/)
-
-      // nothing of those rows shows while closed; the human-friendly top and the buttons stay outside the fold
-      for (const f of card.fields) assert.ok(!outsideText.includes(f.path), `${name}: ${f.path} is folded`)
+      // nothing folded shows while closed; the human-friendly top and the buttons stay outside the fold
+      for (const [path] of wantFolded) assert.ok(!outsideText.includes(path), `${name}: ${path} is folded`)
+      for (const [path] of wantOpen) assert.ok(outsideText.includes(path), `${name}: ${path} is open`)
       assert.ok(outside.nodes.some(n => n.props['data-action'] === 'approve'), `${name}: Approve outside the fold`)
       assert.ok(outside.nodes.some(n => n.props['data-action'] === 'skip'), `${name}: Reject outside the fold`)
       assert.match(outsideText, /Why/)
     })
   }
+
+  it('the deposit: the lines table prints "-" for both lines, so what each line links to is readable without opening anything', () => {
+    const { outsideText } = render('exact-fields/ef-deposit-create')
+
+    for (const s of ['800', 'Payment', 'Customer', '60', '1010 Operating']) assert.ok(outsideText.includes(s), s)
+    assert.ok(!outsideText.includes('1042'), 'the check number is folded')
+  })
+
+  it('nothing left to fold: no fold at all (only link rows)', () => {
+    const fx = JSON.parse(JSON.stringify(fixture('exact-fields/ef-deposit-create')))
+    const set = parseChangeSetCard({ fingerprint: fx.fingerprint, ledger: fx.ledger_change_set, schema: fx.ledger_change_set.schema, text: fx.change_set })
+    set.items[0].fields = set.items[0].fields.filter(f => !f.path.includes('CheckNum'))
+    const store = { subscribe: () => () => {}, snapshot: () => 0, statusOf: () => ({ kind: 'pending' }), cardsFor: () => [{ previewId: fx.preview_id, requestId: 'r1' }], routeOf: () => 'c', claim: () => () => {}, decide: async () => true }
+    const tree = walk(ui.__view({ previewId: fx.preview_id, sessionId: 's1', set, store }))
+
+    assert.equal(tree.nodes.filter(n => n.type === 'details').length, 0)
+    assert.equal(rowsOf(tree.nodes.find(n => n.props['data-change-set-fields'] === 'open')).length, 6)
+  })
 
   it('the invoice update keeps its structured top (WHAT CHANGES row, after/before lines) outside the fold', () => {
     const { outsideText } = render('exact-fields/ef-invoice-update')
@@ -99,6 +135,25 @@ describe('exact-field rows are folded: closed by default, the same rows inside (
     assert.equal(kv.props.children.length, card.exact.length)
     for (const [k] of card.exact) assert.ok(!outsideText.includes(k), `${k} is folded`)
     assert.ok(outside.nodes.some(n => 'data-journal-exact-lines' in n.props), 'line-level fields unchanged')
+  })
+
+  it('journal / entry-summary layouts: link rows stay open above the fold there too, order kept, N counts the folded rows', () => {
+    const fx = fixture('journal-summary/js-project-500')
+    const set = parseChangeSetCard({ fingerprint: fx.fingerprint, ledger: fx.ledger_change_set, schema: fx.ledger_change_set.schema, text: fx.change_set })
+    const exact = set.items[0].exact
+    // drawing-only check: a link row and a customer ref among the four custom-field rows
+    set.items[0].exact = [exact[0], ['Line[#3].LinkedTxn[#0].TxnId', '4100'], exact[1], ['CustomerRef', 'Acme Retail'], exact[2], exact[3]]
+    const store = { subscribe: () => () => {}, snapshot: () => 0, statusOf: () => ({ kind: 'pending' }), cardsFor: () => [{ previewId: fx.preview_id, requestId: 'r1' }], routeOf: () => 'c', claim: () => () => {}, decide: async () => true }
+    const root = ui.__view({ previewId: fx.preview_id, sessionId: 's1', set, store })
+    const all = walk(root)
+    const fold = all.nodes.find(n => n.type === 'details')
+    const open = all.nodes.find(n => 'data-journal-exact-open' in n.props)
+    const keys = node => walk(node).nodes.find(n => 'data-journal-exact' in n.props).props.children.map(f => f.props.label)
+
+    assert.deepEqual(keys(open), ['Line[#3].LinkedTxn[#0].TxnId', 'CustomerRef'])
+    assert.deepEqual(keys(fold), exact.map(([k]) => k))
+    assert.equal(textOf(fold.props.children.find(n => n && n.type === 'summary')), 'Exact fields (4)')
+    assert.ok(all.nodes.indexOf(open) < all.nodes.indexOf(fold))
   })
 
   it('a card with no exact rows draws no fold', () => {

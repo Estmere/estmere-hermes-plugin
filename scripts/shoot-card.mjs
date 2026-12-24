@@ -34,6 +34,11 @@ async function shoot(which, scheme) {
   }
 
   await card.screenshot({ path: path.join(out, `${which}-${scheme}.png`) })
+  // The card body scrolls past a max height; a second shot with the clamp lifted shows the whole card (fold, Why, fingerprint).
+  await page.evaluate(() => { for (const el of document.querySelectorAll('[data-harness-card] *')) if (getComputedStyle(el).maxHeight !== 'none') el.style.maxHeight = 'none' })
+  await page.waitForTimeout(200)
+  row.fullHeight = (await card.boundingBox()).height
+  await card.screenshot({ path: path.join(out, `${which}-${scheme}-full.png`) })
   if (row.folds.length) {
     for (const s of await page.locator('details[data-exact-fields] > summary').all()) await s.click()
     await page.waitForTimeout(300)
@@ -48,7 +53,7 @@ async function shoot(which, scheme) {
     failed += 1
     console.log(`FAIL ${which}-${scheme}: ${problems.join('; ')}`)
   } else {
-    console.log(`ok   ${which}-${scheme} height ${row.height}${row.openedHeight ? ` (opened ${row.openedHeight})` : ''} folds ${JSON.stringify(row.folds)}`)
+    console.log(`ok   ${which}-${scheme} height ${row.height} (full ${row.fullHeight})${row.openedHeight ? ` (opened ${row.openedHeight})` : ''} folds ${JSON.stringify(row.folds)}`)
   }
 
   await context.close()

@@ -50,6 +50,11 @@ const ExactFold = ({ count, children }) =>
     h('summary', { style: { ...muted, cursor: 'pointer', fontSize: '0.6875rem' } }, `Exact fields (${count})`),
     h('div', { style: { display: 'grid', gap: 4, marginTop: 4, minWidth: 0 } }, children)
   )
+// Rows that say what the entry or a line points at stay open above the fold: on a deposit (or a $0 deposit / payout) the lines table prints '-' and only
+// `Line[#n].LinkedTxn[#m].*` and `Line[#n].DepositLineDetail.Entity.*` name what a line links to (Brookens replay, Dec 24). Customer / project refs, and any
+// header-level `...Ref` (deposit-to account, vendor, ...), appear only in these rows on the card, so they stay open too. Order within each group is kept.
+export const linksTo = path => /LinkedTxn|\.Entity\.|CustomerRef|ProjectRef/.test(path) || /^[A-Za-z]+Ref(\.|$)/.test(path)
+const splitExact = (rows, pathOf) => [rows.filter(r => linksTo(pathOf(r))), rows.filter(r => !linksTo(pathOf(r)))]
 const num = { ...cell, fontVariantNumeric: 'tabular-nums', textAlign: 'right', whiteSpace: 'nowrap' }
 
 function Pill({ children, tone, c }) {
@@ -185,12 +190,12 @@ function Lines({ card, lines, name, title, totals, c }) {
   )
 }
 
-function Fields({ card, c }) {
+function Fields({ card, c, fields = card.fields, attr = '' }) {
   const update = card.operation === 'update'
 
   return h(
     'div',
-    { 'data-change-set-fields': '', style: { display: 'grid', gap: 4, minWidth: 0 } },
+    { 'data-change-set-fields': attr, style: { display: 'grid', gap: 4, minWidth: 0 } },
     h('div', { style: { ...muted, fontSize: '0.6875rem' } }, update ? 'Also changes (exact fields, before → after)' : isDestructive(card) ? 'Also in the entry' : 'Also sets (exact fields)'),
     h(
       'div',
@@ -202,7 +207,7 @@ function Fields({ card, c }) {
         h(
           'tbody',
           null,
-          card.fields.map(field =>
+          fields.map(field =>
             h(
               'tr',
               { key: field.path },
@@ -285,7 +290,14 @@ function ItemBody({ card, c, set }) {
       : null,
     h(Lines, { c, card: drawn, lines: drawn.lines, name: 'after', title: destructive ? 'Entry that will be removed (as it is now)' : edit ? afterTitle(card, drawn) : 'Entry to create', totals: card.hasSides || card.strict }),
     edit && drawn.beforeLines.length ? h(Lines, { c, card: drawn, lines: drawn.beforeLines, name: 'before', title: 'Lines this edit changes or removes (as they are now)', totals: false }) : null,
-    card.fields.length ? h(ExactFold, { count: card.fields.length }, h(Fields, { c, card })) : null,
+    ...(() => {
+      const [open, folded] = splitExact(card.fields, f => f.path)
+
+      return [
+        open.length ? h(Fields, { c, card, fields: open, attr: 'open', key: 'exact-open' }) : null,
+        folded.length ? h(ExactFold, { count: folded.length, key: 'exact-fold' }, h(Fields, { c, card, fields: folded, attr: 'folded' })) : null
+      ]
+    })(),
     h(Field, { label: 'Why' }, card.why || h('span', { style: muted }, 'no reason recorded')),
     h(
       'div',
@@ -875,7 +887,15 @@ function JournalBody({ card, c, set, review }) {
     card.meta ? h('div', { 'data-journal-meta': '', style: { ...muted, fontSize: '0.75rem' } }, card.meta) : null,
     card.totalBefore ? h(Field, { label: 'Recorded total' }, `QuickBooks' recorded total before this change: ${card.totalBefore} (QuickBooks recomputes it).`) : null,
     card.entrySummary ? h('div', { 'data-entry-files-note': '', style: { ...muted, fontSize: '0.75rem' } }, 'The review PDF and CSV show the individual lines.') : null,
-    card.exact.length ? h(ExactFold, { count: card.exact.length }, section(card.operation === 'update' ? 'Also changes (exact fields, before → after)' : card.operation === 'create' ? 'Also sets (exact fields)' : 'Also in the entry (as it is now)', kv(card.exact, 'data-journal-exact'))) : null,
+    ...(() => {
+      const title = card.operation === 'update' ? 'Also changes (exact fields, before → after)' : card.operation === 'create' ? 'Also sets (exact fields)' : 'Also in the entry (as it is now)'
+      const [open, folded] = splitExact(card.exact, ([k]) => k)
+
+      return [
+        open.length ? h('div', { 'data-journal-exact-open': '', key: 'exact-open' }, section(title, kv(open, 'data-journal-exact'))) : null,
+        folded.length ? h(ExactFold, { count: folded.length, key: 'exact-fold' }, section(title, kv(folded, 'data-journal-exact'))) : null
+      ]
+    })(),
     card.exactLines.length
       ? section(card.operation === 'update' ? 'Also changes on lines' : card.operation === 'create' ? 'Also sets on lines' : 'Also on lines', h('ul', { 'data-journal-exact-lines': '', style: { fontSize: '0.75rem', margin: 0, paddingLeft: 18 } }, card.exactLines.map((entry, i) => h('li', { key: i, style: pre }, entry))))
       : null,

@@ -1,0 +1,54 @@
+{
+ "before-light": {
+  "folds": [
+   {
+    "count": "7",
+    "open": false,
+    "summary": "Exact fields (7)"
+   }
+  ],
+  "height": 426.671875,
+  "pageErrors": [],
+  "fullHeight": 426.671875,
+  "openedHeight": 676.28125
+ },
+ "after-light": {
+  "folds": [
+   {
+    "count": "1",
+    "open": false,
+    "summary": "Exact fields (1)"
+   }
+  ],
+  "height": 558,
+  "pageErrors": [],
+  "fullHeight": 649.890625,
+  "openedHeight": 729.15625
+ },
+ "before-dark": {
+  "folds": [
+   {
+    "count": "7",
+    "open": false,
+    "summary": "Exact fields (7)"
+   }
+  ],
+  "height": 426.671875,
+  "pageErrors": [],
+  "fullHeight": 426.671875,
+  "openedHeight": 676.28125
+ },
+ "after-dark": {
+  "folds": [
+   {
+    "count": "1",
+    "open": false,
+    "summary": "Exact fields (1)"
+   }
+  ],
+  "height": 558,
+  "pageErrors": [],
+  "fullHeight": 649.890625,
+  "openedHeight": 729.15625
+ }
+}
