@@ -1,4 +1,4 @@
-"""Real small invoice previews (layout `full`) whose cards carry exact-field rows, from estie-connector-gateway at 874f20d04, for the Desktop plugin's tests.
+"""Real small invoice previews (layout `full`) whose cards carry exact-field rows, from estie-connector-gateway at 874f20d04 (the Transfer and BillPayment previews: at 9200b6b87), for the Desktop plugin's tests.
 
 A pytest file: copy it into a `git archive 874f20d04` copy of estie-connector-gateway/tests/ and run it with PLUGIN_FIXTURE_DIR=<out>
 (see the estmere-desktop-plugin-live-proof skill). Writes <name>.json per preview.
@@ -38,6 +38,9 @@ def test_make(gw, monkeypatch):
     from test_qbo_api import FakeWorld
     world = FakeWorld()
     world.acme.store["Account"]["41"] = {"Id": "41", "AcctNum": "1010", "Name": "Operating", "FullyQualifiedName": "Operating", "Active": True}
+    world.acme.store["Transfer"] = {}
+    world.acme.store["BillPayment"] = {}
+    world.acme.store["Bill"]["611"] = {"Id": "611", "SyncToken": "0", "TxnDate": "2026-09-01", "VendorRef": {"value": "70"}, "TotalAmt": 100.0, "Balance": 100.0, "Line": []}
     deposit_body = {"TxnDate": "2026-10-01", "DepositToAccountRef": {"value": "41"}, "Line": [
         {"Amount": 120.0, "LinkedTxn": [{"TxnId": "800", "TxnType": "Payment", "TxnLineId": "0"}]},
         {"Amount": 35.0, "DetailType": "DepositLineDetail", "DepositLineDetail": {"AccountRef": {"value": "21"}, "CheckNum": "1042", "Entity": {"type": "Customer", "value": "60"}}}]}
@@ -51,6 +54,14 @@ def test_make(gw, monkeypatch):
         got["ef-invoice-create"] = await call(t, qbo_api.TOOL_PREVIEW, {"client": "Acme Co", "entity": "Invoice", "operation": "create", "body": create_body,
                                                                        "summary": "Bill the October freight"})
         got["ef-invoice-delete"] = await preview(call, t, "Invoice", "delete", {"Id": "700"}, summary="Delete the duplicate invoice")
+        # the review of c141258: the main change of these cards (an amount, a bank account) sits in WHAT THIS SETS and must never be folded
+        got["ef-transfer-create"] = await call(t, qbo_api.TOOL_PREVIEW, {"client": "Acme Co", "entity": "Transfer", "operation": "create", "summary": "Move cash",
+                                                                        "body": {"TxnDate": "2026-10-02", "Amount": 1234.5, "FromAccountRef": {"value": "11"},
+                                                                                 "ToAccountRef": {"value": "31"}, "PrivateNote": "sweep"}})
+        got["ef-billpayment-create"] = await call(t, qbo_api.TOOL_PREVIEW, {"client": "Acme Co", "entity": "BillPayment", "operation": "create", "summary": "Pay the freight bill",
+                                                                           "body": {"TxnDate": "2026-10-03", "VendorRef": {"value": "70"}, "PayType": "Check", "TotalAmt": 100.0,
+                                                                                    "CheckPayment": {"BankAccountRef": {"value": "41"}},
+                                                                                    "Line": [{"Amount": 100.0, "LinkedTxn": [{"TxnId": "611", "TxnType": "Bill"}]}]}})
         return got
 
     results = run_with(gw, monkeypatch, scenario, world=world)

@@ -49,10 +49,12 @@ function render(name) {
 
 describe('exact-field rows are folded: closed by default, the same rows inside (RJ, Dec 24)', () => {
   // What stays open above the fold (rows that name what the entry or a line points at); everything else is folded. Explicit per fixture.
+  // review of c141258 (P1-1): rows from WHAT THIS SETS / WHAT CHANGES / THE ENTRY AS IT IS NOW and the recorded total are never folded; only the ALSO ...
+  // (exact fields) rows are, and of those not a ...Ref, an amount or Active
   const OPEN = {
-    'ef-invoice-create': ['CustomerRef'],
-    'ef-invoice-update': [],
-    'ef-invoice-delete': ['CustomerRef'],
+    'ef-invoice-create': ['CustomerRef', 'DueDate'],
+    'ef-invoice-update': ['Recorded total (QuickBooks recomputes it)'],
+    'ef-invoice-delete': ['Balance', 'CustomerRef', 'TotalAmt'],
     'ef-deposit-create': ['DepositToAccountRef', 'Line[#0].LinkedTxn[#0].TxnId', 'Line[#0].LinkedTxn[#0].TxnLineId', 'Line[#0].LinkedTxn[#0].TxnType',
       'Line[#1].DepositLineDetail.Entity.type', 'Line[#1].DepositLineDetail.Entity.value']
   }
@@ -97,6 +99,38 @@ describe('exact-field rows are folded: closed by default, the same rows inside (
       assert.match(outsideText, /Why/)
     })
   }
+
+  // P1-1 (review of c141258): the card's main change is never behind the closed fold
+  for (const [name, visible] of [
+    ['customer-rename', ['DisplayName', 'North Holdings LLC']],
+    ['payment-create', ['TotalAmt', '120.0', 'CustomerRef', 'Beacon Lease']],
+    ['payment-with-credit', ['TotalAmt', '1000.0', 'Payment amount', '1,000.00']],
+    ['exact-fields/ef-transfer-create', ['Amount', '1234.5', 'FromAccountRef', '1200 Accounts Receivable', 'ToAccountRef', '4000 Sales']],
+    ['exact-fields/ef-billpayment-create', ['TotalAmt', '100.0', 'VendorRef', 'Shipper Inc', 'CheckPayment.BankAccountRef', '1010 Operating (id 41)']]
+  ]) {
+    it(`${name}: what it writes is readable with the fold closed`, () => {
+      const { set, card, folds, outsideText } = render(name)
+
+      assert.deepEqual(ui.assess(set), { ok: true, reasons: [] }, `${name}: drawn`)
+      for (const v of visible) assert.ok(outsideText.includes(v), `${name}: ${v} is outside the fold`)
+      for (const f of folds) for (const [path] of rowsOf(f)) assert.ok(card.fields.some(x => x.path === path && x.exact), `${name}: only exact-section rows are folded (${path})`)
+    })
+  }
+
+  it('inside the exact section: any ...Ref, any amount and Active stay open; quantities and prices fold', () => {
+    const fx = JSON.parse(JSON.stringify(fixture('exact-fields/ef-invoice-update')))
+    const set = parseChangeSetCard({ fingerprint: fx.fingerprint, ledger: fx.ledger_change_set, schema: fx.ledger_change_set.schema, text: fx.change_set })
+    const card = set.items[0]
+    // drawing only: rows as an update's exact section would carry them
+    card.fields = [...card.fields, ...[['Active', 'True', 'False'], ['CashBack.Amount', '0', '50.00'], ['CashBack.AccountRef', '(none)', '1010 Operating'], ['Line[Id=1].SalesItemLineDetail.ItemRef', 'Freight Income', 'Shipping Income'], ['Line[Id=1].Amount', '120', '130'], ['TotalAmt', '900', '9000']].map(([path, was, now]) => ({ path, was, now, exact: true }))]
+    const store = { subscribe: () => () => {}, snapshot: () => 0, statusOf: () => ({ kind: 'pending' }), cardsFor: () => [{ previewId: fx.preview_id, requestId: 'r1' }], routeOf: () => 'c', claim: () => () => {}, decide: async () => true }
+    const root = ui.__view({ previewId: fx.preview_id, sessionId: 's1', set, store })
+    const fold = walk(root).nodes.find(n => n.type === 'details')
+    const outside = walk(root, n => n.type === 'details').text.join(' ')
+
+    for (const v of ['Active', 'CashBack.Amount', '50.00', 'CashBack.AccountRef', 'Line[Id=1].SalesItemLineDetail.ItemRef', 'Line[Id=1].Amount', '9000']) assert.ok(outside.includes(v), v)
+    assert.deepEqual(rowsOf(fold).map(r => r[0]), ['Line[Id=1].SalesItemLineDetail.Qty', 'Line[Id=1].SalesItemLineDetail.UnitPrice'])
+  })
 
   it('the deposit: the lines table prints "-" for both lines, so what each line links to is readable without opening anything', () => {
     const { outsideText } = render('exact-fields/ef-deposit-create')
