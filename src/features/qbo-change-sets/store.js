@@ -12,6 +12,10 @@
 // preview, only after the person pressed Approve or Reject on the card for it, and only through the route that answered `approval.pending` for that chat.
 
 import { isApprovalFor, previewFromEvent, previewIdNamed, WRITE_TOOL_LINE } from './model.js'
+
+/** A bundle's approval text: its first line, as the gateway writes it (qbo_bundle.render), on a line of its own. */
+const bundleApproval = command => typeof command === 'string' && /^QUICKBOOKS CHANGE BUNDLE /m.test(command)
+const isBundle = preview => preview?.wire?.ledger?.layout === 'bundle'
 import { fetchedFilesIn } from './review-files.js'
 
 export const MAX_KEPT = 48
@@ -174,18 +178,28 @@ export function createStore({ request, routes = async () => [], activeRoute = ()
   // Review of c141258 (P1-2): a bundle's text holds each set's card text verbatim, so a bundle's approval also "contains" a single set's preview. When the call
   // names a preview_id, only that preview may be drawn, even when it is the only match; a named preview not seen here leaves the native card (and recovery
   // reads the chat's replay for it).
+  //
+  // Review round 2: core cuts the Arguments block to 1,200 characters in the call's own order, so a bundle's call with `change_set` first names no preview.
+  // An approval whose text has a `QUICKBOOKS CHANGE BUNDLE ` line is then only ever a bundle preview's (never a set inside it, which its text also holds).
   const narrowed = (matches, command) => {
     const named = previewIdNamed(command)
 
     if (named) return matches.filter(([previewId]) => previewId === named)
+    if (bundleApproval(command)) return matches.filter(([, p]) => isBundle(p))
 
     return matches
   }
-  /** The call names a preview this chat has not seen (yet): the native card stays and the replay is read for it. */
+  /** The preview a card may answer for this approval text: the one it names, else (no readable name) a bundle for a bundle's text, else any. */
+  const mayAnswer = (command, previewId, preview) => {
+    const named = previewIdNamed(command)
+
+    return named ? named === previewId : !bundleApproval(command) || isBundle(preview)
+  }
+  /** The call names a preview this chat has not seen (yet), or is a bundle's with no bundle seen: the native card stays and the replay is read for it. */
   const namesUnseen = command => {
     const named = previewIdNamed(command)
 
-    return Boolean(named) && !previews.has(named)
+    return named ? !previews.has(named) : bundleApproval(command)
   }
 
   /** One pass for one chat: read its pending approvals, tie each to exactly one preview, note the ones answered elsewhere. */
@@ -543,7 +557,7 @@ export function createStore({ request, routes = async () => [], activeRoute = ()
       const text = previews.get(previewId)?.wire.text
       // ... and a call that names a preview_id must name this card's (review of c141258: a bundle's approval holds each set's text too)
       const still = (Array.isArray(fresh?.approvals) ? fresh.approvals : []).some(r => r?.request_id === card.requestId && text !== undefined && isApprovalFor(r.command, text)
-        && [null, previewId].includes(previewIdNamed(r.command)))
+        && mayAnswer(r.command, previewId, previews.get(previewId)))
 
       if (!still) {
         card.status = 'failed'
