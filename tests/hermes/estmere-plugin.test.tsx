@@ -41,7 +41,12 @@ if (!base) {
 
 const source = readFileSync(join(base, 'plugin.js'), 'utf8')
 const fixture = (name: string) => JSON.parse(readFileSync(join(base, 'tests/fixtures', `${name}.json`), 'utf8')) as Record<string, unknown> & { change_set: string; fingerprint: string; preview_id: string }
-const native = (name: string) => (JSON.parse(readFileSync(join(base, 'tests/fixtures/native', `${name}.native.json`), 'utf8')) as { command: string }).command
+// `id`: the preview the write call names in its Arguments (a real call names the preview it writes; 0.1.21 holds the card to that name)
+const native = (name: string, id?: string) => {
+  const command = (JSON.parse(readFileSync(join(base, 'tests/fixtures/native', `${name}.native.json`), 'utf8')) as { command: string }).command
+
+  return id ? command.replace(/^ {2}"preview_id": "[0-9a-f]{32}",$/m, `  "preview_id": "${id}",`) : command
+}
 // What the server's approval display filter does to the card text.
 const filtered = (text: string) => text.replace(/ {20,}/g, run => `⟨+${run.length} whitespace chars⟩`)
 const realPayload = (name: string) => JSON.parse(readFileSync(join(base, 'tests/fixtures/events', `${name}.tool-complete.json`), 'utf8')) as { result: { result: string } }
@@ -345,8 +350,8 @@ describe('estmere plugin: two connections open in the same app', () => {
   })
 
   it('two chats with the same approval pending, one per connection, each card answers its OWN connection', async () => {
-    const personal = connection('personal-hermes', { 'p-chat': [{ command: filtered(native('je-edit')), request_id: 'req-p' }] })
-    const member = connection('member-runtime', { 'm-chat': [{ command: filtered(native('je-edit')), request_id: 'req-m' }] })
+    const personal = connection('personal-hermes', { 'p-chat': [{ command: filtered(native('je-edit', 'a'.repeat(32))), request_id: 'req-p' }] })
+    const member = connection('member-runtime', { 'm-chat': [{ command: filtered(native('je-edit', 'b'.repeat(32))), request_id: 'req-m' }] })
 
     wireConnections(personal, { 'conn-member': member })
     const left = renderUi(chat('p-chat'))
