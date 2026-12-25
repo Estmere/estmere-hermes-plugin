@@ -1,0 +1,13 @@
+{
+ "outcome": "needs_clarification",
+ "reason": "bundle_too_large_to_show",
+ "message": "These 4 sets take 507 lines and 27555 characters together. One approval carries at most 300 lines and 30000 characters, and the person must be able to read all of it. The first 2 sets fit on one card: preview those as one bundle, then the rest as the next. `set_lines` is what each set takes. Nothing was filed.",
+ "fit_sets": 2,
+ "set_lines": [
+  94,
+  89,
+  142,
+  162
+ ],
+ "card_lines": 300
+}

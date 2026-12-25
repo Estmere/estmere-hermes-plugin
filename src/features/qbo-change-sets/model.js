@@ -2869,6 +2869,8 @@ function parseBundleCard(raw) {
     const sets = Array.isArray(raw.sets) ? raw.sets : null;
     const text = safeBlock(raw.text);
     const lines = text.split('\n');
+    // the gateway's own bytes: a page drawn as plain text must be exactly these (RJ, Dec 24)
+    const rawLines = raw.text.split('\n');
     const first = BUNDLE_FIRST.exec(lines[0] ?? '');
     if (!first || !sets || sets.length < 2 || sets.length > MAX_BUNDLE_SETS || !sets.every(isObj) || (Array.isArray(ledger.items) && ledger.items.length)) {
         return null;
@@ -2922,6 +2924,10 @@ function parseBundleCard(raw) {
         else if (s.ledger_change_set !== null) {
             problems.push(`set ${index + 1} has no drawing model this card reads`);
             return page;
+        }
+        else if (rawLines.slice(firstLine - 1, lastLine).join('\n') !== page.text) {
+            // shown as plain text only when the drawn text is byte for byte the gateway's page (no hidden character escaped, no tab, no trailing space)
+            problems.push(`set ${index + 1}'s text cannot be shown exactly as the gateway wrote it`);
         }
         if (page.drawn !== 'text') {
             if (!page.card) {

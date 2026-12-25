@@ -1,28 +1,30 @@
 {
  "before-light": {
   "folds": [],
-  "height": 465.5,
+  "height": 558,
   "pageErrors": [],
-  "fullHeight": 9533
+  "fullHeight": 1699.484375,
+  "bundlePage": "3"
  },
  "after-light": {
   "folds": [],
   "height": 558,
   "pageErrors": [],
-  "fullHeight": 1281.0625,
+  "fullHeight": 1699.484375,
   "bundlePage": "3"
  },
  "before-dark": {
   "folds": [],
-  "height": 465.5,
+  "height": 558,
   "pageErrors": [],
-  "fullHeight": 9533
+  "fullHeight": 1699.484375,
+  "bundlePage": "3"
  },
  "after-dark": {
   "folds": [],
   "height": 558,
   "pageErrors": [],
-  "fullHeight": 1281.0625,
+  "fullHeight": 1699.484375,
   "bundlePage": "3"
  }
 }

@@ -1,7 +1,7 @@
-"""Real record-rows, entry-rows, apply-ar (items: []) and bundle previews from estie-connector-gateway at ce753e0f0 (branch estmere/qbo-bundles), for the
+"""Real record-rows, entry-rows, apply-ar (items: []) and bundle previews from estie-connector-gateway at 9200b6b87 (branch estmere/qbo-bundles), for the
 Desktop plugin's tests.
 
-A pytest file: copy it into a `git archive ce753e0f0` copy of estie-connector-gateway/tests/ and run it with PLUGIN_FIXTURE_DIR=<out>
+A pytest file: copy it into a `git archive 9200b6b87` copy of estie-connector-gateway/tests/ and run it with PLUGIN_FIXTURE_DIR=<out>
 (see the estmere-desktop-plugin-live-proof skill). Writes <name>.json per preview (the gateway's `data`, as the tool result carries it).
 """
 
@@ -23,7 +23,7 @@ OUT = Path(os.environ["PLUGIN_FIXTURE_DIR"])
 
 
 def keep(name, result, layout):
-    assert result["outcome"] == "success", (name, result.get("reason"), result.get("message"))
+    assert result["outcome"] == "success", (name, result.get("reason"), result.get("set_lines"), result.get("message"))
     out = data(result)
     assert out["ledger_change_set"]["layout"] == layout, (name, out["ledger_change_set"]["layout"])
     OUT.mkdir(parents=True, exist_ok=True)
@@ -104,31 +104,37 @@ def test_apply_ar_without_items(gw, monkeypatch):
 
 
 def test_bundles(gw, monkeypatch):
+    # refused as a whole, never cut (9200b6b87): the tool result the chat gets for a bundle over the card, kept whole (outcome, reason, fit_sets, set_lines)
     qbo = BigQbo()
-    card_lines(monkeypatch, 450)
+    refused = sets_of(gw, monkeypatch, qbo, round_of_work(qbo))
+    assert refused["outcome"] != "success" and refused["reason"] == "bundle_too_large_to_show" and "preview_id" not in json.dumps(refused), refused
+    OUT.mkdir(parents=True, exist_ok=True)
+    (OUT / "bundle-refused-300.json").write_text(json.dumps(refused, indent=1) + "\n")
+    qbo = BigQbo()
+    card_lines(monkeypatch, 600)  # the 300-line card of today refuses it (bundle-refused-300 below)
     keep("bundle-4", sets_of(gw, monkeypatch, qbo, round_of_work(qbo)), "bundle")
-    # ten sets of every kind, on the 600-line card Estmere's own Hermes patch is raising to (journal-entry deletes are in bundle-4: in a bundle this full
-    # they take the new short journal summary, `brief`, which this plugin does not draw yet)
+    # ten sets of every kind, on the 600-line card Estmere's own Hermes patch is raising to
     card_lines(monkeypatch, 600)
     qbo = BigQbo()
     inv = seed_invoices(qbo, 120)
     payments = seed_receipts(qbo, 12)
     qbo.after_post = recompute_ar
+    # each page is the set's own card (9200b6b87): sets large enough to take their compact layout alone, and two small full-layout sets
     sets = [
-        [removal("Invoice", i, "Delete the superseded invoice") for i in inv[86:89]],
-        [redate(i) for i in inv[0:30]],
-        [amount_fix(qbo.store["Invoice"][i]) for i in inv[30:50]],
-        [removal("Invoice", i) for i in inv[50:62]],
-        [redate(i) for i in inv[62:64]],
-        [amount_fix(qbo.store["Invoice"][i]) for i in inv[64:66]],
+        [removal("Invoice", i, "Delete the superseded invoice") for i in inv[0:12]],
+        [redate(i) for i in inv[12:32]],
+        [amount_fix(qbo.store["Invoice"][i]) for i in inv[32:52]],
+        [redate(i) for i in inv[52:54]],
         [raised(p) for p in payments],
-        [redate(i) for i in inv[66:72]],
-        [amount_fix(qbo.store["Invoice"][i]) for i in inv[72:80]],
-        [removal("Invoice", i, operation="void") for i in inv[80:86]],
+        [redate(inv[54])],
+        [removal("Invoice", i) for i in inv[55:70]],
+        [redate(i) for i in inv[70:90]],
+        [amount_fix(qbo.store["Invoice"][inv[90]])],
+        [removal("Invoice", i, operation="void") for i in inv[91:103]],
     ]
     keep("bundle-10", sets_of(gw, monkeypatch, qbo, sets), "bundle")
-    # the same ten kinds with journal-entry deletes first: in a bundle this full they take the short journal summary (`brief`), which this plugin does not
-    # draw yet, so the whole bundle is the native card (a negative fixture)
+    # the same ten sets with three journal-entry deletes first: alone, that set takes the short journal summary (`brief`), which this plugin does not draw
+    # yet, so the whole bundle is the native card (a negative fixture)
     qbo = BigQbo()
     for ident, n, links in (("901", 40, 6), ("902", 12, 0), ("903", 8, 0)):
         qbo.store["JournalEntry"][ident] = true_up(ident, n, links, first_link=60000 + 1000 * int(ident[-1]))

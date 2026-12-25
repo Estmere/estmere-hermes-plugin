@@ -199,9 +199,9 @@ describe('bundle: several sets under one approval, a page per set', () => {
     assert.deepEqual(ui.assess(set), { ok: true, reasons: [] })
     assert.equal(set.kind, 'bundle')
     assert.equal(set.sets, 10)
-    assert.equal(set.count, 101)
+    assert.equal(set.count, f.count)
     assert.deepEqual(set.pages.map(p => [p.set, p.fingerprint, p.what, p.count]), f.sets.map(s => [s.set, s.fingerprint, s.what, s.count]))
-    assert.deepEqual(set.pages.map(p => p.card ? p.card.kind ?? 'full' : 'text'), ['rows', 'rows', 'rows', 'rows', 'full', 'text', 'text', 'rows', 'rows', 'rows'])
+    assert.deepEqual(set.pages.map(p => p.card ? p.card.kind ?? 'full' : 'text'), ['rows', 'rows', 'rows', 'full', 'text', 'full', 'rows', 'rows', 'text', 'rows'])
     // the list, with a jump to each page
     assert.equal(attr(tree, 'data-bundle-set').length, 10)
     assert.deepEqual(attr(tree, 'data-bundle-set').map(n => n.props['data-bundle-set']), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
@@ -233,11 +233,53 @@ describe('bundle: several sets under one approval, a page per set', () => {
     })
   })
 
-  it('bundle-4 (record-rows, full, entry-rows, apply-ar) and a bundle whose rows pages had no room for their model are drawn too', () => {
-    assert.ok(drawn(parseChangeSetCard(wireOf(fx('bundle-4')))))
+  it('a page with no model (no room in the result) is drawn as plain text only when it is byte for byte the gateway\'s page, else the whole bundle is native', () => {
+    const f = fx('bundle-10')
+    const set = parseChangeSetCard(wireOf(f))
+    const bare = f.sets.filter(s => s.ledger_change_set === null && !['record-rows', 'entry-rows'].includes(s.layout))
+
+    assert.ok(bare.length >= 1, 'the fixture has such a page')
+    for (const s of bare) {
+      const tree = walk(ui.__bundle({ c: {}, set, start: s.set - 1 }))
+      const shown = attr(tree, 'data-bundle-page-text')
+
+      assert.equal(shown.length, 1)
+      assert.equal(walk(shown[0]).text.join(''), f.change_set.split('\n').slice(s.first_line - 1, s.last_line).join('\n'), `set ${s.set}: the gateway's lines first_line..last_line, exactly`)
+    }
+    // the same page with a character the card would have to escape (a zero-width space), a tab, or a trailing space: not shown verbatim, so the native card
+    const lines = f.change_set.split('\n')
+    const at = lines.findIndex((line, i) => i >= bare[0].first_line - 1 && i < bare[0].last_line && /\S \S/.test(line))
+    for (const [label, change] of [['zero-width space', line => `${line.slice(0, 10)}\u200b${line.slice(10)}`], ['tab', line => line.replace(' ', '\t')], ['trailing space', line => `${line} `]]) {
+      const text = [...lines.slice(0, at), change(lines[at]), ...lines.slice(at + 1)].join('\n')
+      assert.ok(!drawn(parseChangeSetCard(wireOf(f, { text }))), label)
+    }
+  })
+
+  it('a rows page with no model is read from its text with the same checks', () => {
     const brief = parseChangeSetCard(wireOf(fx('bundle-brief-10')))
-    assert.deepEqual(brief.pages.slice(7).map(p => p.drawn), ['text-rows', 'text-rows', 'text-rows'])
-    assert.ok(brief.pages.slice(7).every(p => p.card.problems.length === 0))
+    const textRows = brief.pages.filter(p => p.drawn === 'text-rows')
+
+    assert.ok(textRows.length >= 1)
+    assert.ok(textRows.every(p => p.card && p.card.problems.length === 0))
+  })
+
+  it('bundle-4 (gateway 9200b6b87: its three journal-entry deletes keep their own short journal summary) is the native card', () => {
+    const f = fx('bundle-4')
+    const set = parseChangeSetCard(wireOf(f))
+
+    assert.equal(f.sets[0].ledger_change_set.brief, true)
+    assert.ok(!drawn(set))
+    assert.deepEqual(set.pages.slice(1).map(p => p.card ? p.card.kind ?? 'full' : 'text'), ['full', 'rows', 'text'])
+  })
+
+  it('a bundle refused as too large to show (bundle_too_large_to_show) draws no card at all', () => {
+    const refused = fixture('rows-bundles/bundle-refused-300')
+    const event = { payload: { args: {}, name: 'mcp__estie__estmere_qbo_api_preview', result: { result: JSON.stringify(refused) }, tool_id: 'call-refused' }, session_id: 's1', type: 'tool.complete' }
+
+    assert.equal(refused.reason, 'bundle_too_large_to_show')
+    assert.ok(Number.isInteger(refused.fit_sets) && Array.isArray(refused.set_lines))
+    assert.ok(!('preview_id' in refused) && !('change_set' in refused) && !('data' in refused && refused.data && refused.data.change_set))
+    assert.equal(previewFromEvent(event), null, 'nothing reaches the store, so no card is drawn and the native card is untouched')
   })
 
   it('a page this plugin cannot draw (the short journal summary, `brief`) is the native card for the WHOLE bundle', () => {
