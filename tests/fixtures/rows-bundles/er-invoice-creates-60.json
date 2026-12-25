@@ -1,0 +1,466 @@
+{
+ "operation": "preview",
+ "preview_id": "a3fc13df1a59412baa3057a50750c990",
+ "expires_in_seconds": 1800,
+ "change_set": "QUICKBOOKS CHANGE SET [qbo-change-set/2] 60 changes fingerprint ef2e854911fe\nClient:  Acme Co (acme-co)\nCompany: Acme Co (realm 9130350000000001)\nBooks:   QuickBooks has the books closed through 2026-08-31 and refuses\n         changes on or before it\nSet:     60 create Invoice. One yes approves ALL of them, in this order.\n============================================================================\nOne row per entry, then its lines (L1 = line 1): for an update only the\nlines it changes, now -> new; nothing else on the entry changes. Every field\nsent is in the review PDF and CSV (when available) and is covered by the\nfingerprints.\nOn every new Invoice line: qty 1, unit price = amount; tax code NON.\nOn every new entry: due on its date.\nMemos of new lines (90) are in the review files only.\n----------------------------------------------------------------------------\nTOTALS                             Entries              Now            After\ncreate Invoice                          60                        812,700.00\n----------------------------------------------------------------------------\nITEM FINGERPRINT  DATE       ENTRY | NAME | TOTAL\n   1 06f35a055ed6 2026-11-21 Invoice 20000 | Customer 3000:Job 3000 | total\n     9,000.00 | project id 807000 | why Missing invoice: job 0\n       Freight Income 9,000.00\n   2 14e81fe9a403 2026-11-21 Invoice 20001 | Customer 3001:Job 3001 | total\n     18,003.00 | project id 807001 | why Missing invoice: job 1\n       Freight Income 9,001.00; Freight Income 9,002.00\n   3 00992d2c87be 2026-11-21 Invoice 20002 | Customer 3002:Job 3002 | total\n     9,002.00 | project id 807002 | why Missing invoice: job 2\n       Freight Income 9,002.00\n   4 54da169a8258 2026-11-21 Invoice 20003 | Customer 3003:Job 3003 | total\n     18,007.00 | project id 807003 | why Missing invoice: job 3\n       Freight Income 9,003.00; Freight Income 9,004.00\n   5 35dd88975f43 2026-11-21 Invoice 20004 | Customer 3004:Job 3004 | total\n     9,004.00 | project id 807004 | why Missing invoice: job 4\n       Freight Income 9,004.00\n   6 2a5dae9e9dd0 2026-11-21 Invoice 20005 | Customer 3005:Job 3005 | total\n     18,011.00 | project id 807005 | why Missing invoice: job 5\n       Freight Income 9,005.00; Freight Income 9,006.00\n   7 8d0b821dd7d4 2026-11-21 Invoice 20006 | Customer 3006:Job 3006 | total\n     9,006.00 | project id 807006 | why Missing invoice: job 6\n       Freight Income 9,006.00\n   8 c229663c3222 2026-11-21 Invoice 20007 | Customer 3007:Job 3007 | total\n     18,015.00 | project id 807007 | why Missing invoice: job 7\n       Freight Income 9,007.00; Freight Income 9,008.00\n   9 42d1e6cd79e8 2026-11-21 Invoice 20008 | Customer 3008:Job 3008 | total\n     9,008.00 | project id 807008 | why Missing invoice: job 8\n       Freight Income 9,008.00\n  10 21dd5f608fb7 2026-11-21 Invoice 20009 | Customer 3009:Job 3009 | total\n     18,019.00 | project id 807009 | why Missing invoice: job 9\n       Freight Income 9,009.00; Freight Income 9,010.00\n  11 9742fffe91b0 2026-11-21 Invoice 20010 | Customer 3010:Job 3010 | total\n     9,010.00 | project id 807010 | why Missing invoice: job 10\n       Freight Income 9,010.00\n  12 43009c62d671 2026-11-21 Invoice 20011 | Customer 3011:Job 3011 | total\n     18,023.00 | project id 807011 | why Missing invoice: job 11\n       Freight Income 9,011.00; Freight Income 9,012.00\n  13 c1a4e2cd5386 2026-11-21 Invoice 20012 | Customer 3012:Job 3012 | total\n     9,012.00 | project id 807012 | why Missing invoice: job 12\n       Freight Income 9,012.00\n  14 76fb2fb16b2c 2026-11-21 Invoice 20013 | Customer 3013:Job 3013 | total\n     18,027.00 | project id 807013 | why Missing invoice: job 13\n       Freight Income 9,013.00; Freight Income 9,014.00\n  15 48dbe3b220f7 2026-11-21 Invoice 20014 | Customer 3014:Job 3014 | total\n     9,014.00 | project id 807014 | why Missing invoice: job 14\n       Freight Income 9,014.00\n  16 aee558871a51 2026-11-21 Invoice 20015 | Customer 3015:Job 3015 | total\n     18,031.00 | project id 807015 | why Missing invoice: job 15\n       Freight Income 9,015.00; Freight Income 9,016.00\n  17 76ad5be56d95 2026-11-21 Invoice 20016 | Customer 3016:Job 3016 | total\n     9,016.00 | project id 807016 | why Missing invoice: job 16\n       Freight Income 9,016.00\n  18 7312e76de3b7 2026-11-21 Invoice 20017 | Customer 3017:Job 3017 | total\n     18,035.00 | project id 807017 | why Missing invoice: job 17\n       Freight Income 9,017.00; Freight Income 9,018.00\n  19 0e3cf05d5ff1 2026-11-21 Invoice 20018 | Customer 3018:Job 3018 | total\n     9,018.00 | project id 807018 | why Missing invoice: job 18\n       Freight Income 9,018.00\n  20 508649e5b684 2026-11-21 Invoice 20019 | Customer 3019:Job 3019 | total\n     18,039.00 | project id 807019 | why Missing invoice: job 19\n       Freight Income 9,019.00; Freight Income 9,020.00\n  21 b91718911a53 2026-11-21 Invoice 20020 | Customer 3020:Job 3020 | total\n     9,020.00 | project id 807020 | why Missing invoice: job 20\n       Freight Income 9,020.00\n  22 d2e5fe573781 2026-11-21 Invoice 20021 | Customer 3021:Job 3021 | total\n     18,043.00 | project id 807021 | why Missing invoice: job 21\n       Freight Income 9,021.00; Freight Income 9,022.00\n  23 85e1475f9420 2026-11-21 Invoice 20022 | Customer 3022:Job 3022 | total\n     9,022.00 | project id 807022 | why Missing invoice: job 22\n       Freight Income 9,022.00\n  24 0164a14fcd54 2026-11-21 Invoice 20023 | Customer 3023:Job 3023 | total\n     18,047.00 | project id 807023 | why Missing invoice: job 23\n       Freight Income 9,023.00; Freight Income 9,024.00\n  25 8728d4578fe6 2026-11-21 Invoice 20024 | Customer 3024:Job 3024 | total\n     9,024.00 | project id 807024 | why Missing invoice: job 24\n       Freight Income 9,024.00\n  26 fff973611d0c 2026-11-21 Invoice 20025 | Customer 3025:Job 3025 | total\n     18,051.00 | project id 807025 | why Missing invoice: job 25\n       Freight Income 9,025.00; Freight Income 9,026.00\n  27 2426dcf8f9d7 2026-11-21 Invoice 20026 | Customer 3026:Job 3026 | total\n     9,026.00 | project id 807026 | why Missing invoice: job 26\n       Freight Income 9,026.00\n  28 8088129e5486 2026-11-21 Invoice 20027 | Customer 3027:Job 3027 | total\n     18,055.00 | project id 807027 | why Missing invoice: job 27\n       Freight Income 9,027.00; Freight Income 9,028.00\n  29 e4e2a348eafd 2026-11-21 Invoice 20028 | Customer 3028:Job 3028 | total\n     9,028.00 | project id 807028 | why Missing invoice: job 28\n       Freight Income 9,028.00\n  30 2cf0c9255679 2026-11-21 Invoice 20029 | Customer 3029:Job 3029 | total\n     18,059.00 | project id 807029 | why Missing invoice: job 29\n       Freight Income 9,029.00; Freight Income 9,030.00\n  31 c380086c3ef6 2026-11-21 Invoice 20030 | Customer 3030:Job 3030 | total\n     9,030.00 | project id 807030 | why Missing invoice: job 30\n       Freight Income 9,030.00\n  32 5d21c6103710 2026-11-21 Invoice 20031 | Customer 3031:Job 3031 | total\n     18,063.00 | project id 807031 | why Missing invoice: job 31\n       Freight Income 9,031.00; Freight Income 9,032.00\n  33 ee1332c89dff 2026-11-21 Invoice 20032 | Customer 3032:Job 3032 | total\n     9,032.00 | project id 807032 | why Missing invoice: job 32\n       Freight Income 9,032.00\n  34 e4fd0694674f 2026-11-21 Invoice 20033 | Customer 3033:Job 3033 | total\n     18,067.00 | project id 807033 | why Missing invoice: job 33\n       Freight Income 9,033.00; Freight Income 9,034.00\n  35 fdce908cf0f1 2026-11-21 Invoice 20034 | Customer 3034:Job 3034 | total\n     9,034.00 | project id 807034 | why Missing invoice: job 34\n       Freight Income 9,034.00\n  36 3b654644d236 2026-11-21 Invoice 20035 | Customer 3035:Job 3035 | total\n     18,071.00 | project id 807035 | why Missing invoice: job 35\n       Freight Income 9,035.00; Freight Income 9,036.00\n  37 e217c7a637f5 2026-11-21 Invoice 20036 | Customer 3036:Job 3036 | total\n     9,036.00 | project id 807036 | why Missing invoice: job 36\n       Freight Income 9,036.00\n  38 fbcd9eae554d 2026-11-21 Invoice 20037 | Customer 3037:Job 3037 | total\n     18,075.00 | project id 807037 | why Missing invoice: job 37\n       Freight Income 9,037.00; Freight Income 9,038.00\n  39 b19329607983 2026-11-21 Invoice 20038 | Customer 3038:Job 3038 | total\n     9,038.00 | project id 807038 | why Missing invoice: job 38\n       Freight Income 9,038.00\n  40 2206d039bd2c 2026-11-21 Invoice 20039 | Customer 3039:Job 3039 | total\n     18,079.00 | project id 807039 | why Missing invoice: job 39\n       Freight Income 9,039.00; Freight Income 9,040.00\n  41 8e651d05c210 2026-11-21 Invoice 20040 | Customer 3040:Job 3040 | total\n     9,040.00 | project id 807040 | why Missing invoice: job 40\n       Freight Income 9,040.00\n  42 a0eba892bc4e 2026-11-21 Invoice 20041 | Customer 3041:Job 3041 | total\n     18,083.00 | project id 807041 | why Missing invoice: job 41\n       Freight Income 9,041.00; Freight Income 9,042.00\n  43 aafeab0a449a 2026-11-21 Invoice 20042 | Customer 3042:Job 3042 | total\n     9,042.00 | project id 807042 | why Missing invoice: job 42\n       Freight Income 9,042.00\n  44 170fe374a95f 2026-11-21 Invoice 20043 | Customer 3043:Job 3043 | total\n     18,087.00 | project id 807043 | why Missing invoice: job 43\n       Freight Income 9,043.00; Freight Income 9,044.00\n  45 dd0206128d49 2026-11-21 Invoice 20044 | Customer 3044:Job 3044 | total\n     9,044.00 | project id 807044 | why Missing invoice: job 44\n       Freight Income 9,044.00\n  46 ff72a6d074ea 2026-11-21 Invoice 20045 | Customer 3045:Job 3045 | total\n     18,091.00 | project id 807045 | why Missing invoice: job 45\n       Freight Income 9,045.00; Freight Income 9,046.00\n  47 e1cbf1fb26cc 2026-11-21 Invoice 20046 | Customer 3046:Job 3046 | total\n     9,046.00 | project id 807046 | why Missing invoice: job 46\n       Freight Income 9,046.00\n  48 a01c5e453e04 2026-11-21 Invoice 20047 | Customer 3047:Job 3047 | total\n     18,095.00 | project id 807047 | why Missing invoice: job 47\n       Freight Income 9,047.00; Freight Income 9,048.00\n  49 d8b0386e8f47 2026-11-21 Invoice 20048 | Customer 3048:Job 3048 | total\n     9,048.00 | project id 807048 | why Missing invoice: job 48\n       Freight Income 9,048.00\n  50 f0ea755b5b82 2026-11-21 Invoice 20049 | Customer 3049:Job 3049 | total\n     18,099.00 | project id 807049 | why Missing invoice: job 49\n       Freight Income 9,049.00; Freight Income 9,050.00\n  51 8a2bcadccac5 2026-11-21 Invoice 20050 | Customer 3050:Job 3050 | total\n     9,050.00 | project id 807050 | why Missing invoice: job 50\n       Freight Income 9,050.00\n  52 792de21976ab 2026-11-21 Invoice 20051 | Customer 3051:Job 3051 | total\n     18,103.00 | project id 807051 | why Missing invoice: job 51\n       Freight Income 9,051.00; Freight Income 9,052.00\n  53 883245cfb471 2026-11-21 Invoice 20052 | Customer 3052:Job 3052 | total\n     9,052.00 | project id 807052 | why Missing invoice: job 52\n       Freight Income 9,052.00\n  54 03ba8c1e57a3 2026-11-21 Invoice 20053 | Customer 3053:Job 3053 | total\n     18,107.00 | project id 807053 | why Missing invoice: job 53\n       Freight Income 9,053.00; Freight Income 9,054.00\n  55 c40f298fc210 2026-11-21 Invoice 20054 | Customer 3054:Job 3054 | total\n     9,054.00 | project id 807054 | why Missing invoice: job 54\n       Freight Income 9,054.00\n  56 61d9550ccd24 2026-11-21 Invoice 20055 | Customer 3055:Job 3055 | total\n     18,111.00 | project id 807055 | why Missing invoice: job 55\n       Freight Income 9,055.00; Freight Income 9,056.00\n  57 2d25f0328c12 2026-11-21 Invoice 20056 | Customer 3056:Job 3056 | total\n     9,056.00 | project id 807056 | why Missing invoice: job 56\n       Freight Income 9,056.00\n  58 fe24941090b2 2026-11-21 Invoice 20057 | Customer 3057:Job 3057 | total\n     18,115.00 | project id 807057 | why Missing invoice: job 57\n       Freight Income 9,057.00; Freight Income 9,058.00\n  59 be5b77395e7a 2026-11-21 Invoice 20058 | Customer 3058:Job 3058 | total\n     9,058.00 | project id 807058 | why Missing invoice: job 58\n       Freight Income 9,058.00\n  60 dc6a84f234f3 2026-11-21 Invoice 20059 | Customer 3059:Job 3059 | total\n     18,119.00 | project id 807059 | why Missing invoice: job 59\n       Freight Income 9,059.00; Freight Income 9,060.00\n============================================================================\nNothing is sent to QuickBooks until you approve. Each change is checked,\nwritten and read back on its own; one can fail while the others go through.",
+ "fingerprint": "ef2e854911fe",
+ "count": 60,
+ "items": [
+  {
+   "item_id": 1,
+   "fingerprint": "06f35a055ed6",
+   "operation": "create",
+   "entity": "Invoice",
+   "id": null
+  },
+  {
+   "item_id": 2,
+   "fingerprint": "14e81fe9a403",
+   "operation": "create",
+   "entity": "Invoice",
+   "id": null
+  },
+  {
+   "item_id": 3,
+   "fingerprint": "00992d2c87be",
+   "operation": "create",
+   "entity": "Invoice",
+   "id": null
+  },
+  {
+   "item_id": 4,
+   "fingerprint": "54da169a8258",
+   "operation": "create",
+   "entity": "Invoice",
+   "id": null
+  },
+  {
+   "item_id": 5,
+   "fingerprint": "35dd88975f43",
+   "operation": "create",
+   "entity": "Invoice",
+   "id": null
+  },
+  {
+   "item_id": 6,
+   "fingerprint": "2a5dae9e9dd0",
+   "operation": "create",
+   "entity": "Invoice",
+   "id": null
+  },
+  {
+   "item_id": 7,
+   "fingerprint": "8d0b821dd7d4",
+   "operation": "create",
+   "entity": "Invoice",
+   "id": null
+  },
+  {
+   "item_id": 8,
+   "fingerprint": "c229663c3222",
+   "operation": "create",
+   "entity": "Invoice",
+   "id": null
+  },
+  {
+   "item_id": 9,
+   "fingerprint": "42d1e6cd79e8",
+   "operation": "create",
+   "entity": "Invoice",
+   "id": null
+  },
+  {
+   "item_id": 10,
+   "fingerprint": "21dd5f608fb7",
+   "operation": "create",
+   "entity": "Invoice",
+   "id": null
+  },
+  {
+   "item_id": 11,
+   "fingerprint": "9742fffe91b0",
+   "operation": "create",
+   "entity": "Invoice",
+   "id": null
+  },
+  {
+   "item_id": 12,
+   "fingerprint": "43009c62d671",
+   "operation": "create",
+   "entity": "Invoice",
+   "id": null
+  },
+  {
+   "item_id": 13,
+   "fingerprint": "c1a4e2cd5386",
+   "operation": "create",
+   "entity": "Invoice",
+   "id": null
+  },
+  {
+   "item_id": 14,
+   "fingerprint": "76fb2fb16b2c",
+   "operation": "create",
+   "entity": "Invoice",
+   "id": null
+  },
+  {
+   "item_id": 15,
+   "fingerprint": "48dbe3b220f7",
+   "operation": "create",
+   "entity": "Invoice",
+   "id": null
+  },
+  {
+   "item_id": 16,
+   "fingerprint": "aee558871a51",
+   "operation": "create",
+   "entity": "Invoice",
+   "id": null
+  },
+  {
+   "item_id": 17,
+   "fingerprint": "76ad5be56d95",
+   "operation": "create",
+   "entity": "Invoice",
+   "id": null
+  },
+  {
+   "item_id": 18,
+   "fingerprint": "7312e76de3b7",
+   "operation": "create",
+   "entity": "Invoice",
+   "id": null
+  },
+  {
+   "item_id": 19,
+   "fingerprint": "0e3cf05d5ff1",
+   "operation": "create",
+   "entity": "Invoice",
+   "id": null
+  },
+  {
+   "item_id": 20,
+   "fingerprint": "508649e5b684",
+   "operation": "create",
+   "entity": "Invoice",
+   "id": null
+  },
+  {
+   "item_id": 21,
+   "fingerprint": "b91718911a53",
+   "operation": "create",
+   "entity": "Invoice",
+   "id": null
+  },
+  {
+   "item_id": 22,
+   "fingerprint": "d2e5fe573781",
+   "operation": "create",
+   "entity": "Invoice",
+   "id": null
+  },
+  {
+   "item_id": 23,
+   "fingerprint": "85e1475f9420",
+   "operation": "create",
+   "entity": "Invoice",
+   "id": null
+  },
+  {
+   "item_id": 24,
+   "fingerprint": "0164a14fcd54",
+   "operation": "create",
+   "entity": "Invoice",
+   "id": null
+  },
+  {
+   "item_id": 25,
+   "fingerprint": "8728d4578fe6",
+   "operation": "create",
+   "entity": "Invoice",
+   "id": null
+  },
+  {
+   "item_id": 26,
+   "fingerprint": "fff973611d0c",
+   "operation": "create",
+   "entity": "Invoice",
+   "id": null
+  },
+  {
+   "item_id": 27,
+   "fingerprint": "2426dcf8f9d7",
+   "operation": "create",
+   "entity": "Invoice",
+   "id": null
+  },
+  {
+   "item_id": 28,
+   "fingerprint": "8088129e5486",
+   "operation": "create",
+   "entity": "Invoice",
+   "id": null
+  },
+  {
+   "item_id": 29,
+   "fingerprint": "e4e2a348eafd",
+   "operation": "create",
+   "entity": "Invoice",
+   "id": null
+  },
+  {
+   "item_id": 30,
+   "fingerprint": "2cf0c9255679",
+   "operation": "create",
+   "entity": "Invoice",
+   "id": null
+  },
+  {
+   "item_id": 31,
+   "fingerprint": "c380086c3ef6",
+   "operation": "create",
+   "entity": "Invoice",
+   "id": null
+  },
+  {
+   "item_id": 32,
+   "fingerprint": "5d21c6103710",
+   "operation": "create",
+   "entity": "Invoice",
+   "id": null
+  },
+  {
+   "item_id": 33,
+   "fingerprint": "ee1332c89dff",
+   "operation": "create",
+   "entity": "Invoice",
+   "id": null
+  },
+  {
+   "item_id": 34,
+   "fingerprint": "e4fd0694674f",
+   "operation": "create",
+   "entity": "Invoice",
+   "id": null
+  },
+  {
+   "item_id": 35,
+   "fingerprint": "fdce908cf0f1",
+   "operation": "create",
+   "entity": "Invoice",
+   "id": null
+  },
+  {
+   "item_id": 36,
+   "fingerprint": "3b654644d236",
+   "operation": "create",
+   "entity": "Invoice",
+   "id": null
+  },
+  {
+   "item_id": 37,
+   "fingerprint": "e217c7a637f5",
+   "operation": "create",
+   "entity": "Invoice",
+   "id": null
+  },
+  {
+   "item_id": 38,
+   "fingerprint": "fbcd9eae554d",
+   "operation": "create",
+   "entity": "Invoice",
+   "id": null
+  },
+  {
+   "item_id": 39,
+   "fingerprint": "b19329607983",
+   "operation": "create",
+   "entity": "Invoice",
+   "id": null
+  },
+  {
+   "item_id": 40,
+   "fingerprint": "2206d039bd2c",
+   "operation": "create",
+   "entity": "Invoice",
+   "id": null
+  },
+  {
+   "item_id": 41,
+   "fingerprint": "8e651d05c210",
+   "operation": "create",
+   "entity": "Invoice",
+   "id": null
+  },
+  {
+   "item_id": 42,
+   "fingerprint": "a0eba892bc4e",
+   "operation": "create",
+   "entity": "Invoice",
+   "id": null
+  },
+  {
+   "item_id": 43,
+   "fingerprint": "aafeab0a449a",
+   "operation": "create",
+   "entity": "Invoice",
+   "id": null
+  },
+  {
+   "item_id": 44,
+   "fingerprint": "170fe374a95f",
+   "operation": "create",
+   "entity": "Invoice",
+   "id": null
+  },
+  {
+   "item_id": 45,
+   "fingerprint": "dd0206128d49",
+   "operation": "create",
+   "entity": "Invoice",
+   "id": null
+  },
+  {
+   "item_id": 46,
+   "fingerprint": "ff72a6d074ea",
+   "operation": "create",
+   "entity": "Invoice",
+   "id": null
+  },
+  {
+   "item_id": 47,
+   "fingerprint": "e1cbf1fb26cc",
+   "operation": "create",
+   "entity": "Invoice",
+   "id": null
+  },
+  {
+   "item_id": 48,
+   "fingerprint": "a01c5e453e04",
+   "operation": "create",
+   "entity": "Invoice",
+   "id": null
+  },
+  {
+   "item_id": 49,
+   "fingerprint": "d8b0386e8f47",
+   "operation": "create",
+   "entity": "Invoice",
+   "id": null
+  },
+  {
+   "item_id": 50,
+   "fingerprint": "f0ea755b5b82",
+   "operation": "create",
+   "entity": "Invoice",
+   "id": null
+  },
+  {
+   "item_id": 51,
+   "fingerprint": "8a2bcadccac5",
+   "operation": "create",
+   "entity": "Invoice",
+   "id": null
+  },
+  {
+   "item_id": 52,
+   "fingerprint": "792de21976ab",
+   "operation": "create",
+   "entity": "Invoice",
+   "id": null
+  },
+  {
+   "item_id": 53,
+   "fingerprint": "883245cfb471",
+   "operation": "create",
+   "entity": "Invoice",
+   "id": null
+  },
+  {
+   "item_id": 54,
+   "fingerprint": "03ba8c1e57a3",
+   "operation": "create",
+   "entity": "Invoice",
+   "id": null
+  },
+  {
+   "item_id": 55,
+   "fingerprint": "c40f298fc210",
+   "operation": "create",
+   "entity": "Invoice",
+   "id": null
+  },
+  {
+   "item_id": 56,
+   "fingerprint": "61d9550ccd24",
+   "operation": "create",
+   "entity": "Invoice",
+   "id": null
+  },
+  {
+   "item_id": 57,
+   "fingerprint": "2d25f0328c12",
+   "operation": "create",
+   "entity": "Invoice",
+   "id": null
+  },
+  {
+   "item_id": 58,
+   "fingerprint": "fe24941090b2",
+   "operation": "create",
+   "entity": "Invoice",
+   "id": null
+  },
+  {
+   "item_id": 59,
+   "fingerprint": "be5b77395e7a",
+   "operation": "create",
+   "entity": "Invoice",
+   "id": null
+  },
+  {
+   "item_id": 60,
+   "fingerprint": "dc6a84f234f3",
+   "operation": "create",
+   "entity": "Invoice",
+   "id": null
+  }
+ ],
+ "warnings": [],
+ "closing_date": "2026-08-31",
+ "ledger_change_set": {
+  "id": "a3fc13df1a59412baa3057a50750c990",
+  "schema": "qbo-change-set/4",
+  "layout": "entry-rows",
+  "headline": "60 changes: 60 create Invoice",
+  "summary": "60 changes: 60 create Invoice",
+  "status": "proposed",
+  "digest": "f42c219bd32c41650a0786ee8f73c66e4dd01950d3a500aeacf44b955861ec29",
+  "fingerprint": "ef2e854911fe",
+  "count": 60,
+  "entity": "acme-co",
+  "period": "2026-11-21",
+  "entry_rows": {
+   "count": 60,
+   "totals": [
+    {
+     "operation": "create",
+     "entity": "Invoice",
+     "currency": "",
+     "count": 60,
+     "before": "",
+     "after": "812,700.00"
+    }
+   ],
+   "notes": [
+    "On every new Invoice line: qty 1, unit price = amount; tax code NON.",
+    "On every new entry: due on its date.",
+    "Memos of new lines (90) are in the review files only."
+   ]
+  },
+  "items": []
+ },
+ "show_line": "::estmere-changeset{preview_id=\"a3fc13df1a59412baa3057a50750c990\" fingerprint=\"ef2e854911fe\"}",
+ "next": "FIRST write this line on its own in your message, with one sentence saying what is in it (the person's screen draws the change from it): ::estmere-changeset{preview_id=\"a3fc13df1a59412baa3057a50750c990\" fingerprint=\"ef2e854911fe\"}. THEN, in that same message, call estmere_qbo_api_write with this preview_id and this change_set text, copied exactly. The person is asked for ONE yes there for the whole set. Nothing has been sent to QuickBooks."
+}

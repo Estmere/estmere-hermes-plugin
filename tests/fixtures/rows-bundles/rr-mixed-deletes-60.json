@@ -1,0 +1,514 @@
+{
+ "operation": "preview",
+ "preview_id": "51e8cba3e5c34c97ba8eae2091a7aef2",
+ "expires_in_seconds": 1800,
+ "change_set": "QUICKBOOKS CHANGE SET [qbo-change-set/2] 60 changes fingerprint bd578b1c72af\nClient:  Acme Co (acme-co)\nCompany: Acme Co (realm 9130350000000001)\nBooks:   QuickBooks has the books closed through 2026-08-31 and refuses\n         changes on or before it\nSet:     25 delete Invoice, 10 delete JournalEntry, 25 delete Payment. One\n         yes approves ALL of them, in this order.\n============================================================================\n*** DELETE: every entry below is removed from the books. QuickBooks' API\ncannot restore a deleted entry. ***\n*** 23 of these 60 entries are linked to other entries (\"links\", \"in\nDeposit\"). QuickBooks decides what happens to those links. ***\nOne row per entry; every field of every entry as it is now is in the review\nPDF and CSV (when available) and is covered by the fingerprints.\nReason:  Delete the duplicate\n----------------------------------------------------------------------------\nTOTALS                          Entries            Total         Open now\nInvoice                              25        10,055.00         7,328.00\nJournalEntry                         10         4,110.30\nPayment                              25             0.00             0.00\n----------------------------------------------------------------------------\nACCOUNTS THE JOURNAL ENTRIES BELOW TOUCH (all their lines together)\nAccount                                  Lines          Debit         Credit\n6000 Job Costs:Job Cost 1000 (id 1000)      20       2,740.20           0.00\n6001 Job Costs:Job Cost 1001 (id 1001)      20           0.00       2,740.20\n6002 Job Costs:Job Cost 1002 (id 1002)      10       1,370.10           0.00\n6003 Job Costs:Job Cost 1003 (id 1003)      10           0.00       1,370.10\nTotal                                       60       4,110.30       4,110.30\n----------------------------------------------------------------------------\nITEM FINGERPRINT  DATE        TOTAL ENTRY | NAME\n   1 965fdb361af7 2026-10-31 303.00 Invoice 20000 (INV-0000) | Customer\n     3000:Job 3000 | open 0.00 | in Deposit 96000 | 1 link\n   2 7ed3e9f09da8 2026-10-31 406.00 Invoice 20001 (INV-0001) | Customer\n     3001:Job 3001 | open 406.00\n   3 c5117f635c5b 2026-10-31 510.00 Invoice 20002 (INV-0002) | Customer\n     3002:Job 3002 | open 510.00\n   4 32544a06b80a 2026-10-31 303.00 Invoice 20003 (INV-0003) | Customer\n     3003:Job 3003 | open 0.00 | 1 link\n   5 cb158ad36d4c 2026-10-31 406.00 Invoice 20004 (INV-0004) | Customer\n     3004:Job 3004 | open 406.00 | in Deposit 96004\n   6 e3040b3ad19e 2026-10-31 510.00 Invoice 20005 (INV-0005) | Customer\n     3005:Job 3005 | open 510.00\n   7 0823f62fcfb3 2026-10-31 303.00 Invoice 20006 (INV-0006) | Customer\n     3006:Job 3006 | open 0.00 | 1 link\n   8 83b134e2a5a8 2026-10-31 406.00 Invoice 20007 (INV-0007) | Customer\n     3007:Job 3007 | open 406.00\n   9 99480e11bdb2 2026-10-31 510.00 Invoice 20008 (INV-0008) | Customer\n     3008:Job 3008 | open 510.00 | in Deposit 96008\n  10 512ad50141e3 2026-10-31 303.00 Invoice 20009 (INV-0009) | Customer\n     3009:Job 3009 | open 0.00 | 1 link\n  11 c20b6de75159 2026-10-31 406.00 Invoice 20010 (INV-0010) | Customer\n     3010:Job 3010 | open 406.00\n  12 aff824aacde0 2026-10-31 510.00 Invoice 20011 (INV-0011) | Customer\n     3011:Job 3011 | open 510.00\n  13 90c2a674ece6 2026-10-31 303.00 Invoice 20012 (INV-0012) | Customer\n     3012:Job 3012 | open 0.00 | in Deposit 96012 | 1 link\n  14 fbd9ca81362d 2026-10-31 406.00 Invoice 20013 (INV-0013) | Customer\n     3013:Job 3013 | open 406.00\n  15 10d0c65dc9eb 2026-10-31 510.00 Invoice 20014 (INV-0014) | Customer\n     3014:Job 3014 | open 510.00\n  16 f803e52b4d8e 2026-10-31 303.00 Invoice 20015 (INV-0015) | Customer\n     3015:Job 3015 | open 0.00 | 1 link\n  17 c19fd57a921e 2026-10-31 406.00 Invoice 20016 (INV-0016) | Customer\n     3016:Job 3016 | open 406.00 | in Deposit 96016\n  18 92b7bf088cce 2026-10-31 510.00 Invoice 20017 (INV-0017) | Customer\n     3017:Job 3017 | open 510.00\n  19 3672e65c00ff 2026-10-31 303.00 Invoice 20018 (INV-0018) | Customer\n     3018:Job 3018 | open 0.00 | 1 link\n  20 460803951769 2026-10-31 406.00 Invoice 20019 (INV-0019) | Customer\n     3019:Job 3019 | open 406.00\n  21 c89a0d0d19a8 2026-10-31 510.00 Invoice 20020 (INV-0020) | Customer\n     3020:Job 3020 | open 510.00 | in Deposit 96020\n  22 001c51879184 2026-10-31 303.00 Invoice 20021 (INV-0021) | Customer\n     3021:Job 3021 | open 0.00 | 1 link\n  23 9ea81b159898 2026-10-31 406.00 Invoice 20022 (INV-0022) | Customer\n     3022:Job 3022 | open 406.00\n  24 6b6c57fc886f 2026-10-31 510.00 Invoice 20023 (INV-0023) | Customer\n     3023:Job 3023 | open 510.00\n  25 0be12267c979 2026-10-31 303.00 Invoice 20024 (INV-0024) | Customer\n     3024:Job 3024 | open 0.00 | in Deposit 96024 | 1 link\n  26 8fb268069a84 2026-09-15   0.00 Payment 40000 | Job 000\n  27 40c5773adc08 2026-09-15   0.00 Payment 40001 | Job 001\n  28 f723bfab49f2 2026-09-15   0.00 Payment 40002 | Job 002\n  29 ec3775aae09f 2026-09-15   0.00 Payment 40003 | Job 003\n  30 f903fb1da57c 2026-09-15   0.00 Payment 40004 | Job 004\n  31 57a09dcd8843 2026-09-15   0.00 Payment 40005 | Job 005\n  32 9fd86f6b8181 2026-09-15   0.00 Payment 40006 | Job 006\n  33 861f7840d94a 2026-09-15   0.00 Payment 40007 | Job 007\n  34 d408d496fdd8 2026-09-15   0.00 Payment 40008 | Job 008\n  35 d5638d758f07 2026-09-15   0.00 Payment 40009 | Job 009\n  36 2f077655cfc2 2026-09-15   0.00 Payment 40010 | Job 010\n  37 19ba8f3afe09 2026-09-15   0.00 Payment 40011 | Job 011\n  38 a4dbf5edeaa0 2026-09-15   0.00 Payment 40012 | Job 012\n  39 eddd875ca7df 2026-09-15   0.00 Payment 40013 | Job 013\n  40 0c1054a236c0 2026-09-15   0.00 Payment 40014 | Job 014\n  41 989128346792 2026-09-15   0.00 Payment 40015 | Job 015\n  42 0d757d2c6ce6 2026-09-15   0.00 Payment 40016 | Job 016\n  43 e480c34fc79b 2026-09-15   0.00 Payment 40017 | Job 017\n  44 562ff539ebdb 2026-09-15   0.00 Payment 40018 | Job 018\n  45 823c50dc897f 2026-09-15   0.00 Payment 40019 | Job 019\n  46 76ea975c5e22 2026-09-15   0.00 Payment 40020 | Job 020\n  47 5a60fc7432a4 2026-09-15   0.00 Payment 40021 | Job 021\n  48 bd3f1c0615e3 2026-09-15   0.00 Payment 40022 | Job 022\n  49 df0d8ed925ac 2026-09-15   0.00 Payment 40023 | Job 023\n  50 54db8a63d6af 2026-09-15   0.00 Payment 40024 | Job 024\n  51 4832b3fe6994 2026-10-31 411.03 JournalEntry 800 (RJ-0) | 1 link | 6\n     lines\n  52 7cd3d229fe86 2026-10-31 411.03 JournalEntry 801 (RJ-1) | 1 link | 6\n     lines\n  53 7db301a3ed25 2026-10-31 411.03 JournalEntry 802 (RJ-2) | 1 link | 6\n     lines\n  54 aef274370c5c 2026-10-31 411.03 JournalEntry 803 (RJ-3) | 1 link | 6\n     lines\n  55 d36ae43ce622 2026-10-31 411.03 JournalEntry 804 (RJ-4) | 1 link | 6\n     lines\n  56 279774b7d763 2026-10-31 411.03 JournalEntry 805 (RJ-5) | 1 link | 6\n     lines\n  57 0af679fe362b 2026-10-31 411.03 JournalEntry 806 (RJ-6) | 1 link | 6\n     lines\n  58 ce938b1013c8 2026-10-31 411.03 JournalEntry 807 (RJ-7) | 1 link | 6\n     lines\n  59 fca54a510381 2026-10-31 411.03 JournalEntry 808 (RJ-8) | 1 link | 6\n     lines\n  60 e93c48b19ef3 2026-10-31 411.03 JournalEntry 809 (RJ-9) | 1 link | 6\n     lines\n============================================================================\nNothing is sent to QuickBooks until you approve. Each change is checked,\nwritten and read back on its own; one can fail while the others go through.",
+ "fingerprint": "bd578b1c72af",
+ "count": 60,
+ "items": [
+  {
+   "item_id": 1,
+   "fingerprint": "965fdb361af7",
+   "operation": "delete",
+   "entity": "Invoice",
+   "id": "20000"
+  },
+  {
+   "item_id": 2,
+   "fingerprint": "7ed3e9f09da8",
+   "operation": "delete",
+   "entity": "Invoice",
+   "id": "20001"
+  },
+  {
+   "item_id": 3,
+   "fingerprint": "c5117f635c5b",
+   "operation": "delete",
+   "entity": "Invoice",
+   "id": "20002"
+  },
+  {
+   "item_id": 4,
+   "fingerprint": "32544a06b80a",
+   "operation": "delete",
+   "entity": "Invoice",
+   "id": "20003"
+  },
+  {
+   "item_id": 5,
+   "fingerprint": "cb158ad36d4c",
+   "operation": "delete",
+   "entity": "Invoice",
+   "id": "20004"
+  },
+  {
+   "item_id": 6,
+   "fingerprint": "e3040b3ad19e",
+   "operation": "delete",
+   "entity": "Invoice",
+   "id": "20005"
+  },
+  {
+   "item_id": 7,
+   "fingerprint": "0823f62fcfb3",
+   "operation": "delete",
+   "entity": "Invoice",
+   "id": "20006"
+  },
+  {
+   "item_id": 8,
+   "fingerprint": "83b134e2a5a8",
+   "operation": "delete",
+   "entity": "Invoice",
+   "id": "20007"
+  },
+  {
+   "item_id": 9,
+   "fingerprint": "99480e11bdb2",
+   "operation": "delete",
+   "entity": "Invoice",
+   "id": "20008"
+  },
+  {
+   "item_id": 10,
+   "fingerprint": "512ad50141e3",
+   "operation": "delete",
+   "entity": "Invoice",
+   "id": "20009"
+  },
+  {
+   "item_id": 11,
+   "fingerprint": "c20b6de75159",
+   "operation": "delete",
+   "entity": "Invoice",
+   "id": "20010"
+  },
+  {
+   "item_id": 12,
+   "fingerprint": "aff824aacde0",
+   "operation": "delete",
+   "entity": "Invoice",
+   "id": "20011"
+  },
+  {
+   "item_id": 13,
+   "fingerprint": "90c2a674ece6",
+   "operation": "delete",
+   "entity": "Invoice",
+   "id": "20012"
+  },
+  {
+   "item_id": 14,
+   "fingerprint": "fbd9ca81362d",
+   "operation": "delete",
+   "entity": "Invoice",
+   "id": "20013"
+  },
+  {
+   "item_id": 15,
+   "fingerprint": "10d0c65dc9eb",
+   "operation": "delete",
+   "entity": "Invoice",
+   "id": "20014"
+  },
+  {
+   "item_id": 16,
+   "fingerprint": "f803e52b4d8e",
+   "operation": "delete",
+   "entity": "Invoice",
+   "id": "20015"
+  },
+  {
+   "item_id": 17,
+   "fingerprint": "c19fd57a921e",
+   "operation": "delete",
+   "entity": "Invoice",
+   "id": "20016"
+  },
+  {
+   "item_id": 18,
+   "fingerprint": "92b7bf088cce",
+   "operation": "delete",
+   "entity": "Invoice",
+   "id": "20017"
+  },
+  {
+   "item_id": 19,
+   "fingerprint": "3672e65c00ff",
+   "operation": "delete",
+   "entity": "Invoice",
+   "id": "20018"
+  },
+  {
+   "item_id": 20,
+   "fingerprint": "460803951769",
+   "operation": "delete",
+   "entity": "Invoice",
+   "id": "20019"
+  },
+  {
+   "item_id": 21,
+   "fingerprint": "c89a0d0d19a8",
+   "operation": "delete",
+   "entity": "Invoice",
+   "id": "20020"
+  },
+  {
+   "item_id": 22,
+   "fingerprint": "001c51879184",
+   "operation": "delete",
+   "entity": "Invoice",
+   "id": "20021"
+  },
+  {
+   "item_id": 23,
+   "fingerprint": "9ea81b159898",
+   "operation": "delete",
+   "entity": "Invoice",
+   "id": "20022"
+  },
+  {
+   "item_id": 24,
+   "fingerprint": "6b6c57fc886f",
+   "operation": "delete",
+   "entity": "Invoice",
+   "id": "20023"
+  },
+  {
+   "item_id": 25,
+   "fingerprint": "0be12267c979",
+   "operation": "delete",
+   "entity": "Invoice",
+   "id": "20024"
+  },
+  {
+   "item_id": 26,
+   "fingerprint": "8fb268069a84",
+   "operation": "delete",
+   "entity": "Payment",
+   "id": "40000"
+  },
+  {
+   "item_id": 27,
+   "fingerprint": "40c5773adc08",
+   "operation": "delete",
+   "entity": "Payment",
+   "id": "40001"
+  },
+  {
+   "item_id": 28,
+   "fingerprint": "f723bfab49f2",
+   "operation": "delete",
+   "entity": "Payment",
+   "id": "40002"
+  },
+  {
+   "item_id": 29,
+   "fingerprint": "ec3775aae09f",
+   "operation": "delete",
+   "entity": "Payment",
+   "id": "40003"
+  },
+  {
+   "item_id": 30,
+   "fingerprint": "f903fb1da57c",
+   "operation": "delete",
+   "entity": "Payment",
+   "id": "40004"
+  },
+  {
+   "item_id": 31,
+   "fingerprint": "57a09dcd8843",
+   "operation": "delete",
+   "entity": "Payment",
+   "id": "40005"
+  },
+  {
+   "item_id": 32,
+   "fingerprint": "9fd86f6b8181",
+   "operation": "delete",
+   "entity": "Payment",
+   "id": "40006"
+  },
+  {
+   "item_id": 33,
+   "fingerprint": "861f7840d94a",
+   "operation": "delete",
+   "entity": "Payment",
+   "id": "40007"
+  },
+  {
+   "item_id": 34,
+   "fingerprint": "d408d496fdd8",
+   "operation": "delete",
+   "entity": "Payment",
+   "id": "40008"
+  },
+  {
+   "item_id": 35,
+   "fingerprint": "d5638d758f07",
+   "operation": "delete",
+   "entity": "Payment",
+   "id": "40009"
+  },
+  {
+   "item_id": 36,
+   "fingerprint": "2f077655cfc2",
+   "operation": "delete",
+   "entity": "Payment",
+   "id": "40010"
+  },
+  {
+   "item_id": 37,
+   "fingerprint": "19ba8f3afe09",
+   "operation": "delete",
+   "entity": "Payment",
+   "id": "40011"
+  },
+  {
+   "item_id": 38,
+   "fingerprint": "a4dbf5edeaa0",
+   "operation": "delete",
+   "entity": "Payment",
+   "id": "40012"
+  },
+  {
+   "item_id": 39,
+   "fingerprint": "eddd875ca7df",
+   "operation": "delete",
+   "entity": "Payment",
+   "id": "40013"
+  },
+  {
+   "item_id": 40,
+   "fingerprint": "0c1054a236c0",
+   "operation": "delete",
+   "entity": "Payment",
+   "id": "40014"
+  },
+  {
+   "item_id": 41,
+   "fingerprint": "989128346792",
+   "operation": "delete",
+   "entity": "Payment",
+   "id": "40015"
+  },
+  {
+   "item_id": 42,
+   "fingerprint": "0d757d2c6ce6",
+   "operation": "delete",
+   "entity": "Payment",
+   "id": "40016"
+  },
+  {
+   "item_id": 43,
+   "fingerprint": "e480c34fc79b",
+   "operation": "delete",
+   "entity": "Payment",
+   "id": "40017"
+  },
+  {
+   "item_id": 44,
+   "fingerprint": "562ff539ebdb",
+   "operation": "delete",
+   "entity": "Payment",
+   "id": "40018"
+  },
+  {
+   "item_id": 45,
+   "fingerprint": "823c50dc897f",
+   "operation": "delete",
+   "entity": "Payment",
+   "id": "40019"
+  },
+  {
+   "item_id": 46,
+   "fingerprint": "76ea975c5e22",
+   "operation": "delete",
+   "entity": "Payment",
+   "id": "40020"
+  },
+  {
+   "item_id": 47,
+   "fingerprint": "5a60fc7432a4",
+   "operation": "delete",
+   "entity": "Payment",
+   "id": "40021"
+  },
+  {
+   "item_id": 48,
+   "fingerprint": "bd3f1c0615e3",
+   "operation": "delete",
+   "entity": "Payment",
+   "id": "40022"
+  },
+  {
+   "item_id": 49,
+   "fingerprint": "df0d8ed925ac",
+   "operation": "delete",
+   "entity": "Payment",
+   "id": "40023"
+  },
+  {
+   "item_id": 50,
+   "fingerprint": "54db8a63d6af",
+   "operation": "delete",
+   "entity": "Payment",
+   "id": "40024"
+  },
+  {
+   "item_id": 51,
+   "fingerprint": "4832b3fe6994",
+   "operation": "delete",
+   "entity": "JournalEntry",
+   "id": "800"
+  },
+  {
+   "item_id": 52,
+   "fingerprint": "7cd3d229fe86",
+   "operation": "delete",
+   "entity": "JournalEntry",
+   "id": "801"
+  },
+  {
+   "item_id": 53,
+   "fingerprint": "7db301a3ed25",
+   "operation": "delete",
+   "entity": "JournalEntry",
+   "id": "802"
+  },
+  {
+   "item_id": 54,
+   "fingerprint": "aef274370c5c",
+   "operation": "delete",
+   "entity": "JournalEntry",
+   "id": "803"
+  },
+  {
+   "item_id": 55,
+   "fingerprint": "d36ae43ce622",
+   "operation": "delete",
+   "entity": "JournalEntry",
+   "id": "804"
+  },
+  {
+   "item_id": 56,
+   "fingerprint": "279774b7d763",
+   "operation": "delete",
+   "entity": "JournalEntry",
+   "id": "805"
+  },
+  {
+   "item_id": 57,
+   "fingerprint": "0af679fe362b",
+   "operation": "delete",
+   "entity": "JournalEntry",
+   "id": "806"
+  },
+  {
+   "item_id": 58,
+   "fingerprint": "ce938b1013c8",
+   "operation": "delete",
+   "entity": "JournalEntry",
+   "id": "807"
+  },
+  {
+   "item_id": 59,
+   "fingerprint": "fca54a510381",
+   "operation": "delete",
+   "entity": "JournalEntry",
+   "id": "808"
+  },
+  {
+   "item_id": 60,
+   "fingerprint": "e93c48b19ef3",
+   "operation": "delete",
+   "entity": "JournalEntry",
+   "id": "809"
+  }
+ ],
+ "warnings": [
+  "DELETE: every entry below is removed from the books. QuickBooks' API cannot restore a deleted entry.",
+  "23 of these 60 entries are linked to other entries (\"links\", \"in Deposit\"). QuickBooks decides what happens to those links."
+ ],
+ "closing_date": "2026-08-31",
+ "ledger_change_set": {
+  "id": "51e8cba3e5c34c97ba8eae2091a7aef2",
+  "schema": "qbo-change-set/4",
+  "layout": "record-rows",
+  "headline": "60 changes: 25 delete Invoice, 10 delete JournalEntry, 25 delete Payment",
+  "summary": "Delete the duplicate",
+  "status": "proposed",
+  "digest": "471244f6791ad26785cf6bf756d6aaa85da737e9377b66762929f0fb2d0e1fa2",
+  "fingerprint": "bd578b1c72af",
+  "count": 60,
+  "entity": "acme-co",
+  "period": "2026-10-31",
+  "record_rows": {
+   "kind": "remove",
+   "fields": [],
+   "count": 60,
+   "linked": 23,
+   "totals": [
+    {
+     "entity": "Invoice",
+     "currency": "",
+     "count": 25,
+     "total": "10,055.00",
+     "open": "7,328.00"
+    },
+    {
+     "entity": "JournalEntry",
+     "currency": "",
+     "count": 10,
+     "total": "4,110.30",
+     "open": ""
+    },
+    {
+     "entity": "Payment",
+     "currency": "",
+     "count": 25,
+     "total": "0.00",
+     "open": "0.00"
+    }
+   ],
+   "accounts": {
+    "accounts": [
+     {
+      "account": "6000 Job Costs:Job Cost 1000 (id 1000)",
+      "lines": 20,
+      "debit": "2,740.20",
+      "credit": "0.00"
+     },
+     {
+      "account": "6001 Job Costs:Job Cost 1001 (id 1001)",
+      "lines": 20,
+      "debit": "0.00",
+      "credit": "2,740.20"
+     },
+     {
+      "account": "6002 Job Costs:Job Cost 1002 (id 1002)",
+      "lines": 10,
+      "debit": "1,370.10",
+      "credit": "0.00"
+     },
+     {
+      "account": "6003 Job Costs:Job Cost 1003 (id 1003)",
+      "lines": 10,
+      "debit": "0.00",
+      "credit": "1,370.10"
+     }
+    ],
+    "other": null,
+    "total": {
+     "lines": 60,
+     "debit": "4,110.30",
+     "credit": "4,110.30"
+    }
+   }
+  },
+  "items": []
+ },
+ "show_line": "::estmere-changeset{preview_id=\"51e8cba3e5c34c97ba8eae2091a7aef2\" fingerprint=\"bd578b1c72af\"}",
+ "next": "FIRST write this line on its own in your message, with one sentence saying what is in it (the person's screen draws the change from it): ::estmere-changeset{preview_id=\"51e8cba3e5c34c97ba8eae2091a7aef2\" fingerprint=\"bd578b1c72af\"}. THEN, in that same message, call estmere_qbo_api_write with this preview_id and this change_set text, copied exactly. The person is asked for ONE yes there for the whole set. Nothing has been sent to QuickBooks."
+}

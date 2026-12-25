@@ -1,0 +1,28 @@
+{
+ "before-light": {
+  "folds": [],
+  "height": 465.5,
+  "pageErrors": [],
+  "fullHeight": 9533
+ },
+ "after-light": {
+  "folds": [],
+  "height": 558,
+  "pageErrors": [],
+  "fullHeight": 1281.0625,
+  "bundlePage": "3"
+ },
+ "before-dark": {
+  "folds": [],
+  "height": 465.5,
+  "pageErrors": [],
+  "fullHeight": 9533
+ },
+ "after-dark": {
+  "folds": [],
+  "height": 558,
+  "pageErrors": [],
+  "fullHeight": 1281.0625,
+  "bundlePage": "3"
+ }
+}

@@ -1,0 +1,1005 @@
+{
+ "operation": "preview",
+ "preview_id": "1f2b9a85b3d44e20ad80f1ed2037c798",
+ "expires_in_seconds": 1800,
+ "change_set": "QUICKBOOKS CHANGE SET [qbo-change-set/2] 20 changes fingerprint 4be35252d19c\nClient:  Acme Co (acme-co)\nCompany: Acme Co (realm 9130350000000001)\nBooks:   QuickBooks has the books closed through 2026-08-31 and refuses\n         changes on or before it\nSet:     20 update Payment. One yes approves ALL of them, in this order.\n============================================================================\nApply payments and credits to open charges: an existing payment's unapplied\namount (Pmt), or a new $0 payment's credit memo or credit JE, to the charges\nunder it. ONE signed column: charges +, credits -; each item nets to 0.00\nand every total is a net, so no money moves. Nothing else on an existing\npayment changes. A JE's open amount is the customer's on today's A/R aging\ndetail report.\nReason:  Re-apply the payment to its invoice\n----------------------------------------------------------------------------\nITEM DATE       PAYMENT | CUSTOMER\n        BEFORE   APPLIED     AFTER ENTRY        FINGERPRINT\n   1 2026-10-05 Pmt 41000 ref 700 | Customer 3000:Job 3000 | raises its\n     100.00 on Inv 21000 to 300.00\n        800.00    200.00    600.00 Inv 21000    40efe159c5ce\n       -350.00   -200.00   -150.00 Unapplied\n   2 2026-10-05 Pmt 41001 ref 701 | Customer 3001:Job 3001 | raises its\n     100.00 on Inv 21001 to 300.00\n        800.00    200.00    600.00 Inv 21001    552bf3674f94\n       -350.00   -200.00   -150.00 Unapplied\n   3 2026-10-05 Pmt 41002 ref 702 | Customer 3002:Job 3002 | raises its\n     100.00 on Inv 21002 to 300.00\n        800.00    200.00    600.00 Inv 21002    bf4ea609df7f\n       -350.00   -200.00   -150.00 Unapplied\n   4 2026-10-05 Pmt 41003 ref 703 | Customer 3003:Job 3003 | raises its\n     100.00 on Inv 21003 to 300.00\n        800.00    200.00    600.00 Inv 21003    2f272a03c10f\n       -350.00   -200.00   -150.00 Unapplied\n   5 2026-10-05 Pmt 41004 ref 704 | Customer 3004:Job 3004 | raises its\n     100.00 on Inv 21004 to 300.00\n        800.00    200.00    600.00 Inv 21004    a3a1f4a1aa74\n       -350.00   -200.00   -150.00 Unapplied\n   6 2026-10-05 Pmt 41005 ref 705 | Customer 3005:Job 3005 | raises its\n     100.00 on Inv 21005 to 300.00\n        800.00    200.00    600.00 Inv 21005    16de97038804\n       -350.00   -200.00   -150.00 Unapplied\n   7 2026-10-05 Pmt 41006 ref 706 | Customer 3006:Job 3006 | raises its\n     100.00 on Inv 21006 to 300.00\n        800.00    200.00    600.00 Inv 21006    2ac1ff12c967\n       -350.00   -200.00   -150.00 Unapplied\n   8 2026-10-05 Pmt 41007 ref 707 | Customer 3007:Job 3007 | raises its\n     100.00 on Inv 21007 to 300.00\n        800.00    200.00    600.00 Inv 21007    f698b1177e5c\n       -350.00   -200.00   -150.00 Unapplied\n   9 2026-10-05 Pmt 41008 ref 708 | Customer 3008:Job 3008 | raises its\n     100.00 on Inv 21008 to 300.00\n        800.00    200.00    600.00 Inv 21008    d20c6b6e462d\n       -350.00   -200.00   -150.00 Unapplied\n  10 2026-10-05 Pmt 41009 ref 709 | Customer 3009:Job 3009 | raises its\n     100.00 on Inv 21009 to 300.00\n        800.00    200.00    600.00 Inv 21009    b8145e5afbbb\n       -350.00   -200.00   -150.00 Unapplied\n  11 2026-10-05 Pmt 41010 ref 710 | Customer 3010:Job 3010 | raises its\n     100.00 on Inv 21010 to 300.00\n        800.00    200.00    600.00 Inv 21010    c6775b2c6df5\n       -350.00   -200.00   -150.00 Unapplied\n  12 2026-10-05 Pmt 41011 ref 711 | Customer 3011:Job 3011 | raises its\n     100.00 on Inv 21011 to 300.00\n        800.00    200.00    600.00 Inv 21011    664f590f69af\n       -350.00   -200.00   -150.00 Unapplied\n  13 2026-10-05 Pmt 41012 ref 712 | Customer 3012:Job 3012 | raises its\n     100.00 on Inv 21012 to 300.00\n        800.00    200.00    600.00 Inv 21012    54f0ad14d59e\n       -350.00   -200.00   -150.00 Unapplied\n  14 2026-10-05 Pmt 41013 ref 713 | Customer 3013:Job 3013 | raises its\n     100.00 on Inv 21013 to 300.00\n        800.00    200.00    600.00 Inv 21013    1545bf2308e9\n       -350.00   -200.00   -150.00 Unapplied\n  15 2026-10-05 Pmt 41014 ref 714 | Customer 3014:Job 3014 | raises its\n     100.00 on Inv 21014 to 300.00\n        800.00    200.00    600.00 Inv 21014    49c914cf92ee\n       -350.00   -200.00   -150.00 Unapplied\n  16 2026-10-05 Pmt 41015 ref 715 | Customer 3015:Job 3015 | raises its\n     100.00 on Inv 21015 to 300.00\n        800.00    200.00    600.00 Inv 21015    58f2e6fcebe4\n       -350.00   -200.00   -150.00 Unapplied\n  17 2026-10-05 Pmt 41016 ref 716 | Customer 3016:Job 3016 | raises its\n     100.00 on Inv 21016 to 300.00\n        800.00    200.00    600.00 Inv 21016    a4375fb7e7db\n       -350.00   -200.00   -150.00 Unapplied\n  18 2026-10-05 Pmt 41017 ref 717 | Customer 3017:Job 3017 | raises its\n     100.00 on Inv 21017 to 300.00\n        800.00    200.00    600.00 Inv 21017    050d1ab82dde\n       -350.00   -200.00   -150.00 Unapplied\n  19 2026-10-05 Pmt 41018 ref 718 | Customer 3018:Job 3018 | raises its\n     100.00 on Inv 21018 to 300.00\n        800.00    200.00    600.00 Inv 21018    04f47bcebd29\n       -350.00   -200.00   -150.00 Unapplied\n  20 2026-10-05 Pmt 41019 ref 719 | Customer 3019:Job 3019 | raises its\n     100.00 on Inv 21019 to 300.00\n        800.00    200.00    600.00 Inv 21019    7d76fda50793\n       -350.00   -200.00   -150.00 Unapplied\n----------------------------------------------------------------------------\nEntries (Id: number, date): Inv 21000: INV-21000, 2026-09-30; Inv 21001:\nINV-21001, 2026-09-30; Inv 21002: INV-21002, 2026-09-30; Inv 21003:\nINV-21003, 2026-09-30; Inv 21004: INV-21004, 2026-09-30; Inv 21005:\nINV-21005, 2026-09-30; Inv 21006: INV-21006, 2026-09-30; Inv 21007:\nINV-21007, 2026-09-30; Inv 21008: INV-21008, 2026-09-30; Inv 21009:\nINV-21009, 2026-09-30; Inv 21010: INV-21010, 2026-09-30; Inv 21011:\nINV-21011, 2026-09-30; Inv 21012: INV-21012, 2026-09-30; Inv 21013:\nINV-21013, 2026-09-30; Inv 21014: INV-21014, 2026-09-30; Inv 21015:\nINV-21015, 2026-09-30; Inv 21016: INV-21016, 2026-09-30; Inv 21017:\nINV-21017, 2026-09-30; Inv 21018: INV-21018, 2026-09-30; Inv 21019:\nINV-21019, 2026-09-30.\n----------------------------------------------------------------------------\n Net, 20 items      0.00\nCharges paid: 4,000.00. Credits used: -4,000.00. Net: 0.00. Used up in full:\n0 of 20 charges and credits (a JE counts once per customer). Unapplied left\non the 20 existing payments: 3,000.00.\n============================================================================\nNothing is sent to QuickBooks until you approve. Each change is checked,\nwritten and read back on its own; one can fail while the others go through.",
+ "fingerprint": "4be35252d19c",
+ "count": 20,
+ "items": [
+  {
+   "item_id": 1,
+   "fingerprint": "40efe159c5ce",
+   "operation": "update",
+   "entity": "Payment",
+   "id": "41000"
+  },
+  {
+   "item_id": 2,
+   "fingerprint": "552bf3674f94",
+   "operation": "update",
+   "entity": "Payment",
+   "id": "41001"
+  },
+  {
+   "item_id": 3,
+   "fingerprint": "bf4ea609df7f",
+   "operation": "update",
+   "entity": "Payment",
+   "id": "41002"
+  },
+  {
+   "item_id": 4,
+   "fingerprint": "2f272a03c10f",
+   "operation": "update",
+   "entity": "Payment",
+   "id": "41003"
+  },
+  {
+   "item_id": 5,
+   "fingerprint": "a3a1f4a1aa74",
+   "operation": "update",
+   "entity": "Payment",
+   "id": "41004"
+  },
+  {
+   "item_id": 6,
+   "fingerprint": "16de97038804",
+   "operation": "update",
+   "entity": "Payment",
+   "id": "41005"
+  },
+  {
+   "item_id": 7,
+   "fingerprint": "2ac1ff12c967",
+   "operation": "update",
+   "entity": "Payment",
+   "id": "41006"
+  },
+  {
+   "item_id": 8,
+   "fingerprint": "f698b1177e5c",
+   "operation": "update",
+   "entity": "Payment",
+   "id": "41007"
+  },
+  {
+   "item_id": 9,
+   "fingerprint": "d20c6b6e462d",
+   "operation": "update",
+   "entity": "Payment",
+   "id": "41008"
+  },
+  {
+   "item_id": 10,
+   "fingerprint": "b8145e5afbbb",
+   "operation": "update",
+   "entity": "Payment",
+   "id": "41009"
+  },
+  {
+   "item_id": 11,
+   "fingerprint": "c6775b2c6df5",
+   "operation": "update",
+   "entity": "Payment",
+   "id": "41010"
+  },
+  {
+   "item_id": 12,
+   "fingerprint": "664f590f69af",
+   "operation": "update",
+   "entity": "Payment",
+   "id": "41011"
+  },
+  {
+   "item_id": 13,
+   "fingerprint": "54f0ad14d59e",
+   "operation": "update",
+   "entity": "Payment",
+   "id": "41012"
+  },
+  {
+   "item_id": 14,
+   "fingerprint": "1545bf2308e9",
+   "operation": "update",
+   "entity": "Payment",
+   "id": "41013"
+  },
+  {
+   "item_id": 15,
+   "fingerprint": "49c914cf92ee",
+   "operation": "update",
+   "entity": "Payment",
+   "id": "41014"
+  },
+  {
+   "item_id": 16,
+   "fingerprint": "58f2e6fcebe4",
+   "operation": "update",
+   "entity": "Payment",
+   "id": "41015"
+  },
+  {
+   "item_id": 17,
+   "fingerprint": "a4375fb7e7db",
+   "operation": "update",
+   "entity": "Payment",
+   "id": "41016"
+  },
+  {
+   "item_id": 18,
+   "fingerprint": "050d1ab82dde",
+   "operation": "update",
+   "entity": "Payment",
+   "id": "41017"
+  },
+  {
+   "item_id": 19,
+   "fingerprint": "04f47bcebd29",
+   "operation": "update",
+   "entity": "Payment",
+   "id": "41018"
+  },
+  {
+   "item_id": 20,
+   "fingerprint": "7d76fda50793",
+   "operation": "update",
+   "entity": "Payment",
+   "id": "41019"
+  }
+ ],
+ "warnings": [],
+ "closing_date": "2026-08-31",
+ "ledger_change_set": {
+  "id": "1f2b9a85b3d44e20ad80f1ed2037c798",
+  "schema": "qbo-change-set/4",
+  "layout": "apply-ar",
+  "headline": "20 changes: 20 update Payment",
+  "summary": "Re-apply the payment to its invoice",
+  "status": "proposed",
+  "digest": "1752408b1bcd26aca6f0b37508209d2665935584dd48932db815596c52522632",
+  "fingerprint": "4be35252d19c",
+  "count": 20,
+  "entity": "acme-co",
+  "period": "2026-10-05",
+  "ar": {
+   "txn_type": "Payment",
+   "reason": "Re-apply the payment to its invoice",
+   "money_width": 9,
+   "entries": [
+    "Inv 21000: INV-21000, 2026-09-30",
+    "Inv 21001: INV-21001, 2026-09-30",
+    "Inv 21002: INV-21002, 2026-09-30",
+    "Inv 21003: INV-21003, 2026-09-30",
+    "Inv 21004: INV-21004, 2026-09-30",
+    "Inv 21005: INV-21005, 2026-09-30",
+    "Inv 21006: INV-21006, 2026-09-30",
+    "Inv 21007: INV-21007, 2026-09-30",
+    "Inv 21008: INV-21008, 2026-09-30",
+    "Inv 21009: INV-21009, 2026-09-30",
+    "Inv 21010: INV-21010, 2026-09-30",
+    "Inv 21011: INV-21011, 2026-09-30",
+    "Inv 21012: INV-21012, 2026-09-30",
+    "Inv 21013: INV-21013, 2026-09-30",
+    "Inv 21014: INV-21014, 2026-09-30",
+    "Inv 21015: INV-21015, 2026-09-30",
+    "Inv 21016: INV-21016, 2026-09-30",
+    "Inv 21017: INV-21017, 2026-09-30",
+    "Inv 21018: INV-21018, 2026-09-30",
+    "Inv 21019: INV-21019, 2026-09-30"
+   ],
+   "net": "0.00",
+   "charges": "4,000.00",
+   "credits": "-4,000.00",
+   "count": 20,
+   "items": 20,
+   "closed": 0,
+   "payments": 20,
+   "unapplied_left": "3,000.00",
+   "currency": null
+  },
+  "items": [
+   {
+    "id": 1,
+    "item_id": 1,
+    "fingerprint": "40efe159c5ce",
+    "operation": "update",
+    "txn_type": "Payment",
+    "txn_id": "41000",
+    "display": {
+     "kind": "apply",
+     "date": "2026-10-05",
+     "customer": "Customer 3000:Job 3000",
+     "customer_id": "3000",
+     "title": "Pmt 41000 ref 700 | Customer 3000:Job 3000 | raises its 100.00 on Inv 21000 to 300.00",
+     "net": "0.00",
+     "lines": [
+      {
+       "side": "charge",
+       "txn_type": "Invoice",
+       "txn_id": "21000",
+       "doc_number": "INV-21000",
+       "date": "2026-09-30",
+       "open_before": "800.00",
+       "applied": "200.00",
+       "open_after": "600.00",
+       "label": "Inv 21000"
+      },
+      {
+       "side": "credit",
+       "txn_type": "Payment",
+       "txn_id": "41000",
+       "doc_number": "",
+       "date": "2026-10-05",
+       "open_before": "-350.00",
+       "applied": "-200.00",
+       "open_after": "-150.00",
+       "label": "Unapplied"
+      }
+     ]
+    }
+   },
+   {
+    "id": 2,
+    "item_id": 2,
+    "fingerprint": "552bf3674f94",
+    "operation": "update",
+    "txn_type": "Payment",
+    "txn_id": "41001",
+    "display": {
+     "kind": "apply",
+     "date": "2026-10-05",
+     "customer": "Customer 3001:Job 3001",
+     "customer_id": "3001",
+     "title": "Pmt 41001 ref 701 | Customer 3001:Job 3001 | raises its 100.00 on Inv 21001 to 300.00",
+     "net": "0.00",
+     "lines": [
+      {
+       "side": "charge",
+       "txn_type": "Invoice",
+       "txn_id": "21001",
+       "doc_number": "INV-21001",
+       "date": "2026-09-30",
+       "open_before": "800.00",
+       "applied": "200.00",
+       "open_after": "600.00",
+       "label": "Inv 21001"
+      },
+      {
+       "side": "credit",
+       "txn_type": "Payment",
+       "txn_id": "41001",
+       "doc_number": "",
+       "date": "2026-10-05",
+       "open_before": "-350.00",
+       "applied": "-200.00",
+       "open_after": "-150.00",
+       "label": "Unapplied"
+      }
+     ]
+    }
+   },
+   {
+    "id": 3,
+    "item_id": 3,
+    "fingerprint": "bf4ea609df7f",
+    "operation": "update",
+    "txn_type": "Payment",
+    "txn_id": "41002",
+    "display": {
+     "kind": "apply",
+     "date": "2026-10-05",
+     "customer": "Customer 3002:Job 3002",
+     "customer_id": "3002",
+     "title": "Pmt 41002 ref 702 | Customer 3002:Job 3002 | raises its 100.00 on Inv 21002 to 300.00",
+     "net": "0.00",
+     "lines": [
+      {
+       "side": "charge",
+       "txn_type": "Invoice",
+       "txn_id": "21002",
+       "doc_number": "INV-21002",
+       "date": "2026-09-30",
+       "open_before": "800.00",
+       "applied": "200.00",
+       "open_after": "600.00",
+       "label": "Inv 21002"
+      },
+      {
+       "side": "credit",
+       "txn_type": "Payment",
+       "txn_id": "41002",
+       "doc_number": "",
+       "date": "2026-10-05",
+       "open_before": "-350.00",
+       "applied": "-200.00",
+       "open_after": "-150.00",
+       "label": "Unapplied"
+      }
+     ]
+    }
+   },
+   {
+    "id": 4,
+    "item_id": 4,
+    "fingerprint": "2f272a03c10f",
+    "operation": "update",
+    "txn_type": "Payment",
+    "txn_id": "41003",
+    "display": {
+     "kind": "apply",
+     "date": "2026-10-05",
+     "customer": "Customer 3003:Job 3003",
+     "customer_id": "3003",
+     "title": "Pmt 41003 ref 703 | Customer 3003:Job 3003 | raises its 100.00 on Inv 21003 to 300.00",
+     "net": "0.00",
+     "lines": [
+      {
+       "side": "charge",
+       "txn_type": "Invoice",
+       "txn_id": "21003",
+       "doc_number": "INV-21003",
+       "date": "2026-09-30",
+       "open_before": "800.00",
+       "applied": "200.00",
+       "open_after": "600.00",
+       "label": "Inv 21003"
+      },
+      {
+       "side": "credit",
+       "txn_type": "Payment",
+       "txn_id": "41003",
+       "doc_number": "",
+       "date": "2026-10-05",
+       "open_before": "-350.00",
+       "applied": "-200.00",
+       "open_after": "-150.00",
+       "label": "Unapplied"
+      }
+     ]
+    }
+   },
+   {
+    "id": 5,
+    "item_id": 5,
+    "fingerprint": "a3a1f4a1aa74",
+    "operation": "update",
+    "txn_type": "Payment",
+    "txn_id": "41004",
+    "display": {
+     "kind": "apply",
+     "date": "2026-10-05",
+     "customer": "Customer 3004:Job 3004",
+     "customer_id": "3004",
+     "title": "Pmt 41004 ref 704 | Customer 3004:Job 3004 | raises its 100.00 on Inv 21004 to 300.00",
+     "net": "0.00",
+     "lines": [
+      {
+       "side": "charge",
+       "txn_type": "Invoice",
+       "txn_id": "21004",
+       "doc_number": "INV-21004",
+       "date": "2026-09-30",
+       "open_before": "800.00",
+       "applied": "200.00",
+       "open_after": "600.00",
+       "label": "Inv 21004"
+      },
+      {
+       "side": "credit",
+       "txn_type": "Payment",
+       "txn_id": "41004",
+       "doc_number": "",
+       "date": "2026-10-05",
+       "open_before": "-350.00",
+       "applied": "-200.00",
+       "open_after": "-150.00",
+       "label": "Unapplied"
+      }
+     ]
+    }
+   },
+   {
+    "id": 6,
+    "item_id": 6,
+    "fingerprint": "16de97038804",
+    "operation": "update",
+    "txn_type": "Payment",
+    "txn_id": "41005",
+    "display": {
+     "kind": "apply",
+     "date": "2026-10-05",
+     "customer": "Customer 3005:Job 3005",
+     "customer_id": "3005",
+     "title": "Pmt 41005 ref 705 | Customer 3005:Job 3005 | raises its 100.00 on Inv 21005 to 300.00",
+     "net": "0.00",
+     "lines": [
+      {
+       "side": "charge",
+       "txn_type": "Invoice",
+       "txn_id": "21005",
+       "doc_number": "INV-21005",
+       "date": "2026-09-30",
+       "open_before": "800.00",
+       "applied": "200.00",
+       "open_after": "600.00",
+       "label": "Inv 21005"
+      },
+      {
+       "side": "credit",
+       "txn_type": "Payment",
+       "txn_id": "41005",
+       "doc_number": "",
+       "date": "2026-10-05",
+       "open_before": "-350.00",
+       "applied": "-200.00",
+       "open_after": "-150.00",
+       "label": "Unapplied"
+      }
+     ]
+    }
+   },
+   {
+    "id": 7,
+    "item_id": 7,
+    "fingerprint": "2ac1ff12c967",
+    "operation": "update",
+    "txn_type": "Payment",
+    "txn_id": "41006",
+    "display": {
+     "kind": "apply",
+     "date": "2026-10-05",
+     "customer": "Customer 3006:Job 3006",
+     "customer_id": "3006",
+     "title": "Pmt 41006 ref 706 | Customer 3006:Job 3006 | raises its 100.00 on Inv 21006 to 300.00",
+     "net": "0.00",
+     "lines": [
+      {
+       "side": "charge",
+       "txn_type": "Invoice",
+       "txn_id": "21006",
+       "doc_number": "INV-21006",
+       "date": "2026-09-30",
+       "open_before": "800.00",
+       "applied": "200.00",
+       "open_after": "600.00",
+       "label": "Inv 21006"
+      },
+      {
+       "side": "credit",
+       "txn_type": "Payment",
+       "txn_id": "41006",
+       "doc_number": "",
+       "date": "2026-10-05",
+       "open_before": "-350.00",
+       "applied": "-200.00",
+       "open_after": "-150.00",
+       "label": "Unapplied"
+      }
+     ]
+    }
+   },
+   {
+    "id": 8,
+    "item_id": 8,
+    "fingerprint": "f698b1177e5c",
+    "operation": "update",
+    "txn_type": "Payment",
+    "txn_id": "41007",
+    "display": {
+     "kind": "apply",
+     "date": "2026-10-05",
+     "customer": "Customer 3007:Job 3007",
+     "customer_id": "3007",
+     "title": "Pmt 41007 ref 707 | Customer 3007:Job 3007 | raises its 100.00 on Inv 21007 to 300.00",
+     "net": "0.00",
+     "lines": [
+      {
+       "side": "charge",
+       "txn_type": "Invoice",
+       "txn_id": "21007",
+       "doc_number": "INV-21007",
+       "date": "2026-09-30",
+       "open_before": "800.00",
+       "applied": "200.00",
+       "open_after": "600.00",
+       "label": "Inv 21007"
+      },
+      {
+       "side": "credit",
+       "txn_type": "Payment",
+       "txn_id": "41007",
+       "doc_number": "",
+       "date": "2026-10-05",
+       "open_before": "-350.00",
+       "applied": "-200.00",
+       "open_after": "-150.00",
+       "label": "Unapplied"
+      }
+     ]
+    }
+   },
+   {
+    "id": 9,
+    "item_id": 9,
+    "fingerprint": "d20c6b6e462d",
+    "operation": "update",
+    "txn_type": "Payment",
+    "txn_id": "41008",
+    "display": {
+     "kind": "apply",
+     "date": "2026-10-05",
+     "customer": "Customer 3008:Job 3008",
+     "customer_id": "3008",
+     "title": "Pmt 41008 ref 708 | Customer 3008:Job 3008 | raises its 100.00 on Inv 21008 to 300.00",
+     "net": "0.00",
+     "lines": [
+      {
+       "side": "charge",
+       "txn_type": "Invoice",
+       "txn_id": "21008",
+       "doc_number": "INV-21008",
+       "date": "2026-09-30",
+       "open_before": "800.00",
+       "applied": "200.00",
+       "open_after": "600.00",
+       "label": "Inv 21008"
+      },
+      {
+       "side": "credit",
+       "txn_type": "Payment",
+       "txn_id": "41008",
+       "doc_number": "",
+       "date": "2026-10-05",
+       "open_before": "-350.00",
+       "applied": "-200.00",
+       "open_after": "-150.00",
+       "label": "Unapplied"
+      }
+     ]
+    }
+   },
+   {
+    "id": 10,
+    "item_id": 10,
+    "fingerprint": "b8145e5afbbb",
+    "operation": "update",
+    "txn_type": "Payment",
+    "txn_id": "41009",
+    "display": {
+     "kind": "apply",
+     "date": "2026-10-05",
+     "customer": "Customer 3009:Job 3009",
+     "customer_id": "3009",
+     "title": "Pmt 41009 ref 709 | Customer 3009:Job 3009 | raises its 100.00 on Inv 21009 to 300.00",
+     "net": "0.00",
+     "lines": [
+      {
+       "side": "charge",
+       "txn_type": "Invoice",
+       "txn_id": "21009",
+       "doc_number": "INV-21009",
+       "date": "2026-09-30",
+       "open_before": "800.00",
+       "applied": "200.00",
+       "open_after": "600.00",
+       "label": "Inv 21009"
+      },
+      {
+       "side": "credit",
+       "txn_type": "Payment",
+       "txn_id": "41009",
+       "doc_number": "",
+       "date": "2026-10-05",
+       "open_before": "-350.00",
+       "applied": "-200.00",
+       "open_after": "-150.00",
+       "label": "Unapplied"
+      }
+     ]
+    }
+   },
+   {
+    "id": 11,
+    "item_id": 11,
+    "fingerprint": "c6775b2c6df5",
+    "operation": "update",
+    "txn_type": "Payment",
+    "txn_id": "41010",
+    "display": {
+     "kind": "apply",
+     "date": "2026-10-05",
+     "customer": "Customer 3010:Job 3010",
+     "customer_id": "3010",
+     "title": "Pmt 41010 ref 710 | Customer 3010:Job 3010 | raises its 100.00 on Inv 21010 to 300.00",
+     "net": "0.00",
+     "lines": [
+      {
+       "side": "charge",
+       "txn_type": "Invoice",
+       "txn_id": "21010",
+       "doc_number": "INV-21010",
+       "date": "2026-09-30",
+       "open_before": "800.00",
+       "applied": "200.00",
+       "open_after": "600.00",
+       "label": "Inv 21010"
+      },
+      {
+       "side": "credit",
+       "txn_type": "Payment",
+       "txn_id": "41010",
+       "doc_number": "",
+       "date": "2026-10-05",
+       "open_before": "-350.00",
+       "applied": "-200.00",
+       "open_after": "-150.00",
+       "label": "Unapplied"
+      }
+     ]
+    }
+   },
+   {
+    "id": 12,
+    "item_id": 12,
+    "fingerprint": "664f590f69af",
+    "operation": "update",
+    "txn_type": "Payment",
+    "txn_id": "41011",
+    "display": {
+     "kind": "apply",
+     "date": "2026-10-05",
+     "customer": "Customer 3011:Job 3011",
+     "customer_id": "3011",
+     "title": "Pmt 41011 ref 711 | Customer 3011:Job 3011 | raises its 100.00 on Inv 21011 to 300.00",
+     "net": "0.00",
+     "lines": [
+      {
+       "side": "charge",
+       "txn_type": "Invoice",
+       "txn_id": "21011",
+       "doc_number": "INV-21011",
+       "date": "2026-09-30",
+       "open_before": "800.00",
+       "applied": "200.00",
+       "open_after": "600.00",
+       "label": "Inv 21011"
+      },
+      {
+       "side": "credit",
+       "txn_type": "Payment",
+       "txn_id": "41011",
+       "doc_number": "",
+       "date": "2026-10-05",
+       "open_before": "-350.00",
+       "applied": "-200.00",
+       "open_after": "-150.00",
+       "label": "Unapplied"
+      }
+     ]
+    }
+   },
+   {
+    "id": 13,
+    "item_id": 13,
+    "fingerprint": "54f0ad14d59e",
+    "operation": "update",
+    "txn_type": "Payment",
+    "txn_id": "41012",
+    "display": {
+     "kind": "apply",
+     "date": "2026-10-05",
+     "customer": "Customer 3012:Job 3012",
+     "customer_id": "3012",
+     "title": "Pmt 41012 ref 712 | Customer 3012:Job 3012 | raises its 100.00 on Inv 21012 to 300.00",
+     "net": "0.00",
+     "lines": [
+      {
+       "side": "charge",
+       "txn_type": "Invoice",
+       "txn_id": "21012",
+       "doc_number": "INV-21012",
+       "date": "2026-09-30",
+       "open_before": "800.00",
+       "applied": "200.00",
+       "open_after": "600.00",
+       "label": "Inv 21012"
+      },
+      {
+       "side": "credit",
+       "txn_type": "Payment",
+       "txn_id": "41012",
+       "doc_number": "",
+       "date": "2026-10-05",
+       "open_before": "-350.00",
+       "applied": "-200.00",
+       "open_after": "-150.00",
+       "label": "Unapplied"
+      }
+     ]
+    }
+   },
+   {
+    "id": 14,
+    "item_id": 14,
+    "fingerprint": "1545bf2308e9",
+    "operation": "update",
+    "txn_type": "Payment",
+    "txn_id": "41013",
+    "display": {
+     "kind": "apply",
+     "date": "2026-10-05",
+     "customer": "Customer 3013:Job 3013",
+     "customer_id": "3013",
+     "title": "Pmt 41013 ref 713 | Customer 3013:Job 3013 | raises its 100.00 on Inv 21013 to 300.00",
+     "net": "0.00",
+     "lines": [
+      {
+       "side": "charge",
+       "txn_type": "Invoice",
+       "txn_id": "21013",
+       "doc_number": "INV-21013",
+       "date": "2026-09-30",
+       "open_before": "800.00",
+       "applied": "200.00",
+       "open_after": "600.00",
+       "label": "Inv 21013"
+      },
+      {
+       "side": "credit",
+       "txn_type": "Payment",
+       "txn_id": "41013",
+       "doc_number": "",
+       "date": "2026-10-05",
+       "open_before": "-350.00",
+       "applied": "-200.00",
+       "open_after": "-150.00",
+       "label": "Unapplied"
+      }
+     ]
+    }
+   },
+   {
+    "id": 15,
+    "item_id": 15,
+    "fingerprint": "49c914cf92ee",
+    "operation": "update",
+    "txn_type": "Payment",
+    "txn_id": "41014",
+    "display": {
+     "kind": "apply",
+     "date": "2026-10-05",
+     "customer": "Customer 3014:Job 3014",
+     "customer_id": "3014",
+     "title": "Pmt 41014 ref 714 | Customer 3014:Job 3014 | raises its 100.00 on Inv 21014 to 300.00",
+     "net": "0.00",
+     "lines": [
+      {
+       "side": "charge",
+       "txn_type": "Invoice",
+       "txn_id": "21014",
+       "doc_number": "INV-21014",
+       "date": "2026-09-30",
+       "open_before": "800.00",
+       "applied": "200.00",
+       "open_after": "600.00",
+       "label": "Inv 21014"
+      },
+      {
+       "side": "credit",
+       "txn_type": "Payment",
+       "txn_id": "41014",
+       "doc_number": "",
+       "date": "2026-10-05",
+       "open_before": "-350.00",
+       "applied": "-200.00",
+       "open_after": "-150.00",
+       "label": "Unapplied"
+      }
+     ]
+    }
+   },
+   {
+    "id": 16,
+    "item_id": 16,
+    "fingerprint": "58f2e6fcebe4",
+    "operation": "update",
+    "txn_type": "Payment",
+    "txn_id": "41015",
+    "display": {
+     "kind": "apply",
+     "date": "2026-10-05",
+     "customer": "Customer 3015:Job 3015",
+     "customer_id": "3015",
+     "title": "Pmt 41015 ref 715 | Customer 3015:Job 3015 | raises its 100.00 on Inv 21015 to 300.00",
+     "net": "0.00",
+     "lines": [
+      {
+       "side": "charge",
+       "txn_type": "Invoice",
+       "txn_id": "21015",
+       "doc_number": "INV-21015",
+       "date": "2026-09-30",
+       "open_before": "800.00",
+       "applied": "200.00",
+       "open_after": "600.00",
+       "label": "Inv 21015"
+      },
+      {
+       "side": "credit",
+       "txn_type": "Payment",
+       "txn_id": "41015",
+       "doc_number": "",
+       "date": "2026-10-05",
+       "open_before": "-350.00",
+       "applied": "-200.00",
+       "open_after": "-150.00",
+       "label": "Unapplied"
+      }
+     ]
+    }
+   },
+   {
+    "id": 17,
+    "item_id": 17,
+    "fingerprint": "a4375fb7e7db",
+    "operation": "update",
+    "txn_type": "Payment",
+    "txn_id": "41016",
+    "display": {
+     "kind": "apply",
+     "date": "2026-10-05",
+     "customer": "Customer 3016:Job 3016",
+     "customer_id": "3016",
+     "title": "Pmt 41016 ref 716 | Customer 3016:Job 3016 | raises its 100.00 on Inv 21016 to 300.00",
+     "net": "0.00",
+     "lines": [
+      {
+       "side": "charge",
+       "txn_type": "Invoice",
+       "txn_id": "21016",
+       "doc_number": "INV-21016",
+       "date": "2026-09-30",
+       "open_before": "800.00",
+       "applied": "200.00",
+       "open_after": "600.00",
+       "label": "Inv 21016"
+      },
+      {
+       "side": "credit",
+       "txn_type": "Payment",
+       "txn_id": "41016",
+       "doc_number": "",
+       "date": "2026-10-05",
+       "open_before": "-350.00",
+       "applied": "-200.00",
+       "open_after": "-150.00",
+       "label": "Unapplied"
+      }
+     ]
+    }
+   },
+   {
+    "id": 18,
+    "item_id": 18,
+    "fingerprint": "050d1ab82dde",
+    "operation": "update",
+    "txn_type": "Payment",
+    "txn_id": "41017",
+    "display": {
+     "kind": "apply",
+     "date": "2026-10-05",
+     "customer": "Customer 3017:Job 3017",
+     "customer_id": "3017",
+     "title": "Pmt 41017 ref 717 | Customer 3017:Job 3017 | raises its 100.00 on Inv 21017 to 300.00",
+     "net": "0.00",
+     "lines": [
+      {
+       "side": "charge",
+       "txn_type": "Invoice",
+       "txn_id": "21017",
+       "doc_number": "INV-21017",
+       "date": "2026-09-30",
+       "open_before": "800.00",
+       "applied": "200.00",
+       "open_after": "600.00",
+       "label": "Inv 21017"
+      },
+      {
+       "side": "credit",
+       "txn_type": "Payment",
+       "txn_id": "41017",
+       "doc_number": "",
+       "date": "2026-10-05",
+       "open_before": "-350.00",
+       "applied": "-200.00",
+       "open_after": "-150.00",
+       "label": "Unapplied"
+      }
+     ]
+    }
+   },
+   {
+    "id": 19,
+    "item_id": 19,
+    "fingerprint": "04f47bcebd29",
+    "operation": "update",
+    "txn_type": "Payment",
+    "txn_id": "41018",
+    "display": {
+     "kind": "apply",
+     "date": "2026-10-05",
+     "customer": "Customer 3018:Job 3018",
+     "customer_id": "3018",
+     "title": "Pmt 41018 ref 718 | Customer 3018:Job 3018 | raises its 100.00 on Inv 21018 to 300.00",
+     "net": "0.00",
+     "lines": [
+      {
+       "side": "charge",
+       "txn_type": "Invoice",
+       "txn_id": "21018",
+       "doc_number": "INV-21018",
+       "date": "2026-09-30",
+       "open_before": "800.00",
+       "applied": "200.00",
+       "open_after": "600.00",
+       "label": "Inv 21018"
+      },
+      {
+       "side": "credit",
+       "txn_type": "Payment",
+       "txn_id": "41018",
+       "doc_number": "",
+       "date": "2026-10-05",
+       "open_before": "-350.00",
+       "applied": "-200.00",
+       "open_after": "-150.00",
+       "label": "Unapplied"
+      }
+     ]
+    }
+   },
+   {
+    "id": 20,
+    "item_id": 20,
+    "fingerprint": "7d76fda50793",
+    "operation": "update",
+    "txn_type": "Payment",
+    "txn_id": "41019",
+    "display": {
+     "kind": "apply",
+     "date": "2026-10-05",
+     "customer": "Customer 3019:Job 3019",
+     "customer_id": "3019",
+     "title": "Pmt 41019 ref 719 | Customer 3019:Job 3019 | raises its 100.00 on Inv 21019 to 300.00",
+     "net": "0.00",
+     "lines": [
+      {
+       "side": "charge",
+       "txn_type": "Invoice",
+       "txn_id": "21019",
+       "doc_number": "INV-21019",
+       "date": "2026-09-30",
+       "open_before": "800.00",
+       "applied": "200.00",
+       "open_after": "600.00",
+       "label": "Inv 21019"
+      },
+      {
+       "side": "credit",
+       "txn_type": "Payment",
+       "txn_id": "41019",
+       "doc_number": "",
+       "date": "2026-10-05",
+       "open_before": "-350.00",
+       "applied": "-200.00",
+       "open_after": "-150.00",
+       "label": "Unapplied"
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "show_line": "::estmere-changeset{preview_id=\"1f2b9a85b3d44e20ad80f1ed2037c798\" fingerprint=\"4be35252d19c\"}",
+ "next": "FIRST write this line on its own in your message, with one sentence saying what is in it (the person's screen draws the change from it): ::estmere-changeset{preview_id=\"1f2b9a85b3d44e20ad80f1ed2037c798\" fingerprint=\"4be35252d19c\"}. THEN, in that same message, call estmere_qbo_api_write with this preview_id and this change_set text, copied exactly. The person is asked for ONE yes there for the whole set. Nothing has been sent to QuickBooks."
+}

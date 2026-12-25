@@ -32,8 +32,10 @@ const ENTRY_SUMMARY_LAYOUT = 'entry-summary';
 const SCHEMAS = new Set([CHANGE_SET_SCHEMA, CARD_SCHEMA, UNIFORM_SCHEMA]);
 /** The most changes one set may hold: the gateway's set size is a setting (2 to 200, RJ Dec 7); the card's 300-line block decides what fits. */
 const MAX_ITEMS = 200;
-const MAX_TEXT = 32_000; // the gateway refuses a card over 30000 characters, so nothing it makes is cut here
-const MAX_TEXT_LINES = 400;
+// The card ceiling is being raised to 600 lines / 60,000 characters (Estmere's own Hermes patch, Dec 24; a bundle's text is a setting up to that), so nothing
+// the gateway makes is cut here.
+const MAX_TEXT = 64_000;
+const MAX_TEXT_LINES = 700;
 const MAX_LINES = 200;
 const MAX_FIELDS = 120;
 const MAX_STRING = 1_000;
@@ -364,6 +366,22 @@ function parseChangeSetCard(raw) {
         return null;
     }
     const ledgerItems = Array.isArray(raw.ledger.items) ? raw.ledger.items : [];
+    // `/4` layouts whose rows are in the text only (Dec 24): the payload's `items` is empty on purpose
+    if (raw.schema === UNIFORM_SCHEMA && raw.ledger.schema === UNIFORM_SCHEMA && ledgerItems.length === 0) {
+        if (raw.ledger.layout === RECORD_ROWS_LAYOUT) {
+            return parseRecordRowsCard(raw);
+        }
+        if (raw.ledger.layout === ENTRY_ROWS_LAYOUT) {
+            return parseEntryRowsCard(raw);
+        }
+        if (raw.ledger.layout === AR_LAYOUT) {
+            return parseArRowsCard(raw);
+        }
+        if (raw.ledger.layout === BUNDLE_LAYOUT) {
+            return parseBundleCard(raw);
+        }
+        return null;
+    }
     if (ledgerItems.length < 1 || ledgerItems.length > MAX_ITEMS || !ledgerItems.every(isObj)) {
         return null;
     }
@@ -512,6 +530,13 @@ function previewFromEvent(event) {
         const ledger = obj.ledger_change_set;
         if (isPreviewId(obj.preview_id) && typeof text === 'string' && text.length > 0 && text.length <= MAX_TEXT && isObj(ledger) && SCHEMAS.has(ledger.schema)) {
             const wire = { fingerprint: typeof obj.fingerprint === 'string' ? obj.fingerprint : '', ledger, schema: ledger.schema, text };
+            // the result's own items (ids and fingerprints: the rows layouts carry them nowhere else) and a bundle's sets (Dec 24)
+            if (Array.isArray(obj.items) && obj.items.length <= MAX_ROW_ITEMS * 2) {
+                wire.resultItems = obj.items.filter(isObj).map(item => ({ item_id: item.item_id, fingerprint: safeText(item.fingerprint) }));
+            }
+            if (Array.isArray(obj.sets) && obj.sets.length <= MAX_BUNDLE_SETS) {
+                wire.sets = obj.sets;
+            }
             if (parseChangeSetCard(wire)) {
                 // the review PDF/CSV the gateway staged for a summarized set (Dec 22): metadata only, read by review-files.js against the set fingerprint
                 if (isObj(obj.review_files)) {
@@ -2170,6 +2195,772 @@ function previewIdNamed(command) {
 /** True when `command` (a pending approval's text) is the approval for exactly this gateway text. */
 function isApprovalFor(command, previewText) {
     return typeof command === 'string' && WRITE_TOOL_LINE.test(command) && normText(command).includes(normText(previewText));
+}
+
+// -- `/4`, Dec 24: record-rows and entry-rows (rows only in the text), apply-ar without items, and bundles of sets ---------------------
+// SCHEMA-batch.md (gateway branch estmere/qbo-bundles): a `record-rows` or `entry-rows` payload carries the set's facts (counts, totals, notes) and an EMPTY
+// `items`; the rows are in `change_set` only and the ids and fingerprints in the result's own `items`. A large `apply-ar` card can come the same way. So these
+// cards are drawn FROM THE TEXT: every line is read and placed, each row is rebuilt with the gateway's own wrapping and compared line for line, the rows must
+// add up to the TOTALS table, the TOTALS table must be the payload's, and each row's fingerprint must be the result's own for that item. Anything else: the
+// native card. A `bundle` is several sets under one approval: one page per set, each page read by the card of its own layout.
+const RECORD_ROWS_LAYOUT = 'record-rows';
+const ENTRY_ROWS_LAYOUT = 'entry-rows';
+const BUNDLE_LAYOUT = 'bundle';
+const ROWS_FIRST = /^QUICKBOOKS CHANGE SET \[qbo-change-set\/2\] (\d+) (?:changes|items) fingerprint ([0-9a-f]{12})$/;
+const ROW_START = /^ {0,3}(\d{1,3}) ([0-9a-f]{12}) /;
+const MAX_ROW_ITEMS = 150;
+const ROW_OPS = ['create', 'update', 'delete', 'void'];
+const RR_TOTALS_HEAD = `${'TOTALS'.padEnd(30)} ${'Entries'.padStart(8)} ${'Total'.padStart(16)} ${'Open now'.padStart(16)}`;
+const ER_TOTALS_HEAD = `${'TOTALS'.padEnd(34)} ${'Entries'.padStart(7)} ${'Now'.padStart(16)} ${'After'.padStart(16)}`;
+const ACCOUNTS_TITLE = 'ACCOUNTS THE JOURNAL ENTRIES BELOW TOUCH (all their lines together)';
+const ACCOUNTS_HEAD = `${'Account'.padEnd(40)} ${'Lines'.padStart(5)} ${'Debit'.padStart(14)} ${'Credit'.padStart(14)}`;
+const ER_HEAD = `ITEM FINGERPRINT  ${'DATE'.padEnd(10)} ENTRY | NAME | TOTAL`;
+const ER_ACCOUNT_HEAD = `       ${'ACCOUNT'.padEnd(33)} Lines${'Debit'.padStart(14)} ${'Credit'.padStart(14)}`;
+const ER_STATEMENT = 'One row per entry, then its lines (L1 = line 1): for an update only the lines it changes, now -> new; nothing else on the entry changes. Every field '
+    + 'sent is in the review PDF and CSV (when available) and is covered by the fingerprints.';
+const RR_STATEMENT = 'One row per entry; every field of every entry as it is now is in the review PDF and CSV (when available) and is covered by the fingerprints.';
+const RR_MINUS = ' An amount with a minus sign is a credit or refund.';
+const RR_SHORT = ' A name shortened with "..." is whole in those files.';
+const BUNDLE_FIRST = /^QUICKBOOKS CHANGE BUNDLE \[qbo-change-set\/2\] (\d+) sets fingerprint ([0-9a-f]{12})$/;
+const PAGE_RULE = '#'.repeat(WIDTH);
+const BUNDLE_HEAD_ROW = /^(Client|Company|Bundle): {1,}\S/;
+const MAX_BUNDLE_SETS = 20;
+/** `cs.wrapped(prefix, text)`: the prefix, then continuation lines indented under the text. */
+const gwWrapped = (prefix, text) => {
+    const lines = pyWrap(text, WIDTH, prefix, ' '.repeat(cp(prefix).length));
+    return lines.length ? lines : [prefix];
+};
+/** The result's own items' fingerprints, in order (the rows layouts carry none in the payload), or null when the result had none (a bundle's page). */
+const resultFingerprints = raw => (Array.isArray(raw.resultItems) ? raw.resultItems.map(item => (isObj(item) ? safeText(item.fingerprint) : '')) : null);
+const sumCents = values => values.reduce((total, v) => total + textCents(v), 0);
+/** The head every rows card shares: count and fingerprint from the first line, the Client/Company/Books/Set rows, the footer after the last heavy rule. */
+function rowsHead(raw, layout) {
+    const ledger = isObj(raw.ledger) ? raw.ledger : null;
+    const text = safeBlock(raw.text);
+    const lines = text.split('\n');
+    const first = ROWS_FIRST.exec(lines[0] ?? '');
+    const heavyAt = lines.indexOf(HEAVY);
+    const lastHeavy = lines.lastIndexOf(HEAVY);
+    if (!first || heavyAt < 2 || lastHeavy <= heavyAt) {
+        return null;
+    }
+    const count = Number(first[1]);
+    if (count < 2 || count > MAX_ROW_ITEMS) {
+        return null;
+    }
+    const fingerprint = first[2];
+    const problems = [];
+    if (ledger) {
+        if (ledger.count !== count) {
+            problems.push('the text and the drawing model count a different number of changes');
+        }
+        if (ledger.fingerprint !== fingerprint) {
+            problems.push('the drawing model and the text carry different fingerprints');
+        }
+        if (ledger.layout !== layout || (Array.isArray(ledger.items) && ledger.items.length)) {
+            problems.push('the drawing model is not this layout');
+        }
+    }
+    if (typeof raw.fingerprint === 'string' && raw.fingerprint !== '' && raw.fingerprint !== fingerprint) {
+        problems.push('the preview result and the text carry different fingerprints');
+    }
+    const headLines = lines.slice(1, heavyAt);
+    if (!headLines.every(line => HEAD_ROW.test(line) || /^ {9}\S/.test(line))) {
+        problems.push('the head of the text has a line this card does not read');
+    }
+    const footer = pyWrap(COMPACT_FOOTER, WIDTH);
+    if (lines.length !== lastHeavy + 1 + footer.length || footer.some((line, i) => lines[lastHeavy + 1 + i] !== line)) {
+        problems.push('the text does not end with the footer this card reads');
+    }
+    return { count, fingerprint, headLines, lines, problems, text, heavyAt, lastHeavy, ledger };
+}
+/** The head's Set row must be the rows' own counts (`3 delete Invoice, ...`), wrapped as the gateway wraps it; returns the headline. */
+function rowsSetRow(rows, count, headLines, ledger, problems) {
+    const counts = {};
+    for (const row of rows) {
+        counts[`${row.operation} ${row.entity}`] = (counts[`${row.operation} ${row.entity}`] || 0) + 1;
+    }
+    const kinds = Object.keys(counts).sort().map(k => `${counts[k]} ${k}`).join(', ');
+    const setRow = gwWrapped('Set:     ', `${kinds}. One yes approves ALL of them, in this order.`);
+    const setAt = headLines.findIndex(line => /^Set: /.test(line));
+    if (setAt < 0 || setRow.some((line, i) => headLines[setAt + i] !== line) || /^ {9}\S/.test(headLines[setAt + setRow.length] ?? '')) {
+        problems.push('the head\'s Set row is not the rows of this set');
+    }
+    const headline = `${count} changes: ${kinds}`;
+    if (ledger && ledger.headline !== headline) {
+        problems.push('the drawing model\'s headline is not the set the text shows');
+    }
+    return headline;
+}
+/** The one operation the head's Set row names when the rows do not each say theirs (every row the same operation), or ''. */
+function setOperation(headLines) {
+    const at = headLines.findIndex(line => /^Set: /.test(line));
+    if (at < 0) {
+        return '';
+    }
+    let row = headLines[at].slice(9);
+    for (let i = at + 1; i < headLines.length && /^ {9}\S/.test(headLines[i]); i++) {
+        row += ` ${headLines[i].trim()}`;
+    }
+    const ops = new Set([...row.matchAll(/(?:^|, )\d+ (create|update|delete|void) /g)].map(m => m[1]));
+    return ops.size === 1 ? [...ops][0] : '';
+}
+/** Sections of the text between rules: [{start, lines}] from after the first heavy rule to the last one. */
+function rowsSections(head) {
+    const out = [];
+    let start = head.heavyAt + 1;
+    for (let i = start; i <= head.lastHeavy; i++) {
+        if (i === head.lastHeavy || head.lines[i] === RULE) {
+            out.push({ start, lines: head.lines.slice(start, i) });
+            start = i + 1;
+        }
+    }
+    return out;
+}
+/** Rows that start at a `ROW_START` line and continue on lines indented exactly `indent` (or by the sub-row patterns), from `lines`. */
+function groupRows(lines, start, problems, isMore) {
+    const rows = [];
+    lines.forEach((line, i) => {
+        if (ROW_START.test(line)) {
+            rows.push({ at: start + i, lines: [line] });
+        }
+        else if (rows.length && isMore(line)) {
+            rows[rows.length - 1].lines.push(line);
+        }
+        else {
+            problems.push(`line ${start + i + 1} of the text is not a row this card reads`);
+        }
+    });
+    return rows;
+}
+/** The TOTALS table of a rows card, fixed columns, rebuilt and compared. `cols`: [label width, then the right-aligned columns' widths]. */
+function readTotals(section, headText, cols, problems) {
+    if (section.lines[0] !== headText) {
+        problems.push('the TOTALS table is not where this card reads it');
+        return [];
+    }
+    return section.lines.slice(1).map(line => {
+        const values = [];
+        let at = cols[0];
+        values.push(line.slice(0, cols[0]).trimEnd());
+        for (const w of cols.slice(1)) {
+            values.push(line.slice(at + 1, at + 1 + w).trim());
+            at += 1 + w;
+        }
+        const rebuilt = [padRight(values[0], cols[0]), ...values.slice(1).map((v, k) => padLeft(v, cols[k + 1]))].join(' ').trimEnd();
+        if (rebuilt !== line || !/^\d+$/.test(values[1])) {
+            problems.push('a TOTALS row is not one this card reads');
+        }
+        return values;
+    });
+}
+/** A TOTALS label: `Invoice`, `Purchase credits`, `delete Invoice`, with ` (USD)` / ` (no currency)` when the set has several currencies. */
+function totalsLabel(label) {
+    const m = /^(.*) \(([A-Z]{3}|no currency)\)$/.exec(label);
+    return m ? { group: m[1], currency: m[2] === 'no currency' ? '' : m[2] } : { group: label, currency: '' };
+}
+/** `Entity id (doc)` and, for a purchase, the direction (`charge` / `credit`): the group a row is totalled in. */
+function rowGroup(entity, parts) {
+    return entity === 'Purchase' && /^(charge|credit)$/.test(parts[1] ?? '') ? `Purchase ${parts[1]}s` : entity;
+}
+
+/**
+ * `record-rows`: one row per entry (deletes and voids of any entities, or updates that send only header fields), the TOTALS table (credits and refunds
+ * negative; purchases as charges and credits), for journal-entry deletes the accounts they touch. Read from the text (see above).
+ */
+function parseRecordRowsCard(raw) {
+    const head = rowsHead(raw, RECORD_ROWS_LAYOUT);
+    if (!head) {
+        return null;
+    }
+    const { count, fingerprint, headLines, lines, problems, text, ledger } = head;
+    const rr = ledger ? (isObj(ledger.record_rows) ? ledger.record_rows : null) : null;
+    if (ledger && !rr) {
+        return null;
+    }
+    const sections = rowsSections(head);
+    // intro (warnings, statement, reason) | TOTALS | [ACCOUNTS] | rows
+    if (sections.length !== 3 && sections.length !== 4) {
+        return null;
+    }
+    const [intro, totalsSection] = sections;
+    const accountsSection = sections.length === 4 ? sections[2] : null;
+    const rowsSection = sections[sections.length - 1];
+    // -- intro: `*** ... ***` warnings, the statement, `Reason:`
+    const warnings = [];
+    const statementLines = [];
+    const reasonLines = [];
+    let mode = '';
+    for (const line of intro.lines) {
+        if (mode !== 'warning' && line.startsWith('*** ')) {
+            warnings.push(line);
+            mode = line.endsWith(' ***') ? '' : 'warning';
+        }
+        else if (mode === 'warning') {
+            warnings[warnings.length - 1] += ` ${line}`;
+            mode = line.endsWith(' ***') ? '' : 'warning';
+        }
+        else if (line.startsWith('Reason:  ')) {
+            reasonLines.push(line);
+            mode = 'reason';
+        }
+        else if (mode === 'reason' && /^ {9}\S/.test(line)) {
+            reasonLines.push(line);
+        }
+        else if (!reasonLines.length) {
+            statementLines.push(line);
+        }
+        else {
+            problems.push('the head of the rows has a line this card does not read');
+        }
+    }
+    const warningTexts = warnings.map(w => w.slice(4, -4));
+    const statement = statementLines.join(' ');
+    const reason = reasonLines.map((line, i) => (i ? line.trim() : line.slice(9))).join(' ');
+    // -- the rows
+    const header = rowsSection.lines[0] ?? '';
+    const hm = /^ITEM FINGERPRINT {2}(DATE NOW -> NEW DATE|DATE)( +)TOTAL ENTRY \| NAME$/.exec(header);
+    if (!hm) {
+        return null;
+    }
+    const dateWidth = hm[1] === 'DATE' ? 10 : 24;
+    const moneyWidth = header.indexOf(' ENTRY | NAME') - (18 + dateWidth + 1);
+    if (moneyWidth < 5 || cp(header).length !== header.length || padRight(hm[1], dateWidth) + ' ' + padLeft('TOTAL', moneyWidth) !== header.slice(18, 18 + dateWidth + 1 + moneyWidth)) {
+        return null;
+    }
+    const grouped = groupRows(rowsSection.lines.slice(1), rowsSection.start + 1, problems, line => /^ {5}\S/.test(line));
+    const one = setOperation(headLines);
+    const fps = resultFingerprints(raw);
+    const items = grouped.map((g, index) => {
+        const line = g.lines[0];
+        const m = ROW_START.exec(line);
+        const date = line.slice(18, 18 + dateWidth).trimEnd();
+        const total = line.slice(19 + dateWidth, 19 + dateWidth + moneyWidth).trim();
+        const prefix = `${padLeft(m[1], 4)} ${m[2]} ${padRight(date, dateWidth)} ${padLeft(total, moneyWidth)} `;
+        const description = [line.slice(prefix.length), ...g.lines.slice(1).map(more => more.trim())].join(' ');
+        const parts = description.split(' | ');
+        const what = /^(?:(DELETE|VOID|UPDATE) )?([A-Za-z]+) (\d{1,18})(?: \((.*)\))?$/.exec(parts[0]) || [];
+        const operation = what[1] ? what[1].toLowerCase() : one;
+        const row = {
+            uniform: true, matches: false, lines: [], beforeLines: [], position: index + 1, fingerprint: m[2], date, total, parts, description, operation, entity: what[2] || '', txnId: what[3] || '',
+            docNumber: what[4] || '', fieldsMore: 0, linked: parts.some(p => /^in Deposit /.test(p) || /^\d+ links?$/.test(p))
+        };
+        const rebuilt = pyWrap(description, WIDTH, prefix, ' '.repeat(5));
+        if (!line.startsWith(prefix) || rebuilt.length !== g.lines.length || rebuilt.some((l, i) => l !== g.lines[i]) || Number(m[1]) !== index + 1 || !MONEY_TEXT.test(total)
+            || !what[2] || !ROW_OPS.includes(operation) || (dateWidth === 24 ? !/^\d{4}-\d{2}-\d{2} -> \d{4}-\d{2}-\d{2}$/.test(date) : !/^(\d{4}-\d{2}-\d{2}|-)$/.test(date))) {
+            problems.push(`row ${index + 1} is not a row this card reads`);
+        }
+        if (fps && fps[index] !== row.fingerprint) {
+            problems.push(`row ${index + 1}'s fingerprint is not the preview's own for that change`);
+        }
+        return row;
+    });
+    if (items.length !== count || (fps && fps.length !== count)) {
+        problems.push('the text does not have one row per change');
+    }
+    if (moneyWidth !== Math.max(5, ...items.map(row => cp(row.total).length))) {
+        problems.push('the TOTAL column is not the width its amounts need');
+    }
+    const kind = items.length && items.every(row => row.operation === 'delete' || row.operation === 'void') ? 'remove' : 'update';
+    if (kind === 'update' && items.some(row => row.operation !== 'update')) {
+        problems.push('a set of rows mixes updates with other changes');
+    }
+    // -- what the set says once: rebuilt from what the rows are
+    const ops = new Set(items.map(row => row.operation));
+    const linked = items.filter(row => row.linked).length;
+    const wantWarnings = [];
+    if (ops.has('delete')) {
+        wantWarnings.push(`DELETE: ${ops.size === 1 ? 'every entry below' : 'every entry marked DELETE'} is removed from the books. QuickBooks' API cannot restore a deleted entry.`);
+    }
+    if (ops.has('void')) {
+        wantWarnings.push(`VOID: ${ops.size === 1 ? 'every entry below' : 'every entry marked VOID'} stays in the books with its number and every amount set to zero. QuickBooks' API cannot reverse a void.`);
+    }
+    if (kind === 'remove' && linked) {
+        wantWarnings.push(`${linked} of these ${count} entries ${linked === 1 ? 'is' : 'are'} linked to other entries ("links", "in Deposit"). QuickBooks decides what happens to those links.`);
+    }
+    const fieldsSaid = /^The same header fields? on all (\d+) entries: ([A-Za-z]+(?:, [A-Za-z]+)*)\. Nothing else on these entries changes\. /.exec(statement);
+    const fields = rr ? (Array.isArray(rr.fields) ? rr.fields.map(f => safeText(f)) : []) : fieldsSaid ? fieldsSaid[2].split(', ') : [];
+    const minus = items.some(row => row.total.startsWith('-'));
+    const base = (kind === 'remove' ? '' : `The same header field${fields.length > 1 ? 's' : ''} on all ${count} entries: ${fields.join(', ')}. Nothing else on these entries changes. `) + RR_STATEMENT;
+    const said = [base + (minus ? RR_MINUS : ''), base + (minus ? RR_MINUS : '') + RR_SHORT].find(s => pyWrap(s, WIDTH).join('\n') === statementLines.join('\n'));
+    if (warningTexts.length !== wantWarnings.length || wantWarnings.flatMap(w => pyWrap(`*** ${w} ***`, WIDTH)).join('\n') !== intro.lines.slice(0, intro.lines.length - statementLines.length - reasonLines.length).join('\n')) {
+        problems.push('the warnings are not the ones these rows need');
+    }
+    if (!said || (kind === 'update' && !fields.length) || (fields.length && !fields.every(f => ['TxnDate', 'DueDate', 'DocNumber', 'PrivateNote'].includes(f)))) {
+        problems.push('the statement is not the one this set needs');
+    }
+    if (reason && gwWrapped('Reason:  ', reason).join('\n') !== reasonLines.join('\n')) {
+        problems.push('the reason is not wrapped as the gateway wraps it');
+    }
+    if (ledger && reason && safeText(ledger.summary) !== reason) {
+        problems.push('the drawing model\'s reason is not the text\'s');
+    }
+    // -- TOTALS: the rows add up to it, and it is the payload's
+    const totals = readTotals(totalsSection, RR_TOTALS_HEAD, [30, 8, 16, 16], problems).map(([label, n, total, open]) => ({ label, ...totalsLabel(label), count: Number(n), total, open }));
+    const severalCurrencies = totals.some(t => t.label !== t.group);
+    const groups = new Map();
+    for (const row of items) {
+        const g = rowGroup(row.entity, row.parts);
+        groups.set(g, [...(groups.get(g) || []), row]);
+    }
+    const counted = new Map();
+    for (const t of totals) {
+        counted.set(t.group, (counted.get(t.group) || 0) + t.count);
+        if (!MONEY_TEXT.test(t.total) || (t.open !== '' && !MONEY_TEXT.test(t.open))) {
+            problems.push('a TOTALS amount is not money');
+        }
+        if (!severalCurrencies && centsText(sumCents((groups.get(t.group) || []).map(row => row.total))) !== t.total) {
+            problems.push(`the ${t.group} rows do not add up to their total`);
+        }
+    }
+    if (counted.size !== groups.size || [...groups].some(([g, rows]) => counted.get(g) !== rows.length)) {
+        problems.push('the TOTALS table does not count the rows');
+    }
+    if (rr) {
+        const want = Array.isArray(rr.totals) ? rr.totals : [];
+        const label = t => safeText(t.entity) + (severalCurrencies ? ` (${safeText(t.currency) || 'no currency'})` : '');
+        if (rr.count !== count || rr.kind !== kind || rr.linked !== linked || want.length !== totals.length
+            || want.some((t, i) => !isObj(t) || label(t) !== totals[i].label || t.count !== totals[i].count || safeText(t.total) !== totals[i].total || safeText(t.open) !== totals[i].open)) {
+            problems.push('the TOTALS table is not the drawing model\'s');
+        }
+    }
+    // -- the accounts the journal-entry deletes touch
+    let accounts = null;
+    if (accountsSection) {
+        if (accountsSection.lines[0] !== ACCOUNTS_TITLE || accountsSection.lines[1] !== ACCOUNTS_HEAD) {
+            problems.push('the accounts table is not where this card reads it');
+        }
+        const rowsOf = [];
+        for (const line of accountsSection.lines.slice(2)) {
+            if (/^ {2}\S/.test(line) && rowsOf.length) {
+                rowsOf[rowsOf.length - 1].lines.push(line);
+            }
+            else {
+                rowsOf.push({ lines: [line] });
+            }
+        }
+        const read = rowsOf.map(r => {
+            const tail = / +(\d+) +(-?[\d,]+\.\d\d) +(-?[\d,]+\.\d\d)$/.exec(r.lines[0]) || [];
+            const label = [r.lines[0].slice(0, 40).trimEnd(), ...r.lines.slice(1).map(l => l.trim())].join(' ');
+            const row = { account: label, lines: tail[1] || '', debit: tail[2] || '', credit: tail[3] || '' };
+            if (jsRow(row.account, row.lines, row.debit, row.credit).join('\n') !== r.lines.join('\n')) {
+                problems.push('an accounts row is not one this card reads');
+            }
+            return row;
+        });
+        const total = read[read.length - 1];
+        const body = read.slice(0, -1);
+        if (!total || total.account !== 'Total' || centsText(sumCents(body.map(a => a.debit))) !== total.debit || centsText(sumCents(body.map(a => a.credit))) !== total.credit
+            || body.reduce((n, a) => n + Number(a.lines), 0) !== Number(total.lines) || !items.some(row => row.entity === 'JournalEntry')) {
+            problems.push('the accounts table does not add up');
+        }
+        accounts = { rows: body, total };
+        if (rr) {
+            const a = isObj(rr.accounts) ? rr.accounts : null;
+            const flat = a ? [...(Array.isArray(a.accounts) ? a.accounts : []).map(x => [safeText(x.account), String(x.lines), safeText(x.debit), safeText(x.credit)]),
+                ...(isObj(a.other) ? [[`... and ${a.other.count} other accounts`, String(a.other.lines), safeText(a.other.debit), safeText(a.other.credit)]] : []),
+                ...(isObj(a.total) ? [['Total', String(a.total.lines), safeText(a.total.debit), safeText(a.total.credit)]] : [])] : [];
+            if (flat.length !== read.length || flat.some((x, i) => x.join('\u0000') !== [read[i].account, read[i].lines, read[i].debit, read[i].credit].join('\u0000'))) {
+                problems.push('the accounts table is not the drawing model\'s');
+            }
+        }
+    }
+    else if (rr && rr.accounts) {
+        problems.push('the drawing model has an accounts table the text does not');
+    }
+    const headline = rowsSetRow(items, count, headLines, ledger, problems);
+    const matches = problems.length === 0;
+    for (const row of items) {
+        row.matches = matches;
+    }
+    return {
+        kind: 'rows', layout: RECORD_ROWS_LAYOUT, count, destructive: items.filter(row => row.operation === 'delete' || row.operation === 'void').length, fingerprint,
+        head: readHead(headLines.join('\n')).head, headline, items, problems, text,
+        rows: { kind, fields, warnings: warningTexts, statement, reason, totals, accounts, dateLabel: hm[1], fromPayload: Boolean(rr) }
+    };
+}
+
+/**
+ * `entry-rows`: one title row per new or changed entry (entity, id, number, date, customer or vendor, total now -> after, reason), then one row per line the
+ * update changes (or a new entry's lines; a journal entry's accounts with lines, debit and credit). Read from the text (see above).
+ */
+function parseEntryRowsCard(raw) {
+    const head = rowsHead(raw, ENTRY_ROWS_LAYOUT);
+    if (!head) {
+        return null;
+    }
+    const { count, fingerprint, headLines, problems, text, ledger } = head;
+    const er = ledger ? (isObj(ledger.entry_rows) ? ledger.entry_rows : null) : null;
+    if (ledger && !er) {
+        return null;
+    }
+    const sections = rowsSections(head);
+    if (sections.length !== 3) {
+        return null;
+    }
+    const [intro, totalsSection, rowsSection] = sections;
+    // -- intro: the statement, the notes, `Reason:`
+    const statementLines = pyWrap(ER_STATEMENT, WIDTH);
+    if (statementLines.some((line, i) => intro.lines[i] !== line)) {
+        problems.push('the statement is not the one this layout writes');
+    }
+    let rest = intro.lines.slice(statementLines.length);
+    const reasonAt = rest.findIndex(line => line.startsWith('Reason:  '));
+    const reasonLines = reasonAt < 0 ? [] : rest.slice(reasonAt);
+    rest = reasonAt < 0 ? rest : rest.slice(0, reasonAt);
+    const reason = reasonLines.map((line, i) => (i ? line.trim() : line.slice(9))).join(' ');
+    if (reason && gwWrapped('Reason:  ', reason).join('\n') !== reasonLines.join('\n')) {
+        problems.push('the reason is not wrapped as the gateway wraps it');
+    }
+    if (ledger && reason && safeText(ledger.summary) !== reason) {
+        problems.push('the drawing model\'s reason is not the text\'s');
+    }
+    let notes;
+    if (er) {
+        notes = (Array.isArray(er.notes) ? er.notes : []).map(n => safeText(n));
+        if (notes.flatMap(n => pyWrap(n, WIDTH)).join('\n') !== rest.join('\n')) {
+            problems.push('the notes are not the drawing model\'s');
+        }
+    }
+    else {
+        // a bundle page whose model did not fit the result: the notes are shown as the text has them
+        notes = rest.length ? [rest.join(' ')] : [];
+    }
+    // -- the rows
+    const journals = rowsSection.lines[1] === ER_ACCOUNT_HEAD;
+    if (rowsSection.lines[0] !== ER_HEAD) {
+        return null;
+    }
+    const body = rowsSection.lines.slice(journals ? 2 : 1);
+    const start = rowsSection.start + (journals ? 2 : 1);
+    const grouped = groupRows(body, start, problems, line => /^ {5}\S/.test(line) || /^ {7}\S/.test(line) || /^ {10}\S/.test(line));
+    const ops = new Set();
+    const fps = resultFingerprints(raw);
+    const items = grouped.map((g, index) => {
+        const m = ROW_START.exec(g.lines[0]);
+        const date = g.lines[0].slice(18, 28).trimEnd();
+        const prefix = `${padLeft(m[1], 4)} ${m[2]} ${padRight(date, 10)} `;
+        let k = 1;
+        while (k < g.lines.length && /^ {5}\S/.test(g.lines[k])) {
+            k += 1;
+        }
+        const title = [g.lines[0].slice(prefix.length), ...g.lines.slice(1, k).map(l => l.trim())].join(' ');
+        const titleOk = g.lines[0].startsWith(prefix) && pyWrap(title, WIDTH, prefix, ' '.repeat(5)).join('\n') === g.lines.slice(0, k).join('\n');
+        // sub-rows: a line row (indent 7, wrapped under 10), or a journal entry's account row (fixed columns; name and extras continue under 10)
+        const subs = [];
+        for (const line of g.lines.slice(k)) {
+            if (/^ {7}\S/.test(line)) {
+                const money = [line.slice(46, 60).trim(), line.slice(61, 75).trim()];
+                const account = journals && line.charAt(40) === ' ' && /^ *\d+$/.test(line.slice(41, 45)) && money.every(v => v === '' || MONEY_TEXT.test(v)) && money.some(Boolean)
+                    && `       ${padRight(line.slice(7, 40).trimEnd(), 33)} ${padLeft(line.slice(41, 45).trim(), 4)} ${padLeft(money[0], 14)} ${padLeft(money[1], 14)}`.trimEnd() === line;
+                subs.push(account ? { kind: 'account', name: line.slice(7, 40).trimEnd(), lines: Number(line.slice(41, 45)), debit: money[0], credit: money[1], more: [], raw: [line] }
+                    : { kind: 'line', text: line.trim(), raw: [line] });
+            }
+            else if (/^ {10}\S/.test(line) && subs.length) {
+                const last = subs[subs.length - 1];
+                last.raw.push(line);
+                if (last.kind === 'account') {
+                    last.more.push(line.trim());
+                }
+                else {
+                    last.text += ` ${line.trim()}`;
+                }
+            }
+            else {
+                problems.push(`row ${index + 1} has a line this card does not read`);
+            }
+        }
+        for (const sub of subs) {
+            if (sub.kind === 'line' && pyWrap(sub.text, WIDTH, ' '.repeat(7), ' '.repeat(10)).join('\n') !== sub.raw.join('\n')) {
+                problems.push(`row ${index + 1} has a line row this card does not read`);
+            }
+        }
+        const parts = title.split(' | ');
+        const what = /^(?:(CREATE|UPDATE|DELETE|VOID) )?([A-Za-z]+)(?: (.*))?$/.exec(parts[0]) || [];
+        const tp = parts.map(p => /^total (-?[\d,]+\.\d\d)(?: -> (-?[\d,]+\.\d\d))?$/.exec(p)).find(Boolean);
+        const recomputed = parts.map(p => /^total now (-?[\d,]+\.\d\d), QuickBooks recomputes it$/.exec(p)).find(Boolean);
+        const jl = parts.map(p => /^(\d+) lines, (balanced|NOT BALANCED)(?:, \d+ names)?$/.exec(p)).find(Boolean);
+        const row = {
+            uniform: true, matches: false, lines: [], beforeLines: [], position: index + 1, fingerprint: m[2], date, title, parts, subs, opSaid: what[1] ? what[1].toLowerCase() : '', entity: what[2] || '',
+            txnId: '', docNumber: '', fieldsMore: 0, operation: '', before: tp ? (tp[2] ? tp[1] : tp[1]) : recomputed ? recomputed[1] : '', after: tp ? (tp[2] || tp[1]) : '',
+            recomputed: Boolean(recomputed), journal: false
+        };
+        if (jl) {
+            const accts = subs.filter(s => s.kind === 'account');
+            const debit = sumCents(accts.map(a => a.debit || '0.00'));
+            const credit = sumCents(accts.map(a => a.credit || '0.00'));
+            row.after = centsText(debit);
+            row.journalRow = true;
+            if (!accts.length || accts.length !== subs.length || accts.reduce((n, a) => n + a.lines, 0) !== Number(jl[1]) || (debit === credit) !== (jl[2] === 'balanced')) {
+                problems.push(`row ${index + 1}'s accounts do not add up to what its title says`);
+            }
+        }
+        if (!titleOk || Number(m[1]) !== index + 1 || !what[2] || !/^(\d{4}-\d{2}-\d{2}|-)$/.test(date) || (!tp && !recomputed && !jl)) {
+            problems.push(`row ${index + 1} is not a row this card reads`);
+        }
+        if (fps && fps[index] !== row.fingerprint) {
+            problems.push(`row ${index + 1}'s fingerprint is not the preview's own for that change`);
+        }
+        if (row.opSaid) {
+            ops.add(row.opSaid);
+        }
+        return row;
+    });
+    if (items.length !== count || (fps && fps.length !== count)) {
+        problems.push('the text does not have one row per change');
+    }
+    // -- TOTALS: rows by operation and entity add up to it, and it is the payload's
+    const totals = readTotals(totalsSection, ER_TOTALS_HEAD, [34, 7, 16, 16], problems).map(([label, n, before, after]) => {
+        const l = totalsLabel(label);
+        const m = /^(create|update|delete|void) (.+)$/.exec(l.group) || [];
+        return { label, operation: m[1] || '', group: m[2] || '', currency: l.currency, several: l.group !== label, count: Number(n), before, after };
+    });
+    const one = totals.length && new Set(totals.map(t => t.operation)).size === 1 ? totals[0].operation : '';
+    for (const row of items) {
+        row.operation = row.opSaid || one;
+        if (!ROW_OPS.includes(row.operation) || (row.opSaid && ops.size < 2)) {
+            problems.push(`row ${row.position}'s operation is not one this card reads`);
+        }
+    }
+    const severalCurrencies = totals.some(t => t.several);
+    const groups = new Map();
+    for (const row of items) {
+        const key = `${row.operation} ${rowGroup(row.entity, row.parts)}`;
+        groups.set(key, [...(groups.get(key) || []), row]);
+    }
+    const counted = new Map();
+    for (const t of totals) {
+        const key = `${t.operation} ${t.group}`;
+        counted.set(key, (counted.get(key) || 0) + t.count);
+        const rows = groups.get(key) || [];
+        if (!t.operation || (t.operation === 'create' ? t.before !== '' : !MONEY_TEXT.test(t.before)) || !(MONEY_TEXT.test(t.after) || t.after === 'recomputed')) {
+            problems.push('a TOTALS row is not one this card reads');
+        }
+        if (!severalCurrencies) {
+            const after = rows.some(r => r.recomputed) ? 'recomputed' : centsText(sumCents(rows.map(r => r.after)));
+            if (after !== t.after || (t.operation !== 'create' && centsText(sumCents(rows.map(r => r.before))) !== t.before)) {
+                problems.push(`the ${key} rows do not add up to their total`);
+            }
+        }
+    }
+    if (counted.size !== groups.size || [...groups].some(([key, rows]) => counted.get(key) !== rows.length)) {
+        problems.push('the TOTALS table does not count the rows');
+    }
+    if (er) {
+        const want = Array.isArray(er.totals) ? er.totals : [];
+        if (er.count !== count || want.length !== totals.length || want.some((t, i) => !isObj(t) || safeText(t.operation) !== totals[i].operation || safeText(t.entity) !== totals[i].group
+            || safeText(t.currency) !== totals[i].currency || t.count !== totals[i].count || (safeText(t.operation) === 'create' ? '' : safeText(t.before)) !== totals[i].before
+            || safeText(t.after) !== totals[i].after)) {
+            problems.push('the TOTALS table is not the drawing model\'s');
+        }
+    }
+    const headline = rowsSetRow(items, count, headLines, ledger, problems);
+    const matches = problems.length === 0;
+    for (const row of items) {
+        row.matches = matches;
+    }
+    return {
+        kind: 'rows', layout: ENTRY_ROWS_LAYOUT, count, destructive: items.filter(row => row.operation === 'delete' || row.operation === 'void').length, fingerprint,
+        head: readHead(headLines.join('\n')).head, headline, items, problems, text,
+        rows: { statement: ER_STATEMENT, notes, reason, totals, journals, fromPayload: Boolean(er) }
+    };
+}
+
+/**
+ * `apply-ar` sent with `items: []` (the result would pass 48,000 characters with its rows in `items`): the rows are read from the text into the same items
+ * the payload would carry, and then held to the text exactly like any AR card (parseArCard rebuilds every line and adds every row up). What the text does
+ * not print is never invented: a customer is known by its name only (two customers of one name share their journal-entry balances in the chain check, which
+ * can only refuse, never pass, a card), and each item's fingerprint must be the result's own.
+ */
+function parseArRowsCard(raw) {
+    const a = isObj(raw.ledger.ar) ? raw.ledger.ar : null;
+    if (!a || !Number.isInteger(a.money_width) || a.money_width < 7 || a.money_width > WIDTH) {
+        return null;
+    }
+    const w = a.money_width;
+    const text = safeBlock(raw.text);
+    const lines = text.split('\n');
+    const headAt = lines.findIndex((line, i) => line === arHead(w)[0] && lines[i + 1] === arHead(w)[1]);
+    const end = headAt < 0 ? -1 : lines.indexOf(RULE, headAt);
+    if (headAt < 0 || end < 0) {
+        return null;
+    }
+    const entries = new Map();
+    for (const e of Array.isArray(a.entries) ? a.entries : []) {
+        const m = /^(.*?): (.*), (\S+)$/.exec(safeText(e));
+        if (m) {
+            entries.set(m[1], { doc: m[2] === '(no number)' ? '' : m[2], date: m[3] === '(no date)' ? '' : m[3] });
+        }
+    }
+    const moneyAt = line => {
+        const v = [line.slice(5, 5 + w), line.slice(6 + w, 6 + 2 * w), line.slice(7 + 2 * w, 7 + 3 * w)];
+        return /^ {5}$/.test(line.slice(0, 5)) && line.charAt(5 + w) === ' ' && line.charAt(6 + 2 * w) === ' ' && line.charAt(7 + 3 * w) === ' ' && v.every(x => MONEY_TEXT.test(x.trim()))
+            ? { before: v[0].trim(), applied: v[1].trim(), after: v[2].trim(), rest: line.slice(8 + 3 * w) } : null;
+    };
+    const rows = [];
+    for (const line of lines.slice(headAt + 2, end)) {
+        const start = /^ {0,3}(\d{1,3}) (\d{4}-\d{2}-\d{2}|-) {0,9} /.exec(line);
+        const money = moneyAt(line);
+        const ownFp = /^ {7}fingerprint ([0-9a-f]{12})$/.exec(line);
+        if (start && !money) {
+            rows.push({ position: Number(start[1]), date: start[2] === '-' ? '' : start[2], title: line.slice(16), lines: [], fingerprint: '' });
+        }
+        else if (money && rows.length) {
+            const m = /^(.*?)(?: +([0-9a-f]{12}))?$/.exec(money.rest);
+            rows[rows.length - 1].lines.push({ ...money, label: m[1].trimEnd() });
+            if (m[2] && !rows[rows.length - 1].fingerprint) {
+                rows[rows.length - 1].fingerprint = m[2];
+            }
+        }
+        else if (ownFp && rows.length && !rows[rows.length - 1].fingerprint) {
+            rows[rows.length - 1].fingerprint = ownFp[1];
+        }
+        else if (/^ {5}\S/.test(line) && rows.length && !rows[rows.length - 1].lines.length) {
+            rows[rows.length - 1].title += ` ${line.trim()}`;
+        }
+        else {
+            return null;
+        }
+    }
+    const kinds = Object.fromEntries(Object.entries(AR_KIND).map(([type, word]) => [word, type]));
+    const customers = new Map();
+    const synthetic = rows.map((row, index) => {
+        const apply = /^Pmt (\d{1,18})\b/.exec(row.title);
+        const customer = row.title.split(' | ')[1] || '';
+        if (!customers.has(customer)) {
+            customers.set(customer, String(customers.size + 1));
+        }
+        const out = row.lines.map(l => {
+            if (l.label === 'Unapplied') {
+                return { side: 'credit', txn_type: 'Payment', txn_id: apply ? apply[1] : '', date: row.date, doc_number: '', open_before: l.before, applied: l.applied, open_after: l.after, label: l.label };
+            }
+            const m = /^(Inv|CM|JE) (\d{1,18})$/.exec(l.label) || [];
+            const type = kinds[m[1]] || '';
+            const side = type === 'Invoice' ? 'charge' : type === 'CreditMemo' ? 'credit' : textCents(l.applied) > 0 ? 'charge' : 'credit';
+            const known = entries.get(l.label) || { doc: '', date: '' };
+            return { side, txn_type: type, txn_id: m[2] || '', date: known.date, doc_number: known.doc, open_before: l.before, applied: l.applied, open_after: l.after, label: l.label };
+        });
+        return {
+            id: index + 1, item_id: row.position, fingerprint: row.fingerprint, operation: apply ? 'update' : 'create', txn_type: 'Payment', txn_id: apply ? apply[1] : null,
+            display: { kind: apply ? 'apply' : 'zero', date: row.date, customer, customer_id: customers.get(customer), title: row.title, net: centsText(sumCents(row.lines.map(l => l.applied))), lines: out }
+        };
+    });
+    if (synthetic.length < 2) {
+        return null;
+    }
+    const set = parseArCard({ ...raw, ledger: { ...raw.ledger, items: synthetic } }, synthetic);
+    if (!set) {
+        return null;
+    }
+    const fps = resultFingerprints(raw);
+    if (fps && (fps.length !== set.items.length || set.items.some((row, i) => row.fingerprint !== fps[i]))) {
+        set.problems.push('a row\'s fingerprint is not the preview\'s own for that change');
+        for (const row of set.items) {
+            row.matches = false;
+        }
+    }
+    set.ar.fromText = true;
+    return set;
+}
+
+/**
+ * `bundle`: 2 to 10 (up to 20) sets under ONE approval. The text is the bundle head (with one row per set), then each set's own card text after a `#` rule and a
+ * `SET n of N   fingerprint` line. Drawn only when the first line's fingerprint is the result's, the head's rows are the result's `sets`, the pages cover the
+ * text exactly, and every page is a card this plugin draws and agrees with its text. A page whose model did not fit the result (`ledger_change_set: null`)
+ * is read from its text where its layout allows (record-rows, entry-rows), else shown exactly as the text has it.
+ */
+function parseBundleCard(raw) {
+    const ledger = raw.ledger;
+    const sets = Array.isArray(raw.sets) ? raw.sets : null;
+    const text = safeBlock(raw.text);
+    const lines = text.split('\n');
+    const first = BUNDLE_FIRST.exec(lines[0] ?? '');
+    if (!first || !sets || sets.length < 2 || sets.length > MAX_BUNDLE_SETS || !sets.every(isObj) || (Array.isArray(ledger.items) && ledger.items.length)) {
+        return null;
+    }
+    const fingerprint = first[2];
+    const problems = [];
+    const n = sets.length;
+    if (Number(first[1]) !== n || ledger.sets !== n) {
+        problems.push('the text and the drawing model count a different number of sets');
+    }
+    if (ledger.fingerprint !== fingerprint || (typeof raw.fingerprint === 'string' && raw.fingerprint !== fingerprint)) {
+        problems.push('the bundle fingerprint is not the same in the text, the drawing model and the result');
+    }
+    const tableAt = lines.indexOf('SET FINGERPRINT  WHAT IT DOES');
+    const headLines = tableAt > 0 ? lines.slice(1, tableAt) : [];
+    if (tableAt < 0 || !headLines.every(line => BUNDLE_HEAD_ROW.test(line) || /^ {9}\S/.test(line))) {
+        return null;
+    }
+    // the head's rows, rebuilt from the result's sets and compared line for line
+    const rowLines = sets.flatMap(s => gwWrapped(`${padLeft(String(s.set), 3)} ${safeText(s.fingerprint)} `, safeText(s.what)));
+    const firstRule = tableAt + 1 + rowLines.length;
+    if (rowLines.some((line, i) => lines[tableAt + 1 + i] !== line) || lines[firstRule] !== PAGE_RULE) {
+        problems.push('the head\'s list of sets is not the result\'s sets');
+    }
+    let at = firstRule;
+    let changes = 0;
+    const pages = sets.map((s, index) => {
+        const page = { set: s.set, fingerprint: safeText(s.fingerprint), what: safeText(s.what), count: s.count, layout: safeText(s.layout), warnings: s.warnings, card: null, text: '', drawn: 'text' };
+        const firstLine = s.first_line;
+        const lastLine = s.last_line;
+        if (s.set !== index + 1 || !/^[0-9a-f]{12}$/.test(page.fingerprint) || !Number.isInteger(firstLine) || !Number.isInteger(lastLine) || firstLine !== at + 3 || lastLine < firstLine
+            || lines[at] !== PAGE_RULE || lines[at + 1] !== `SET ${index + 1} of ${n}   fingerprint ${page.fingerprint}` || !Number.isInteger(s.count) || s.count < 1) {
+            problems.push(`set ${index + 1}'s page is not where the result says`);
+            return page;
+        }
+        page.text = lines.slice(firstLine - 1, lastLine).join('\n');
+        at = lastLine;
+        changes += s.count;
+        if (fingerprintOf(page.text) !== page.fingerprint) {
+            problems.push(`set ${index + 1}'s page does not carry its own fingerprint`);
+        }
+        const model = isObj(s.ledger_change_set) ? s.ledger_change_set : null;
+        if (model) {
+            page.card = parseChangeSetCard({ fingerprint: page.fingerprint, ledger: model, schema: model.schema, text: page.text });
+            page.drawn = 'model';
+        }
+        else if (s.ledger_change_set === null && (page.layout === RECORD_ROWS_LAYOUT || page.layout === ENTRY_ROWS_LAYOUT)) {
+            page.card = (page.layout === RECORD_ROWS_LAYOUT ? parseRecordRowsCard : parseEntryRowsCard)({ fingerprint: page.fingerprint, ledger: null, text: page.text });
+            page.drawn = 'text-rows';
+        }
+        else if (s.ledger_change_set !== null) {
+            problems.push(`set ${index + 1} has no drawing model this card reads`);
+            return page;
+        }
+        if (page.drawn !== 'text') {
+            if (!page.card) {
+                problems.push(`set ${index + 1} is not a card this plugin draws`);
+            }
+            else {
+                if (page.card.count !== s.count || page.card.fingerprint !== page.fingerprint) {
+                    problems.push(`set ${index + 1}'s page is not the set the result names`);
+                }
+                for (const p of page.card.problems) {
+                    problems.push(`set ${index + 1}: ${p}`);
+                }
+                for (const item of page.card.items) {
+                    if (!agreesWithText(item).agrees) {
+                        problems.push(`set ${index + 1}: the drawing does not match its text`);
+                        break;
+                    }
+                }
+            }
+        }
+        return page;
+    });
+    if (at !== lines.length) {
+        problems.push('the pages do not cover the text');
+    }
+    if (changes !== ledger.count || ledger.headline !== `${changes} changes in ${n} sets`) {
+        problems.push('the bundle\'s count is not its sets\'');
+    }
+    const destructive = pages.reduce((total, p) => total + (p.card ? p.card.destructive || 0 : [...p.what.matchAll(/\b(\d+) (delete|void) /g)].reduce((t, m) => t + Number(m[1]), 0)), 0);
+    return {
+        kind: 'bundle', count: changes, sets: n, destructive, fingerprint, head: readHead(headLines.join('\n')).head,
+        bundleLine: headLines.join(' ').replace(/^.*?Bundle: +/, '').replace(/\s+/g, ' '), headline: safeText(ledger.headline), problems, text,
+        items: pages.flatMap(p => (p.card ? p.card.items : [])), pages
+    };
 }
 
 // ---- src/features/qbo-change-sets/review-files.js ----
@@ -3939,7 +4730,157 @@ function ArBody({ set, c }) {
   )
 }
 
-const COMPACT_BODY = { apply: ApplyBody, ar: ArBody, link: LinkBody, uniform: UniformBody, zero: ZeroBody }
+// -- `/4`, Dec 24: rows read from the text (record-rows, entry-rows) and bundles of sets -------------------------------------------------
+const rowsTable = (attrs, headers, rows) =>
+  h(
+    'div',
+    { style: { margin: 0, overflowX: 'auto' } },
+    h(
+      'table',
+      { ...attrs, style: { borderCollapse: 'collapse', fontSize: '0.75rem', margin: 0, width: '100%' } },
+      h('thead', null, h('tr', null, headers.map(([label, right], i) => h('th', { key: i, style: right ? { ...head, textAlign: 'right' } : head }, label)))),
+      h('tbody', null, rows)
+    )
+  )
+const opPill = (c, operation) => h(Pill, { c, tone: operation === 'delete' || operation === 'void' ? 'danger' : operation === 'create' ? 'success' : 'warn' }, operation.toUpperCase())
+
+function rowsTitle(set) {
+  const r = set.rows
+  if (set.layout === RECORD_ROWS_LAYOUT) {
+    if (r.kind === 'update') return `Update ${r.fields.join(', ')} on ${set.count} entries`
+    const ops = [...new Set(set.items.map(row => row.operation))]
+    return `${ops.map(op => op[0].toUpperCase() + op.slice(1)).join(' or ')} ${set.count} entries`
+  }
+  return `${set.count} entries: ${r.totals.map(t => `${t.count} ${t.operation} ${t.group}`).join(', ')}`
+}
+
+function RowsBody({ set, c }) {
+  const r = set.rows
+  const record = set.layout === RECORD_ROWS_LAYOUT
+  const dateRow = set.head.find(([k]) => k === 'Books')
+  const signed = value => (value && value.startsWith('-') ? { color: c.green } : null)
+  const mixed = new Set(set.items.map(row => row.operation)).size > 1
+  const entryCell = row => {
+    const rest = row.parts.slice(1)
+    const first = mixed ? row.parts[0].replace(/^(DELETE|VOID|UPDATE|CREATE) /, '') : row.parts[0]
+    return h('td', { style: { ...cell, overflowWrap: 'anywhere' } }, mixed ? opPill(c, row.operation) : null, mixed ? ' ' : null, h('span', { style: { fontWeight: 600 } }, first),
+      rest.length ? h('span', { style: muted }, ` · ${rest.join(' · ')}`) : null)
+  }
+  const totalsRows = r.totals.map(t =>
+    h('tr', { 'data-rows-total': t.label, key: t.label }, h('td', { style: cell }, t.label), h('td', { style: num }, String(t.count)),
+      ...(record ? [h('td', { style: { ...num, ...signed(t.total) } }, t.total), h('td', { style: { ...num, ...signed(t.open) } }, t.open)]
+        : [h('td', { style: { ...num, ...signed(t.before) } }, t.before), h('td', { style: { ...num, ...signed(t.after), fontWeight: 600 } }, t.after)]))
+  )
+
+  return h(
+    'div',
+    { 'data-change-set-body': '', 'data-change-set-layout': set.layout, style: { display: 'grid', gap: 6, padding: '10px' } },
+    h(
+      'div',
+      { style: { alignItems: 'baseline', display: 'flex', flexWrap: 'wrap', fontSize: '0.875rem', gap: 8 } },
+      h(Pill, { c, tone: set.destructive ? 'danger' : 'warn' }, rowsTitle(set)),
+      h('span', { style: muted }, 'one row per entry')
+    ),
+    (r.warnings || []).map((warning, index) => h(Banner, { c, key: index }, warning)),
+    h('div', { 'data-rows-statement': '', style: { ...muted, fontSize: '0.75rem' } }, r.statement),
+    record ? null : (r.notes || []).map((note, index) => h('div', { 'data-rows-note': index, key: `n${index}`, style: { fontSize: '0.75rem' } }, note)),
+    dateRow ? h(Field, { label: dateRow[0] }, dateRow[1]) : null,
+    h(Field, { label: 'Why' }, r.reason || h('span', { style: muted }, 'each entry has its own reason (below)')),
+    rowsTable({ 'data-rows-totals': r.totals.length }, [['Totals'], ['Entries', true], ...(record ? [['Total', true], ['Open now', true]] : [['Now', true], ['After', true]])], totalsRows),
+    record && r.accounts
+      ? rowsTable({ 'data-rows-accounts': r.accounts.rows.length }, [['Accounts the journal entries touch'], ['Lines', true], ['Debit', true], ['Credit', true]], [
+          ...r.accounts.rows.map((a, i) => h('tr', { key: i }, h('td', { style: { ...cell, overflowWrap: 'anywhere' } }, a.account), h('td', { style: num }, a.lines), h('td', { style: num }, a.debit), h('td', { style: num }, a.credit))),
+          h('tr', { key: 'total', style: { fontWeight: 600 } }, h('td', { style: cell }, 'Total'), h('td', { style: num }, r.accounts.total.lines), h('td', { style: num }, r.accounts.total.debit), h('td', { style: num }, r.accounts.total.credit))
+        ])
+      : null,
+    record
+      ? rowsTable({ 'data-change-set-rows': set.count }, [['#'], [r.dateLabel === 'DATE' ? 'Date' : 'Date now → new'], ['Total', true], ['Entry | name']],
+          set.items.map(row =>
+            h('tr', { 'data-change-set-row': row.position, key: row.position },
+              h('td', { style: { ...cell, ...muted } }, String(row.position), h('div', { 'data-change-set-row-fingerprint': row.fingerprint, style: { fontFamily: mono, fontSize: '0.625rem' } }, row.fingerprint)),
+              h('td', { style: { ...cell, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' } }, row.date),
+              h('td', { style: { ...num, ...signed(row.total) } }, row.total),
+              entryCell(row))
+          ))
+      : rowsTable({ 'data-change-set-rows': set.count }, [['#'], ['Date'], ['Entry | name | total, then its lines']],
+          set.items.flatMap(row => [
+            h('tr', { 'data-change-set-row': row.position, key: `t${row.position}`, style: { borderTop: '1px solid var(--ui-stroke-secondary)' } },
+              h('td', { style: { ...cell, ...muted } }, String(row.position), h('div', { 'data-change-set-row-fingerprint': row.fingerprint, style: { fontFamily: mono, fontSize: '0.625rem' } }, row.fingerprint)),
+              h('td', { style: { ...cell, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' } }, row.date),
+              entryCell(row)),
+            ...row.subs.map((sub, i) =>
+              h('tr', { 'data-rows-sub': `${row.position}:${i}`, key: `s${row.position}:${i}` }, h('td', { style: cell }), h('td', { style: cell }),
+                sub.kind === 'account'
+                  ? h('td', { style: { ...cell, fontVariantNumeric: 'tabular-nums' } }, h('span', null, sub.name), h('span', { style: muted }, ` · ${sub.lines} line${sub.lines === 1 ? '' : 's'}`),
+                      sub.debit ? h('span', null, ` · Dr ${sub.debit}`) : null, sub.credit ? h('span', null, ` · Cr ${sub.credit}`) : null,
+                      sub.more.length ? h('div', { style: { ...muted, fontSize: '0.6875rem' } }, sub.more.join(' ')) : null)
+                  : h('td', { style: { ...cell, overflowWrap: 'anywhere' } }, sub.text)))
+          ])),
+    h(
+      'div',
+      { 'data-change-set-fingerprint': set.fingerprint, style: { alignItems: 'baseline', borderTop: '1px solid var(--ui-stroke-tertiary)', display: 'flex', flexWrap: 'wrap', gap: 8, paddingTop: 6 } },
+      h('span', { style: { ...muted, fontSize: '0.6875rem' } }, 'Set fingerprint'),
+      h('span', { style: { fontFamily: mono, fontWeight: 600 } }, set.fingerprint)
+    )
+  )
+}
+
+/** One page of a bundle: the set drawn by the card of its own layout, or (when the result had no room for its model) its text exactly as the gateway wrote it. */
+function BundlePage({ page, c }) {
+  const card = page.card
+  if (!card) return h('pre', { 'data-bundle-page-text': '', style: { fontFamily: mono, fontSize: '0.6875rem', margin: 0, overflowX: 'auto', padding: '10px', whiteSpace: 'pre' } }, page.text)
+  if (COMPACT_BODY[card.kind]) return h(COMPACT_BODY[card.kind], { c, set: card })
+  if (card.kind === 'journal') return card.items.map((item, i) => h(JournalBody, { c, card: item, key: i, review: null, set: card }))
+  return card.items.map((item, i) => h(ItemBody, { c, card: item, key: i, set: card }))
+}
+
+/** A bundle: the list of sets (jump to any), one page per set with previous / next. The card's own Approve / Reject answer the WHOLE bundle (v1). */
+function BundleBody({ set, c, start = 0 }) {
+  const [page, setPage] = useState(start)
+  const at = Math.max(0, Math.min(page, set.pages.length - 1))
+  const p = set.pages[at]
+  const split = what => {
+    const m = /^(.*?), (.*)$/.exec(what)
+    return m ? [m[1], m[2]] : [what, '']
+  }
+
+  return h(
+    'div',
+    { 'data-change-set-body': '', 'data-change-set-layout': 'bundle', style: { display: 'grid', gap: 8, padding: '10px' } },
+    h('div', { 'data-bundle-line': '', style: { ...muted, fontSize: '0.75rem' } }, set.bundleLine),
+    rowsTable({ 'data-bundle-sets': set.sets }, [['Set'], ['What it does'], ['Changes', true], ['Total', true], ['Set fingerprint'], ['']],
+      set.pages.map((s, i) => {
+        const [what, total] = split(s.what)
+        return h(
+          'tr',
+          { 'data-bundle-set': s.set, key: s.set, style: { background: i === at ? 'color-mix(in srgb, var(--ui-stroke-secondary) 35%, transparent)' : 'transparent' } },
+          h('td', { style: { ...cell, fontWeight: i === at ? 700 : 500 } }, String(s.set)),
+          h('td', { style: cell }, what, s.warnings ? h('span', { style: { color: c.red, marginLeft: 6 } }, `${s.warnings} warning${s.warnings === 1 ? '' : 's'}`) : null),
+          h('td', { style: num }, String(s.count)),
+          h('td', { style: num }, total),
+          h('td', { style: { ...cell, fontFamily: mono, fontSize: '0.6875rem' } }, s.fingerprint),
+          h('td', { style: cell }, h(Button, { c, 'data-bundle-jump': s.set, disabled: i === at, label: `Show set ${s.set}`, onClick: () => setPage(i) }, i === at ? 'Shown' : 'Show'))
+        )
+      })),
+    h(
+      'div',
+      { style: { alignItems: 'center', borderTop: '1px solid var(--ui-stroke-tertiary)', display: 'flex', flexWrap: 'wrap', gap: 8, paddingTop: 6 } },
+      h(Button, { c, 'data-bundle-prev': '', disabled: at === 0, label: 'Previous set', onClick: () => setPage(at - 1) }, '‹'),
+      h('span', { 'data-bundle-position': `${at + 1}`, style: { fontWeight: 600 } }, `Set ${at + 1} of ${set.sets}`),
+      h('span', { style: { ...muted, fontFamily: mono, fontSize: '0.6875rem' } }, `fingerprint ${p.fingerprint}`),
+      h(Button, { c, 'data-bundle-next': '', disabled: at === set.pages.length - 1, label: 'Next set', onClick: () => setPage(at + 1) }, '›')
+    ),
+    h('div', { 'data-bundle-page': p.set, style: { border: '1px solid var(--ui-stroke-tertiary)', borderRadius: 6 } }, h(BundlePage, { c, page: p })),
+    h(
+      'div',
+      { 'data-change-set-fingerprint': set.fingerprint, style: { alignItems: 'baseline', borderTop: '1px solid var(--ui-stroke-tertiary)', display: 'flex', flexWrap: 'wrap', gap: 8, paddingTop: 6 } },
+      h('span', { style: { ...muted, fontSize: '0.6875rem' } }, 'Bundle fingerprint'),
+      h('span', { style: { fontFamily: mono, fontWeight: 600 } }, set.fingerprint)
+    )
+  )
+}
+
+const COMPACT_BODY = { apply: ApplyBody, ar: ArBody, bundle: BundleBody, link: LinkBody, rows: RowsBody, uniform: UniformBody, zero: ZeroBody }
 
 // -- a journal entry too large to draw line by line (`/4`, journal-summary): account tables, one item at a time ---------------------
 const JOURNAL_TABLE_NAME = {
@@ -4165,7 +5106,7 @@ function JournalBody({ card, c, set, review }) {
   )
 }
 const compactTitle = set =>
-  set.kind === 'ar' ? `${set.count} payments and credits applied to open charges (net ${set.ar.net})` : set.kind === 'zero' ? `${set.count} new $0 payments: credits applied to charges` : set.kind === 'apply' ? `${set.count} payments applied to open ${set.apply.journals ? 'invoices and journal entries' : 'invoices'}` : set.kind === 'link' ? `${set.count} ${set.link.entity}s linked to a customer/job` : `${set.count} ${set.uniform.entity} changes, the same on each`
+  set.kind === 'bundle' ? `${set.count} changes in ${set.sets} sets` : set.kind === 'rows' ? rowsTitle(set) : set.kind === 'ar' ? `${set.count} payments and credits applied to open charges (net ${set.ar.net})` : set.kind === 'zero' ? `${set.count} new $0 payments: credits applied to charges` : set.kind === 'apply' ? `${set.count} payments applied to open ${set.apply.journals ? 'invoices and journal entries' : 'invoices'}` : set.kind === 'link' ? `${set.count} ${set.link.entity}s linked to a customer/job` : `${set.count} ${set.uniform.entity} changes, the same on each`
 
 // -- status and buttons ------------------------------------------------------------------------------------------------------
 function statusLine(status, set, c) {
@@ -4267,13 +5208,15 @@ function ChangeSetView({ previewId, sessionId, set, store, review = null }) {
     setConfirm(false)
     setIndex(Math.max(0, Math.min(set.count - 1, at + delta)))
   }
-  const approveLabel = set.count > 1 ? `Approve all ${set.count}` : destructive ? `Approve ${set.items[0].operation}` : 'Approve'
-  const rejectLabel = set.count > 1 ? `Reject all ${set.count}` : 'Reject'
+  const bundle = set.kind === 'bundle'
+  const approveLabel = bundle ? `Approve all ${set.sets} sets` : set.count > 1 ? `Approve all ${set.count}` : destructive ? `Approve ${set.items[0].operation}` : 'Approve'
+  const rejectLabel = bundle ? `Reject all ${set.sets} sets` : set.count > 1 ? `Reject all ${set.count}` : 'Reject'
   // The click is bound to the request this card was drawn for; if the chat has moved on to another request the store answers nothing.
   const decide = choice => (setConfirm(false), void store.decide(previewId, choice, requestId))
   // A set with a delete or a void asks once more: a delete cannot be undone from here.
   // a journal-summary delete or void asks once more even on its own: one click removes hundreds of lines (0.1.18)
-  const needsConfirm = destructive && (many || set.kind === 'journal')
+  // rows and bundles (Dec 24): one click removes or voids every entry listed
+  const needsConfirm = destructive && (many || set.kind === 'journal' || set.kind === 'rows' || set.kind === 'bundle')
 
   return h(
     'section',
@@ -4308,10 +5251,10 @@ function ChangeSetView({ previewId, sessionId, set, store, review = null }) {
         h(
           'div',
           { 'data-change-set-headline': '', style: { fontWeight: 600 } },
-          isDestructive(card) ? `${card.operation.toUpperCase()} · ${card.entity}${card.txnId ? ` ${card.txnId}` : ''}${card.docNumber ? ` (${card.docNumber})` : ''}` : compact ? compactTitle(set) : many ? `${card.entity} to ${card.operation}` : set.headline,
+          compact ? compactTitle(set) : isDestructive(card) ? `${card.operation.toUpperCase()} · ${card.entity}${card.txnId ? ` ${card.txnId}` : ''}${card.docNumber ? ` (${card.docNumber})` : ''}` : many ? `${card.entity} to ${card.operation}` : set.headline,
           many ? h('span', { 'data-carousel-position': '', style: { ...muted, fontWeight: 500, marginLeft: 8 } }, `${at + 1} of ${set.count}`) : null
         ),
-        h('div', { style: { ...muted, fontSize: '0.6875rem' } }, [client, company, set.count > 1 ? `set of ${set.count}: ${set.headline.replace(/^\d+ changes?: ?/, '')}` : 'QuickBooks change set'].filter(Boolean).join(' · '))
+        h('div', { style: { ...muted, fontSize: '0.6875rem' } }, [client, company, bundle ? `bundle of ${set.sets} sets, ${set.count} changes` : set.count > 1 ? `set of ${set.count}: ${set.headline.replace(/^\d+ changes?: ?/, '')}` : 'QuickBooks change set'].filter(Boolean).join(' · '))
       ),
       many
         ? h(
@@ -4324,7 +5267,7 @@ function ChangeSetView({ previewId, sessionId, set, store, review = null }) {
       set.kind === 'journal' && set.items.some(item => item.balanced !== null)
         ? h(Pill, { c, tone: set.items.some(item => item.balanced === false) ? 'danger' : 'success' }, set.items.some(item => item.balanced === false) ? 'NOT BALANCED' : 'Balanced')
         : null,
-      h(Pill, { c, tone: destructive ? 'danger' : 'warn' }, set.count > 1 ? `one decision for all ${set.count}` : 'preview: not yet approved')
+      h(Pill, { c, tone: destructive ? 'danger' : 'warn' }, bundle ? `one decision for all ${set.sets} sets` : set.count > 1 ? `one decision for all ${set.count}` : 'preview: not yet approved')
     ),
     many
       ? h(
@@ -4369,9 +5312,9 @@ function ChangeSetView({ previewId, sessionId, set, store, review = null }) {
       editable
         ? confirm
           ? [
-              h('span', { key: 'sure', style: { color: c.red, flex: '1 1 100%', fontSize: '0.75rem', fontWeight: 600 } }, set.count > 1 ? `Approve all ${set.count} changes, including ${set.destructive} delete/void? This cannot be undone from here.` : `Approve this ${set.items[0].operation}? This cannot be undone from here.`),
+              h('span', { key: 'sure', style: { color: c.red, flex: '1 1 100%', fontSize: '0.75rem', fontWeight: 600 } }, bundle ? `Approve all ${set.sets} sets (${set.count} changes), including ${set.destructive} delete/void? This cannot be undone from here.` : set.count > 1 ? `Approve all ${set.count} changes, including ${set.destructive} delete/void? This cannot be undone from here.` : `Approve this ${set.items[0].operation}? This cannot be undone from here.`),
               h(Button, { c, 'data-action': 'confirm-cancel', key: 'cancel', onClick: () => setConfirm(false) }, 'Not yet'),
-              h(Button, { c, 'data-action': 'approve-all-confirm', key: 'yes', kind: 'danger', onClick: () => decide('once') }, set.count > 1 ? `Yes, approve all ${set.count}` : `Yes, ${set.items[0].operation} it`)
+              h(Button, { c, 'data-action': 'approve-all-confirm', key: 'yes', kind: 'danger', onClick: () => decide('once') }, bundle ? `Yes, approve all ${set.sets} sets` : set.count > 1 ? `Yes, approve all ${set.count}` : `Yes, ${set.items[0].operation} it`)
             ]
           : [
               h(Button, { c, 'data-action': 'skip', key: 'skip', onClick: () => decide('deny') }, rejectLabel),

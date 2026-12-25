@@ -1,0 +1,524 @@
+{
+ "operation": "preview",
+ "preview_id": "3f8525d67786430ab3d35b016248c2bc",
+ "expires_in_seconds": 1800,
+ "change_set": "QUICKBOOKS CHANGE SET [qbo-change-set/2] 60 changes fingerprint 25187a53c8b4\nClient:  Acme Co (acme-co)\nCompany: Acme Co (realm 9130350000000001)\nBooks:   QuickBooks has the books closed through 2026-08-31 and refuses\n         changes on or before it\nSet:     60 update Payment. One yes approves ALL of them, in this order.\n============================================================================\nApply payments and credits to open charges: an existing payment's unapplied\namount (Pmt), or a new $0 payment's credit memo or credit JE, to the charges\nunder it. ONE signed column: charges +, credits -; each item nets to 0.00\nand every total is a net, so no money moves. Nothing else on an existing\npayment changes. A JE's open amount is the customer's on today's A/R aging\ndetail report.\nReason:  Re-apply the payment to its invoice\n----------------------------------------------------------------------------\nITEM DATE       PAYMENT | CUSTOMER\n         BEFORE    APPLIED      AFTER ENTRY        FINGERPRINT\n   1 2026-10-05 Pmt 41000 ref 700 | Customer 3000:Job 3000 | raises its\n     100.00 on Inv 21000 to 300.00\n         800.00     200.00     600.00 Inv 21000    40efe159c5ce\n        -350.00    -200.00    -150.00 Unapplied\n   2 2026-10-05 Pmt 41001 ref 701 | Customer 3001:Job 3001 | raises its\n     100.00 on Inv 21001 to 300.00\n         800.00     200.00     600.00 Inv 21001    552bf3674f94\n        -350.00    -200.00    -150.00 Unapplied\n   3 2026-10-05 Pmt 41002 ref 702 | Customer 3002:Job 3002 | raises its\n     100.00 on Inv 21002 to 300.00\n         800.00     200.00     600.00 Inv 21002    bf4ea609df7f\n        -350.00    -200.00    -150.00 Unapplied\n   4 2026-10-05 Pmt 41003 ref 703 | Customer 3003:Job 3003 | raises its\n     100.00 on Inv 21003 to 300.00\n         800.00     200.00     600.00 Inv 21003    2f272a03c10f\n        -350.00    -200.00    -150.00 Unapplied\n   5 2026-10-05 Pmt 41004 ref 704 | Customer 3004:Job 3004 | raises its\n     100.00 on Inv 21004 to 300.00\n         800.00     200.00     600.00 Inv 21004    a3a1f4a1aa74\n        -350.00    -200.00    -150.00 Unapplied\n   6 2026-10-05 Pmt 41005 ref 705 | Customer 3005:Job 3005 | raises its\n     100.00 on Inv 21005 to 300.00\n         800.00     200.00     600.00 Inv 21005    16de97038804\n        -350.00    -200.00    -150.00 Unapplied\n   7 2026-10-05 Pmt 41006 ref 706 | Customer 3006:Job 3006 | raises its\n     100.00 on Inv 21006 to 300.00\n         800.00     200.00     600.00 Inv 21006    2ac1ff12c967\n        -350.00    -200.00    -150.00 Unapplied\n   8 2026-10-05 Pmt 41007 ref 707 | Customer 3007:Job 3007 | raises its\n     100.00 on Inv 21007 to 300.00\n         800.00     200.00     600.00 Inv 21007    f698b1177e5c\n        -350.00    -200.00    -150.00 Unapplied\n   9 2026-10-05 Pmt 41008 ref 708 | Customer 3008:Job 3008 | raises its\n     100.00 on Inv 21008 to 300.00\n         800.00     200.00     600.00 Inv 21008    d20c6b6e462d\n        -350.00    -200.00    -150.00 Unapplied\n  10 2026-10-05 Pmt 41009 ref 709 | Customer 3009:Job 3009 | raises its\n     100.00 on Inv 21009 to 300.00\n         800.00     200.00     600.00 Inv 21009    b8145e5afbbb\n        -350.00    -200.00    -150.00 Unapplied\n  11 2026-10-05 Pmt 41010 ref 710 | Customer 3010:Job 3010 | raises its\n     100.00 on Inv 21010 to 300.00\n         800.00     200.00     600.00 Inv 21010    c6775b2c6df5\n        -350.00    -200.00    -150.00 Unapplied\n  12 2026-10-05 Pmt 41011 ref 711 | Customer 3011:Job 3011 | raises its\n     100.00 on Inv 21011 to 300.00\n         800.00     200.00     600.00 Inv 21011    664f590f69af\n        -350.00    -200.00    -150.00 Unapplied\n  13 2026-10-05 Pmt 41012 ref 712 | Customer 3012:Job 3012 | raises its\n     100.00 on Inv 21012 to 300.00\n         800.00     200.00     600.00 Inv 21012    54f0ad14d59e\n        -350.00    -200.00    -150.00 Unapplied\n  14 2026-10-05 Pmt 41013 ref 713 | Customer 3013:Job 3013 | raises its\n     100.00 on Inv 21013 to 300.00\n         800.00     200.00     600.00 Inv 21013    1545bf2308e9\n        -350.00    -200.00    -150.00 Unapplied\n  15 2026-10-05 Pmt 41014 ref 714 | Customer 3014:Job 3014 | raises its\n     100.00 on Inv 21014 to 300.00\n         800.00     200.00     600.00 Inv 21014    49c914cf92ee\n        -350.00    -200.00    -150.00 Unapplied\n  16 2026-10-05 Pmt 41015 ref 715 | Customer 3015:Job 3015 | raises its\n     100.00 on Inv 21015 to 300.00\n         800.00     200.00     600.00 Inv 21015    58f2e6fcebe4\n        -350.00    -200.00    -150.00 Unapplied\n  17 2026-10-05 Pmt 41016 ref 716 | Customer 3016:Job 3016 | raises its\n     100.00 on Inv 21016 to 300.00\n         800.00     200.00     600.00 Inv 21016    a4375fb7e7db\n        -350.00    -200.00    -150.00 Unapplied\n  18 2026-10-05 Pmt 41017 ref 717 | Customer 3017:Job 3017 | raises its\n     100.00 on Inv 21017 to 300.00\n         800.00     200.00     600.00 Inv 21017    050d1ab82dde\n        -350.00    -200.00    -150.00 Unapplied\n  19 2026-10-05 Pmt 41018 ref 718 | Customer 3018:Job 3018 | raises its\n     100.00 on Inv 21018 to 300.00\n         800.00     200.00     600.00 Inv 21018    04f47bcebd29\n        -350.00    -200.00    -150.00 Unapplied\n  20 2026-10-05 Pmt 41019 ref 719 | Customer 3019:Job 3019 | raises its\n     100.00 on Inv 21019 to 300.00\n         800.00     200.00     600.00 Inv 21019    7d76fda50793\n        -350.00    -200.00    -150.00 Unapplied\n  21 2026-10-05 Pmt 41020 ref 720 | Customer 3020:Job 3020 | raises its\n     100.00 on Inv 21020 to 300.00\n         800.00     200.00     600.00 Inv 21020    8db70b730725\n        -350.00    -200.00    -150.00 Unapplied\n  22 2026-10-05 Pmt 41021 ref 721 | Customer 3021:Job 3021 | raises its\n     100.00 on Inv 21021 to 300.00\n         800.00     200.00     600.00 Inv 21021    c5296cfc5869\n        -350.00    -200.00    -150.00 Unapplied\n  23 2026-10-05 Pmt 41022 ref 722 | Customer 3022:Job 3022 | raises its\n     100.00 on Inv 21022 to 300.00\n         800.00     200.00     600.00 Inv 21022    829cc854af44\n        -350.00    -200.00    -150.00 Unapplied\n  24 2026-10-05 Pmt 41023 ref 723 | Customer 3023:Job 3023 | raises its\n     100.00 on Inv 21023 to 300.00\n         800.00     200.00     600.00 Inv 21023    0cbc4a1a9c61\n        -350.00    -200.00    -150.00 Unapplied\n  25 2026-10-05 Pmt 41024 ref 724 | Customer 3024:Job 3024 | raises its\n     100.00 on Inv 21024 to 300.00\n         800.00     200.00     600.00 Inv 21024    99df90dabb2e\n        -350.00    -200.00    -150.00 Unapplied\n  26 2026-10-05 Pmt 41025 ref 725 | Customer 3025:Job 3025 | raises its\n     100.00 on Inv 21025 to 300.00\n         800.00     200.00     600.00 Inv 21025    177cb7156e12\n        -350.00    -200.00    -150.00 Unapplied\n  27 2026-10-05 Pmt 41026 ref 726 | Customer 3026:Job 3026 | raises its\n     100.00 on Inv 21026 to 300.00\n         800.00     200.00     600.00 Inv 21026    76b0356e3d77\n        -350.00    -200.00    -150.00 Unapplied\n  28 2026-10-05 Pmt 41027 ref 727 | Customer 3027:Job 3027 | raises its\n     100.00 on Inv 21027 to 300.00\n         800.00     200.00     600.00 Inv 21027    2a4a631fc2c0\n        -350.00    -200.00    -150.00 Unapplied\n  29 2026-10-05 Pmt 41028 ref 728 | Customer 3028:Job 3028 | raises its\n     100.00 on Inv 21028 to 300.00\n         800.00     200.00     600.00 Inv 21028    87e2dc273e4d\n        -350.00    -200.00    -150.00 Unapplied\n  30 2026-10-05 Pmt 41029 ref 729 | Customer 3029:Job 3029 | raises its\n     100.00 on Inv 21029 to 300.00\n         800.00     200.00     600.00 Inv 21029    a2eecec2c93e\n        -350.00    -200.00    -150.00 Unapplied\n  31 2026-10-05 Pmt 41030 ref 730 | Customer 3030:Job 3030 | raises its\n     100.00 on Inv 21030 to 300.00\n         800.00     200.00     600.00 Inv 21030    802ca2e9a78a\n        -350.00    -200.00    -150.00 Unapplied\n  32 2026-10-05 Pmt 41031 ref 731 | Customer 3031:Job 3031 | raises its\n     100.00 on Inv 21031 to 300.00\n         800.00     200.00     600.00 Inv 21031    846af2f419f7\n        -350.00    -200.00    -150.00 Unapplied\n  33 2026-10-05 Pmt 41032 ref 732 | Customer 3032:Job 3032 | raises its\n     100.00 on Inv 21032 to 300.00\n         800.00     200.00     600.00 Inv 21032    11142f6cf9db\n        -350.00    -200.00    -150.00 Unapplied\n  34 2026-10-05 Pmt 41033 ref 733 | Customer 3033:Job 3033 | raises its\n     100.00 on Inv 21033 to 300.00\n         800.00     200.00     600.00 Inv 21033    2b99b86eefe6\n        -350.00    -200.00    -150.00 Unapplied\n  35 2026-10-05 Pmt 41034 ref 734 | Customer 3034:Job 3034 | raises its\n     100.00 on Inv 21034 to 300.00\n         800.00     200.00     600.00 Inv 21034    be7579342d50\n        -350.00    -200.00    -150.00 Unapplied\n  36 2026-10-05 Pmt 41035 ref 735 | Customer 3035:Job 3035 | raises its\n     100.00 on Inv 21035 to 300.00\n         800.00     200.00     600.00 Inv 21035    212a8220184a\n        -350.00    -200.00    -150.00 Unapplied\n  37 2026-10-05 Pmt 41036 ref 736 | Customer 3036:Job 3036 | raises its\n     100.00 on Inv 21036 to 300.00\n         800.00     200.00     600.00 Inv 21036    1cf447fa902d\n        -350.00    -200.00    -150.00 Unapplied\n  38 2026-10-05 Pmt 41037 ref 737 | Customer 3037:Job 3037 | raises its\n     100.00 on Inv 21037 to 300.00\n         800.00     200.00     600.00 Inv 21037    8ad5003de5e4\n        -350.00    -200.00    -150.00 Unapplied\n  39 2026-10-05 Pmt 41038 ref 738 | Customer 3038:Job 3038 | raises its\n     100.00 on Inv 21038 to 300.00\n         800.00     200.00     600.00 Inv 21038    e6bdc68b67aa\n        -350.00    -200.00    -150.00 Unapplied\n  40 2026-10-05 Pmt 41039 ref 739 | Customer 3039:Job 3039 | raises its\n     100.00 on Inv 21039 to 300.00\n         800.00     200.00     600.00 Inv 21039    2db502a36ac4\n        -350.00    -200.00    -150.00 Unapplied\n  41 2026-10-05 Pmt 41040 ref 740 | Customer 3040:Job 3040 | raises its\n     100.00 on Inv 21040 to 300.00\n         800.00     200.00     600.00 Inv 21040    3d7d5a056779\n        -350.00    -200.00    -150.00 Unapplied\n  42 2026-10-05 Pmt 41041 ref 741 | Customer 3041:Job 3041 | raises its\n     100.00 on Inv 21041 to 300.00\n         800.00     200.00     600.00 Inv 21041    ba4686339392\n        -350.00    -200.00    -150.00 Unapplied\n  43 2026-10-05 Pmt 41042 ref 742 | Customer 3042:Job 3042 | raises its\n     100.00 on Inv 21042 to 300.00\n         800.00     200.00     600.00 Inv 21042    efec726f6059\n        -350.00    -200.00    -150.00 Unapplied\n  44 2026-10-05 Pmt 41043 ref 743 | Customer 3043:Job 3043 | raises its\n     100.00 on Inv 21043 to 300.00\n         800.00     200.00     600.00 Inv 21043    67eede6ab210\n        -350.00    -200.00    -150.00 Unapplied\n  45 2026-10-05 Pmt 41044 ref 744 | Customer 3044:Job 3044 | raises its\n     100.00 on Inv 21044 to 300.00\n         800.00     200.00     600.00 Inv 21044    609d3badcca7\n        -350.00    -200.00    -150.00 Unapplied\n  46 2026-10-05 Pmt 41045 ref 745 | Customer 3045:Job 3045 | raises its\n     100.00 on Inv 21045 to 300.00\n         800.00     200.00     600.00 Inv 21045    60c01ad263aa\n        -350.00    -200.00    -150.00 Unapplied\n  47 2026-10-05 Pmt 41046 ref 746 | Customer 3046:Job 3046 | raises its\n     100.00 on Inv 21046 to 300.00\n         800.00     200.00     600.00 Inv 21046    0e000e8e76ef\n        -350.00    -200.00    -150.00 Unapplied\n  48 2026-10-05 Pmt 41047 ref 747 | Customer 3047:Job 3047 | raises its\n     100.00 on Inv 21047 to 300.00\n         800.00     200.00     600.00 Inv 21047    025d694def2c\n        -350.00    -200.00    -150.00 Unapplied\n  49 2026-10-05 Pmt 41048 ref 748 | Customer 3048:Job 3048 | raises its\n     100.00 on Inv 21048 to 300.00\n         800.00     200.00     600.00 Inv 21048    95010f43ebd9\n        -350.00    -200.00    -150.00 Unapplied\n  50 2026-10-05 Pmt 41049 ref 749 | Customer 3049:Job 3049 | raises its\n     100.00 on Inv 21049 to 300.00\n         800.00     200.00     600.00 Inv 21049    de07024370c7\n        -350.00    -200.00    -150.00 Unapplied\n  51 2026-10-05 Pmt 41050 ref 750 | Customer 3050:Job 3050 | raises its\n     100.00 on Inv 21050 to 300.00\n         800.00     200.00     600.00 Inv 21050    68a3dab521cd\n        -350.00    -200.00    -150.00 Unapplied\n  52 2026-10-05 Pmt 41051 ref 751 | Customer 3051:Job 3051 | raises its\n     100.00 on Inv 21051 to 300.00\n         800.00     200.00     600.00 Inv 21051    a2545b993f20\n        -350.00    -200.00    -150.00 Unapplied\n  53 2026-10-05 Pmt 41052 ref 752 | Customer 3052:Job 3052 | raises its\n     100.00 on Inv 21052 to 300.00\n         800.00     200.00     600.00 Inv 21052    7de2ee6b4274\n        -350.00    -200.00    -150.00 Unapplied\n  54 2026-10-05 Pmt 41053 ref 753 | Customer 3053:Job 3053 | raises its\n     100.00 on Inv 21053 to 300.00\n         800.00     200.00     600.00 Inv 21053    157c2106888a\n        -350.00    -200.00    -150.00 Unapplied\n  55 2026-10-05 Pmt 41054 ref 754 | Customer 3054:Job 3054 | raises its\n     100.00 on Inv 21054 to 300.00\n         800.00     200.00     600.00 Inv 21054    4d9778944f21\n        -350.00    -200.00    -150.00 Unapplied\n  56 2026-10-05 Pmt 41055 ref 755 | Customer 3055:Job 3055 | raises its\n     100.00 on Inv 21055 to 300.00\n         800.00     200.00     600.00 Inv 21055    287ba6126b9c\n        -350.00    -200.00    -150.00 Unapplied\n  57 2026-10-05 Pmt 41056 ref 756 | Customer 3056:Job 3056 | raises its\n     100.00 on Inv 21056 to 300.00\n         800.00     200.00     600.00 Inv 21056    1ad70ee40d47\n        -350.00    -200.00    -150.00 Unapplied\n  58 2026-10-05 Pmt 41057 ref 757 | Customer 3057:Job 3057 | raises its\n     100.00 on Inv 21057 to 300.00\n         800.00     200.00     600.00 Inv 21057    ee55906e5551\n        -350.00    -200.00    -150.00 Unapplied\n  59 2026-10-05 Pmt 41058 ref 758 | Customer 3058:Job 3058 | raises its\n     100.00 on Inv 21058 to 300.00\n         800.00     200.00     600.00 Inv 21058    aed590745bda\n        -350.00    -200.00    -150.00 Unapplied\n  60 2026-10-05 Pmt 41059 ref 759 | Customer 3059:Job 3059 | raises its\n     100.00 on Inv 21059 to 300.00\n         800.00     200.00     600.00 Inv 21059    ed7a9203fc3c\n        -350.00    -200.00    -150.00 Unapplied\n----------------------------------------------------------------------------\nEntries (Id: number, date): Inv 21000: INV-21000, 2026-09-30; Inv 21001:\nINV-21001, 2026-09-30; Inv 21002: INV-21002, 2026-09-30; Inv 21003:\nINV-21003, 2026-09-30; Inv 21004: INV-21004, 2026-09-30; Inv 21005:\nINV-21005, 2026-09-30; Inv 21006: INV-21006, 2026-09-30; Inv 21007:\nINV-21007, 2026-09-30; Inv 21008: INV-21008, 2026-09-30; Inv 21009:\nINV-21009, 2026-09-30; Inv 21010: INV-21010, 2026-09-30; Inv 21011:\nINV-21011, 2026-09-30; Inv 21012: INV-21012, 2026-09-30; Inv 21013:\nINV-21013, 2026-09-30; Inv 21014: INV-21014, 2026-09-30; Inv 21015:\nINV-21015, 2026-09-30; Inv 21016: INV-21016, 2026-09-30; Inv 21017:\nINV-21017, 2026-09-30; Inv 21018: INV-21018, 2026-09-30; Inv 21019:\nINV-21019, 2026-09-30; Inv 21020: INV-21020, 2026-09-30; Inv 21021:\nINV-21021, 2026-09-30; Inv 21022: INV-21022, 2026-09-30; Inv 21023:\nINV-21023, 2026-09-30; Inv 21024: INV-21024, 2026-09-30; Inv 21025:\nINV-21025, 2026-09-30; Inv 21026: INV-21026, 2026-09-30; Inv 21027:\nINV-21027, 2026-09-30; Inv 21028: INV-21028, 2026-09-30; Inv 21029:\nINV-21029, 2026-09-30; Inv 21030: INV-21030, 2026-09-30; Inv 21031:\nINV-21031, 2026-09-30; Inv 21032: INV-21032, 2026-09-30; Inv 21033:\nINV-21033, 2026-09-30; Inv 21034: INV-21034, 2026-09-30; Inv 21035:\nINV-21035, 2026-09-30; Inv 21036: INV-21036, 2026-09-30; Inv 21037:\nINV-21037, 2026-09-30; Inv 21038: INV-21038, 2026-09-30; Inv 21039:\nINV-21039, 2026-09-30; Inv 21040: INV-21040, 2026-09-30; Inv 21041:\nINV-21041, 2026-09-30; Inv 21042: INV-21042, 2026-09-30; Inv 21043:\nINV-21043, 2026-09-30; Inv 21044: INV-21044, 2026-09-30; Inv 21045:\nINV-21045, 2026-09-30; Inv 21046: INV-21046, 2026-09-30; Inv 21047:\nINV-21047, 2026-09-30; Inv 21048: INV-21048, 2026-09-30; Inv 21049:\nINV-21049, 2026-09-30; Inv 21050: INV-21050, 2026-09-30; Inv 21051:\nINV-21051, 2026-09-30; Inv 21052: INV-21052, 2026-09-30; Inv 21053:\nINV-21053, 2026-09-30; Inv 21054: INV-21054, 2026-09-30; Inv 21055:\nINV-21055, 2026-09-30; Inv 21056: INV-21056, 2026-09-30; Inv 21057:\nINV-21057, 2026-09-30; Inv 21058: INV-21058, 2026-09-30; Inv 21059:\nINV-21059, 2026-09-30.\n----------------------------------------------------------------------------\n  Net, 60 items       0.00\nCharges paid: 12,000.00. Credits used: -12,000.00. Net: 0.00. Used up in\nfull: 0 of 60 charges and credits (a JE counts once per customer). Unapplied\nleft on the 60 existing payments: 9,000.00.\n============================================================================\nNothing is sent to QuickBooks until you approve. Each change is checked,\nwritten and read back on its own; one can fail while the others go through.",
+ "fingerprint": "25187a53c8b4",
+ "count": 60,
+ "items": [
+  {
+   "item_id": 1,
+   "fingerprint": "40efe159c5ce",
+   "operation": "update",
+   "entity": "Payment",
+   "id": "41000"
+  },
+  {
+   "item_id": 2,
+   "fingerprint": "552bf3674f94",
+   "operation": "update",
+   "entity": "Payment",
+   "id": "41001"
+  },
+  {
+   "item_id": 3,
+   "fingerprint": "bf4ea609df7f",
+   "operation": "update",
+   "entity": "Payment",
+   "id": "41002"
+  },
+  {
+   "item_id": 4,
+   "fingerprint": "2f272a03c10f",
+   "operation": "update",
+   "entity": "Payment",
+   "id": "41003"
+  },
+  {
+   "item_id": 5,
+   "fingerprint": "a3a1f4a1aa74",
+   "operation": "update",
+   "entity": "Payment",
+   "id": "41004"
+  },
+  {
+   "item_id": 6,
+   "fingerprint": "16de97038804",
+   "operation": "update",
+   "entity": "Payment",
+   "id": "41005"
+  },
+  {
+   "item_id": 7,
+   "fingerprint": "2ac1ff12c967",
+   "operation": "update",
+   "entity": "Payment",
+   "id": "41006"
+  },
+  {
+   "item_id": 8,
+   "fingerprint": "f698b1177e5c",
+   "operation": "update",
+   "entity": "Payment",
+   "id": "41007"
+  },
+  {
+   "item_id": 9,
+   "fingerprint": "d20c6b6e462d",
+   "operation": "update",
+   "entity": "Payment",
+   "id": "41008"
+  },
+  {
+   "item_id": 10,
+   "fingerprint": "b8145e5afbbb",
+   "operation": "update",
+   "entity": "Payment",
+   "id": "41009"
+  },
+  {
+   "item_id": 11,
+   "fingerprint": "c6775b2c6df5",
+   "operation": "update",
+   "entity": "Payment",
+   "id": "41010"
+  },
+  {
+   "item_id": 12,
+   "fingerprint": "664f590f69af",
+   "operation": "update",
+   "entity": "Payment",
+   "id": "41011"
+  },
+  {
+   "item_id": 13,
+   "fingerprint": "54f0ad14d59e",
+   "operation": "update",
+   "entity": "Payment",
+   "id": "41012"
+  },
+  {
+   "item_id": 14,
+   "fingerprint": "1545bf2308e9",
+   "operation": "update",
+   "entity": "Payment",
+   "id": "41013"
+  },
+  {
+   "item_id": 15,
+   "fingerprint": "49c914cf92ee",
+   "operation": "update",
+   "entity": "Payment",
+   "id": "41014"
+  },
+  {
+   "item_id": 16,
+   "fingerprint": "58f2e6fcebe4",
+   "operation": "update",
+   "entity": "Payment",
+   "id": "41015"
+  },
+  {
+   "item_id": 17,
+   "fingerprint": "a4375fb7e7db",
+   "operation": "update",
+   "entity": "Payment",
+   "id": "41016"
+  },
+  {
+   "item_id": 18,
+   "fingerprint": "050d1ab82dde",
+   "operation": "update",
+   "entity": "Payment",
+   "id": "41017"
+  },
+  {
+   "item_id": 19,
+   "fingerprint": "04f47bcebd29",
+   "operation": "update",
+   "entity": "Payment",
+   "id": "41018"
+  },
+  {
+   "item_id": 20,
+   "fingerprint": "7d76fda50793",
+   "operation": "update",
+   "entity": "Payment",
+   "id": "41019"
+  },
+  {
+   "item_id": 21,
+   "fingerprint": "8db70b730725",
+   "operation": "update",
+   "entity": "Payment",
+   "id": "41020"
+  },
+  {
+   "item_id": 22,
+   "fingerprint": "c5296cfc5869",
+   "operation": "update",
+   "entity": "Payment",
+   "id": "41021"
+  },
+  {
+   "item_id": 23,
+   "fingerprint": "829cc854af44",
+   "operation": "update",
+   "entity": "Payment",
+   "id": "41022"
+  },
+  {
+   "item_id": 24,
+   "fingerprint": "0cbc4a1a9c61",
+   "operation": "update",
+   "entity": "Payment",
+   "id": "41023"
+  },
+  {
+   "item_id": 25,
+   "fingerprint": "99df90dabb2e",
+   "operation": "update",
+   "entity": "Payment",
+   "id": "41024"
+  },
+  {
+   "item_id": 26,
+   "fingerprint": "177cb7156e12",
+   "operation": "update",
+   "entity": "Payment",
+   "id": "41025"
+  },
+  {
+   "item_id": 27,
+   "fingerprint": "76b0356e3d77",
+   "operation": "update",
+   "entity": "Payment",
+   "id": "41026"
+  },
+  {
+   "item_id": 28,
+   "fingerprint": "2a4a631fc2c0",
+   "operation": "update",
+   "entity": "Payment",
+   "id": "41027"
+  },
+  {
+   "item_id": 29,
+   "fingerprint": "87e2dc273e4d",
+   "operation": "update",
+   "entity": "Payment",
+   "id": "41028"
+  },
+  {
+   "item_id": 30,
+   "fingerprint": "a2eecec2c93e",
+   "operation": "update",
+   "entity": "Payment",
+   "id": "41029"
+  },
+  {
+   "item_id": 31,
+   "fingerprint": "802ca2e9a78a",
+   "operation": "update",
+   "entity": "Payment",
+   "id": "41030"
+  },
+  {
+   "item_id": 32,
+   "fingerprint": "846af2f419f7",
+   "operation": "update",
+   "entity": "Payment",
+   "id": "41031"
+  },
+  {
+   "item_id": 33,
+   "fingerprint": "11142f6cf9db",
+   "operation": "update",
+   "entity": "Payment",
+   "id": "41032"
+  },
+  {
+   "item_id": 34,
+   "fingerprint": "2b99b86eefe6",
+   "operation": "update",
+   "entity": "Payment",
+   "id": "41033"
+  },
+  {
+   "item_id": 35,
+   "fingerprint": "be7579342d50",
+   "operation": "update",
+   "entity": "Payment",
+   "id": "41034"
+  },
+  {
+   "item_id": 36,
+   "fingerprint": "212a8220184a",
+   "operation": "update",
+   "entity": "Payment",
+   "id": "41035"
+  },
+  {
+   "item_id": 37,
+   "fingerprint": "1cf447fa902d",
+   "operation": "update",
+   "entity": "Payment",
+   "id": "41036"
+  },
+  {
+   "item_id": 38,
+   "fingerprint": "8ad5003de5e4",
+   "operation": "update",
+   "entity": "Payment",
+   "id": "41037"
+  },
+  {
+   "item_id": 39,
+   "fingerprint": "e6bdc68b67aa",
+   "operation": "update",
+   "entity": "Payment",
+   "id": "41038"
+  },
+  {
+   "item_id": 40,
+   "fingerprint": "2db502a36ac4",
+   "operation": "update",
+   "entity": "Payment",
+   "id": "41039"
+  },
+  {
+   "item_id": 41,
+   "fingerprint": "3d7d5a056779",
+   "operation": "update",
+   "entity": "Payment",
+   "id": "41040"
+  },
+  {
+   "item_id": 42,
+   "fingerprint": "ba4686339392",
+   "operation": "update",
+   "entity": "Payment",
+   "id": "41041"
+  },
+  {
+   "item_id": 43,
+   "fingerprint": "efec726f6059",
+   "operation": "update",
+   "entity": "Payment",
+   "id": "41042"
+  },
+  {
+   "item_id": 44,
+   "fingerprint": "67eede6ab210",
+   "operation": "update",
+   "entity": "Payment",
+   "id": "41043"
+  },
+  {
+   "item_id": 45,
+   "fingerprint": "609d3badcca7",
+   "operation": "update",
+   "entity": "Payment",
+   "id": "41044"
+  },
+  {
+   "item_id": 46,
+   "fingerprint": "60c01ad263aa",
+   "operation": "update",
+   "entity": "Payment",
+   "id": "41045"
+  },
+  {
+   "item_id": 47,
+   "fingerprint": "0e000e8e76ef",
+   "operation": "update",
+   "entity": "Payment",
+   "id": "41046"
+  },
+  {
+   "item_id": 48,
+   "fingerprint": "025d694def2c",
+   "operation": "update",
+   "entity": "Payment",
+   "id": "41047"
+  },
+  {
+   "item_id": 49,
+   "fingerprint": "95010f43ebd9",
+   "operation": "update",
+   "entity": "Payment",
+   "id": "41048"
+  },
+  {
+   "item_id": 50,
+   "fingerprint": "de07024370c7",
+   "operation": "update",
+   "entity": "Payment",
+   "id": "41049"
+  },
+  {
+   "item_id": 51,
+   "fingerprint": "68a3dab521cd",
+   "operation": "update",
+   "entity": "Payment",
+   "id": "41050"
+  },
+  {
+   "item_id": 52,
+   "fingerprint": "a2545b993f20",
+   "operation": "update",
+   "entity": "Payment",
+   "id": "41051"
+  },
+  {
+   "item_id": 53,
+   "fingerprint": "7de2ee6b4274",
+   "operation": "update",
+   "entity": "Payment",
+   "id": "41052"
+  },
+  {
+   "item_id": 54,
+   "fingerprint": "157c2106888a",
+   "operation": "update",
+   "entity": "Payment",
+   "id": "41053"
+  },
+  {
+   "item_id": 55,
+   "fingerprint": "4d9778944f21",
+   "operation": "update",
+   "entity": "Payment",
+   "id": "41054"
+  },
+  {
+   "item_id": 56,
+   "fingerprint": "287ba6126b9c",
+   "operation": "update",
+   "entity": "Payment",
+   "id": "41055"
+  },
+  {
+   "item_id": 57,
+   "fingerprint": "1ad70ee40d47",
+   "operation": "update",
+   "entity": "Payment",
+   "id": "41056"
+  },
+  {
+   "item_id": 58,
+   "fingerprint": "ee55906e5551",
+   "operation": "update",
+   "entity": "Payment",
+   "id": "41057"
+  },
+  {
+   "item_id": 59,
+   "fingerprint": "aed590745bda",
+   "operation": "update",
+   "entity": "Payment",
+   "id": "41058"
+  },
+  {
+   "item_id": 60,
+   "fingerprint": "ed7a9203fc3c",
+   "operation": "update",
+   "entity": "Payment",
+   "id": "41059"
+  }
+ ],
+ "warnings": [],
+ "closing_date": "2026-08-31",
+ "ledger_change_set": {
+  "id": "3f8525d67786430ab3d35b016248c2bc",
+  "schema": "qbo-change-set/4",
+  "layout": "apply-ar",
+  "headline": "60 changes: 60 update Payment",
+  "summary": "Re-apply the payment to its invoice",
+  "status": "proposed",
+  "digest": "5d136db377b8789c65cc83731b8a386a239d860dd25696ce1620ec5e99cc441b",
+  "fingerprint": "25187a53c8b4",
+  "count": 60,
+  "entity": "acme-co",
+  "period": "2026-10-05",
+  "ar": {
+   "txn_type": "Payment",
+   "reason": "Re-apply the payment to its invoice",
+   "money_width": 10,
+   "entries": [
+    "Inv 21000: INV-21000, 2026-09-30",
+    "Inv 21001: INV-21001, 2026-09-30",
+    "Inv 21002: INV-21002, 2026-09-30",
+    "Inv 21003: INV-21003, 2026-09-30",
+    "Inv 21004: INV-21004, 2026-09-30",
+    "Inv 21005: INV-21005, 2026-09-30",
+    "Inv 21006: INV-21006, 2026-09-30",
+    "Inv 21007: INV-21007, 2026-09-30",
+    "Inv 21008: INV-21008, 2026-09-30",
+    "Inv 21009: INV-21009, 2026-09-30",
+    "Inv 21010: INV-21010, 2026-09-30",
+    "Inv 21011: INV-21011, 2026-09-30",
+    "Inv 21012: INV-21012, 2026-09-30",
+    "Inv 21013: INV-21013, 2026-09-30",
+    "Inv 21014: INV-21014, 2026-09-30",
+    "Inv 21015: INV-21015, 2026-09-30",
+    "Inv 21016: INV-21016, 2026-09-30",
+    "Inv 21017: INV-21017, 2026-09-30",
+    "Inv 21018: INV-21018, 2026-09-30",
+    "Inv 21019: INV-21019, 2026-09-30",
+    "Inv 21020: INV-21020, 2026-09-30",
+    "Inv 21021: INV-21021, 2026-09-30",
+    "Inv 21022: INV-21022, 2026-09-30",
+    "Inv 21023: INV-21023, 2026-09-30",
+    "Inv 21024: INV-21024, 2026-09-30",
+    "Inv 21025: INV-21025, 2026-09-30",
+    "Inv 21026: INV-21026, 2026-09-30",
+    "Inv 21027: INV-21027, 2026-09-30",
+    "Inv 21028: INV-21028, 2026-09-30",
+    "Inv 21029: INV-21029, 2026-09-30",
+    "Inv 21030: INV-21030, 2026-09-30",
+    "Inv 21031: INV-21031, 2026-09-30",
+    "Inv 21032: INV-21032, 2026-09-30",
+    "Inv 21033: INV-21033, 2026-09-30",
+    "Inv 21034: INV-21034, 2026-09-30",
+    "Inv 21035: INV-21035, 2026-09-30",
+    "Inv 21036: INV-21036, 2026-09-30",
+    "Inv 21037: INV-21037, 2026-09-30",
+    "Inv 21038: INV-21038, 2026-09-30",
+    "Inv 21039: INV-21039, 2026-09-30",
+    "Inv 21040: INV-21040, 2026-09-30",
+    "Inv 21041: INV-21041, 2026-09-30",
+    "Inv 21042: INV-21042, 2026-09-30",
+    "Inv 21043: INV-21043, 2026-09-30",
+    "Inv 21044: INV-21044, 2026-09-30",
+    "Inv 21045: INV-21045, 2026-09-30",
+    "Inv 21046: INV-21046, 2026-09-30",
+    "Inv 21047: INV-21047, 2026-09-30",
+    "Inv 21048: INV-21048, 2026-09-30",
+    "Inv 21049: INV-21049, 2026-09-30",
+    "Inv 21050: INV-21050, 2026-09-30",
+    "Inv 21051: INV-21051, 2026-09-30",
+    "Inv 21052: INV-21052, 2026-09-30",
+    "Inv 21053: INV-21053, 2026-09-30",
+    "Inv 21054: INV-21054, 2026-09-30",
+    "Inv 21055: INV-21055, 2026-09-30",
+    "Inv 21056: INV-21056, 2026-09-30",
+    "Inv 21057: INV-21057, 2026-09-30",
+    "Inv 21058: INV-21058, 2026-09-30",
+    "Inv 21059: INV-21059, 2026-09-30"
+   ],
+   "net": "0.00",
+   "charges": "12,000.00",
+   "credits": "-12,000.00",
+   "count": 60,
+   "items": 60,
+   "closed": 0,
+   "payments": 60,
+   "unapplied_left": "9,000.00",
+   "currency": null
+  },
+  "items": []
+ },
+ "show_line": "::estmere-changeset{preview_id=\"3f8525d67786430ab3d35b016248c2bc\" fingerprint=\"25187a53c8b4\"}",
+ "next": "FIRST write this line on its own in your message, with one sentence saying what is in it (the person's screen draws the change from it): ::estmere-changeset{preview_id=\"3f8525d67786430ab3d35b016248c2bc\" fingerprint=\"25187a53c8b4\"}. THEN, in that same message, call estmere_qbo_api_write with this preview_id and this change_set text, copied exactly. The person is asked for ONE yes there for the whole set. Nothing has been sent to QuickBooks."
+}
