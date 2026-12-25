@@ -818,7 +818,9 @@ export function textFields(verbatim, { operation, mainNumbers, hasBefore }) {
             sets[{ TxnDate: 'date', PrivateNote: 'memo', DocNumber: 'doc' }[path]] = now;
             continue;
         }
-        fields.push({ path, was, now });
+        // `exact`: read from the ALSO ... (exact fields) section, the only rows the card may fold (review of c141258); header rows, the payment amount and the
+        // recorded total are the card's main change and are always shown
+        fields.push(entry.value !== undefined ? { path, was, now, exact: true } : { path, was, now });
     }
     return { fields, header, sets, unparsed };
 }

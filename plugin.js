@@ -823,7 +823,9 @@ function textFields(verbatim, { operation, mainNumbers, hasBefore }) {
             sets[{ TxnDate: 'date', PrivateNote: 'memo', DocNumber: 'doc' }[path]] = now;
             continue;
         }
-        fields.push({ path, was, now });
+        // `exact`: read from the ALSO ... (exact fields) section, the only rows the card may fold (review of c141258); header rows, the payment amount and the
+        // recorded total are the card's main change and are always shown
+        fields.push(entry.value !== undefined ? { path, was, now, exact: true } : { path, was, now });
     }
     return { fields, header, sets, unparsed };
 }
@@ -3438,12 +3440,21 @@ function createStore({ request, routes = async () => [], activeRoute = () => ACT
   // Previews of this chat whose text the approval holds. Two with the same text (the agent re-previewed the same change) are narrowed to the one whose
   // preview_id the write call names in its Arguments; if it names none or several of them, the native card stays.
   const candidatesFor = (sid, command) => [...previews].filter(([, p]) => p.session === sid && isApprovalFor(command, p.wire.text))
+  // Review of c141258 (P1-2): a bundle's text holds each set's card text verbatim, so a bundle's approval also "contains" a single set's preview. When the call
+  // names a preview_id, only that preview may be drawn, even when it is the only match; a named preview not seen here leaves the native card (and recovery
+  // reads the chat's replay for it).
   const narrowed = (matches, command) => {
-    if (matches.length <= 1) return matches
-
     const named = previewIdNamed(command)
 
-    return named ? matches.filter(([previewId]) => previewId === named) : matches
+    if (named) return matches.filter(([previewId]) => previewId === named)
+
+    return matches
+  }
+  /** The call names a preview this chat has not seen (yet): the native card stays and the replay is read for it. */
+  const namesUnseen = command => {
+    const named = previewIdNamed(command)
+
+    return Boolean(named) && !previews.has(named)
   }
 
   /** One pass for one chat: read its pending approvals, tie each to exactly one preview, note the ones answered elsewhere. */
@@ -3491,6 +3502,7 @@ function createStore({ request, routes = async () => [], activeRoute = () => ACT
   function match(sid, rows) {
     const live = new Map() // preview_id -> request_id
     const unmatched = [] // QuickBooks write approvals of this chat that match none of this chat's previews
+    const unseen = [] // write approvals naming a preview this chat has not seen, whose text another preview's text is part of
 
     for (const row of rows) {
       const id = row?.request_id
@@ -3507,6 +3519,8 @@ function createStore({ request, routes = async () => [], activeRoute = () => ACT
         live.set(chosen[0][0], id) // two same-text previews the call does not tell apart are ambiguous: left to the native card
       } else if (matches.length === 0 && typeof row.command === 'string' && WRITE_TOOL_LINE.test(row.command)) {
         unmatched.push(id)
+      } else if (chosen.length === 0 && namesUnseen(row.command)) {
+        unseen.push(id) // its text is inside another preview's (a set inside a bundle): not a mismatch, but the named preview is looked for
       }
     }
 
@@ -3540,7 +3554,8 @@ function createStore({ request, routes = async () => [], activeRoute = () => ACT
       bump()
     }
 
-    return unmatched
+    // both kinds go to recovery (the replay may carry the preview); only `unmatched` is ever shown as a mismatch
+    return [...unmatched, ...unseen]
   }
 
   function sweep(sid) {
@@ -3795,7 +3810,9 @@ function createStore({ request, routes = async () => [], activeRoute = () => ACT
       // Fresh look on the same route, immediately before answering: the very request the card shows must still be pending, with the gateway's exact text.
       const fresh = await request(route, 'approval.pending', { session_id: card.sessionId })
       const text = previews.get(previewId)?.wire.text
-      const still = (Array.isArray(fresh?.approvals) ? fresh.approvals : []).some(r => r?.request_id === card.requestId && text !== undefined && isApprovalFor(r.command, text))
+      // ... and a call that names a preview_id must name this card's (review of c141258: a bundle's approval holds each set's text too)
+      const still = (Array.isArray(fresh?.approvals) ? fresh.approvals : []).some(r => r?.request_id === card.requestId && text !== undefined && isApprovalFor(r.command, text)
+        && [null, previewId].includes(previewIdNamed(r.command)))
 
       if (!still) {
         card.status = 'failed'
@@ -4100,8 +4117,11 @@ const ExactFold = ({ count, children }) =>
 // Rows that say what the entry or a line points at stay open above the fold: on a deposit (or a $0 deposit / payout) the lines table prints '-' and only
 // `Line[#n].LinkedTxn[#m].*` and `Line[#n].DepositLineDetail.Entity.*` name what a line links to (Brookens replay, Dec 24). Customer / project refs, and any
 // header-level `...Ref` (deposit-to account, vendor, ...), appear only in these rows on the card, so they stay open too. Order within each group is kept.
-const linksTo = path => /LinkedTxn|\.Entity\.|CustomerRef|ProjectRef/.test(path) || /^[A-Za-z]+Ref(\.|$)/.test(path)
-const splitExact = (rows, pathOf) => [rows.filter(r => linksTo(pathOf(r))), rows.filter(r => !linksTo(pathOf(r)))]
+// Review of c141258 (P1-1): inside the exact section also any `...Ref` (an account, item, vendor, bank account), any amount (`Amount`, `TotalAmt`,
+// `CashBack.Amount`, ...) and `Active` stay open: each can be the change itself. Quantities, prices, ids and the like fold.
+const linksTo = path => /LinkedTxn|\.Entity\./.test(path) || /(^|[.\]])[A-Za-z]*Ref(\.|$)/.test(path) || /(^|[.\]])[A-Za-z]*(Amount|Amt)$/.test(path) || /(^|\.)Active$/.test(path)
+// `foldable(row)`: only rows read from the ALSO ... (exact fields) section may fold (the item card tags them; every journal-card exact row is one)
+const splitExact = (rows, pathOf, foldable = () => true) => [rows.filter(r => !foldable(r) || linksTo(pathOf(r))), rows.filter(r => foldable(r) && !linksTo(pathOf(r)))]
 const num = { ...cell, fontVariantNumeric: 'tabular-nums', textAlign: 'right', whiteSpace: 'nowrap' }
 
 function Pill({ children, tone, c }) {
@@ -4338,7 +4358,7 @@ function ItemBody({ card, c, set }) {
     h(Lines, { c, card: drawn, lines: drawn.lines, name: 'after', title: destructive ? 'Entry that will be removed (as it is now)' : edit ? afterTitle(card, drawn) : 'Entry to create', totals: card.hasSides || card.strict }),
     edit && drawn.beforeLines.length ? h(Lines, { c, card: drawn, lines: drawn.beforeLines, name: 'before', title: 'Lines this edit changes or removes (as they are now)', totals: false }) : null,
     ...(() => {
-      const [open, folded] = splitExact(card.fields, f => f.path)
+      const [open, folded] = splitExact(card.fields, f => f.path, f => f.exact === true)
 
       return [
         open.length ? h(Fields, { c, card, fields: open, attr: 'open', key: 'exact-open' }) : null,

@@ -171,12 +171,21 @@ export function createStore({ request, routes = async () => [], activeRoute = ()
   // Previews of this chat whose text the approval holds. Two with the same text (the agent re-previewed the same change) are narrowed to the one whose
   // preview_id the write call names in its Arguments; if it names none or several of them, the native card stays.
   const candidatesFor = (sid, command) => [...previews].filter(([, p]) => p.session === sid && isApprovalFor(command, p.wire.text))
+  // Review of c141258 (P1-2): a bundle's text holds each set's card text verbatim, so a bundle's approval also "contains" a single set's preview. When the call
+  // names a preview_id, only that preview may be drawn, even when it is the only match; a named preview not seen here leaves the native card (and recovery
+  // reads the chat's replay for it).
   const narrowed = (matches, command) => {
-    if (matches.length <= 1) return matches
-
     const named = previewIdNamed(command)
 
-    return named ? matches.filter(([previewId]) => previewId === named) : matches
+    if (named) return matches.filter(([previewId]) => previewId === named)
+
+    return matches
+  }
+  /** The call names a preview this chat has not seen (yet): the native card stays and the replay is read for it. */
+  const namesUnseen = command => {
+    const named = previewIdNamed(command)
+
+    return Boolean(named) && !previews.has(named)
   }
 
   /** One pass for one chat: read its pending approvals, tie each to exactly one preview, note the ones answered elsewhere. */
@@ -224,6 +233,7 @@ export function createStore({ request, routes = async () => [], activeRoute = ()
   function match(sid, rows) {
     const live = new Map() // preview_id -> request_id
     const unmatched = [] // QuickBooks write approvals of this chat that match none of this chat's previews
+    const unseen = [] // write approvals naming a preview this chat has not seen, whose text another preview's text is part of
 
     for (const row of rows) {
       const id = row?.request_id
@@ -240,6 +250,8 @@ export function createStore({ request, routes = async () => [], activeRoute = ()
         live.set(chosen[0][0], id) // two same-text previews the call does not tell apart are ambiguous: left to the native card
       } else if (matches.length === 0 && typeof row.command === 'string' && WRITE_TOOL_LINE.test(row.command)) {
         unmatched.push(id)
+      } else if (chosen.length === 0 && namesUnseen(row.command)) {
+        unseen.push(id) // its text is inside another preview's (a set inside a bundle): not a mismatch, but the named preview is looked for
       }
     }
 
@@ -273,7 +285,8 @@ export function createStore({ request, routes = async () => [], activeRoute = ()
       bump()
     }
 
-    return unmatched
+    // both kinds go to recovery (the replay may carry the preview); only `unmatched` is ever shown as a mismatch
+    return [...unmatched, ...unseen]
   }
 
   function sweep(sid) {
@@ -528,7 +541,9 @@ export function createStore({ request, routes = async () => [], activeRoute = ()
       // Fresh look on the same route, immediately before answering: the very request the card shows must still be pending, with the gateway's exact text.
       const fresh = await request(route, 'approval.pending', { session_id: card.sessionId })
       const text = previews.get(previewId)?.wire.text
-      const still = (Array.isArray(fresh?.approvals) ? fresh.approvals : []).some(r => r?.request_id === card.requestId && text !== undefined && isApprovalFor(r.command, text))
+      // ... and a call that names a preview_id must name this card's (review of c141258: a bundle's approval holds each set's text too)
+      const still = (Array.isArray(fresh?.approvals) ? fresh.approvals : []).some(r => r?.request_id === card.requestId && text !== undefined && isApprovalFor(r.command, text)
+        && [null, previewId].includes(previewIdNamed(r.command)))
 
       if (!still) {
         card.status = 'failed'

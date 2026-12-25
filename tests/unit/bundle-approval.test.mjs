@@ -37,6 +37,7 @@ describe('a single set is never drawn over a bundle\'s approval', () => {
     assert.equal(await store.decide(set2.preview_id, 'once', 'req-b'), false)
     assert.equal(conn.calls.filter(c => c.method === 'approval.respond').length, 0)
     assert.ok(conn.calls.some(c => c.method === 'session.events.since'), 'the chat\'s replay is read for the named preview')
+    assert.deepEqual(store.mismatchesFor('s'), [], 'not shown as a text mismatch: the text is the bundle\'s, which the chat has not shown here yet')
   })
 
   it('the same approval for the set itself (naming the set\'s preview_id) still draws the set\'s card and answers it', async () => {

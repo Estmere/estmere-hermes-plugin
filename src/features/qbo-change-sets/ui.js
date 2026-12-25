@@ -53,8 +53,11 @@ const ExactFold = ({ count, children }) =>
 // Rows that say what the entry or a line points at stay open above the fold: on a deposit (or a $0 deposit / payout) the lines table prints '-' and only
 // `Line[#n].LinkedTxn[#m].*` and `Line[#n].DepositLineDetail.Entity.*` name what a line links to (Brookens replay, Dec 24). Customer / project refs, and any
 // header-level `...Ref` (deposit-to account, vendor, ...), appear only in these rows on the card, so they stay open too. Order within each group is kept.
-export const linksTo = path => /LinkedTxn|\.Entity\.|CustomerRef|ProjectRef/.test(path) || /^[A-Za-z]+Ref(\.|$)/.test(path)
-const splitExact = (rows, pathOf) => [rows.filter(r => linksTo(pathOf(r))), rows.filter(r => !linksTo(pathOf(r)))]
+// Review of c141258 (P1-1): inside the exact section also any `...Ref` (an account, item, vendor, bank account), any amount (`Amount`, `TotalAmt`,
+// `CashBack.Amount`, ...) and `Active` stay open: each can be the change itself. Quantities, prices, ids and the like fold.
+export const linksTo = path => /LinkedTxn|\.Entity\./.test(path) || /(^|[.\]])[A-Za-z]*Ref(\.|$)/.test(path) || /(^|[.\]])[A-Za-z]*(Amount|Amt)$/.test(path) || /(^|\.)Active$/.test(path)
+// `foldable(row)`: only rows read from the ALSO ... (exact fields) section may fold (the item card tags them; every journal-card exact row is one)
+const splitExact = (rows, pathOf, foldable = () => true) => [rows.filter(r => !foldable(r) || linksTo(pathOf(r))), rows.filter(r => foldable(r) && !linksTo(pathOf(r)))]
 const num = { ...cell, fontVariantNumeric: 'tabular-nums', textAlign: 'right', whiteSpace: 'nowrap' }
 
 function Pill({ children, tone, c }) {
@@ -291,7 +294,7 @@ function ItemBody({ card, c, set }) {
     h(Lines, { c, card: drawn, lines: drawn.lines, name: 'after', title: destructive ? 'Entry that will be removed (as it is now)' : edit ? afterTitle(card, drawn) : 'Entry to create', totals: card.hasSides || card.strict }),
     edit && drawn.beforeLines.length ? h(Lines, { c, card: drawn, lines: drawn.beforeLines, name: 'before', title: 'Lines this edit changes or removes (as they are now)', totals: false }) : null,
     ...(() => {
-      const [open, folded] = splitExact(card.fields, f => f.path)
+      const [open, folded] = splitExact(card.fields, f => f.path, f => f.exact === true)
 
       return [
         open.length ? h(Fields, { c, card, fields: open, attr: 'open', key: 'exact-open' }) : null,
