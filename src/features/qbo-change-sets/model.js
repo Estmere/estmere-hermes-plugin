@@ -2190,6 +2190,40 @@ export function previewIdNamed(command) {
     return named.length === 1 && isPreviewId(named[0][1]) ? named[0][1] : null;
 }
 /** True when `command` (a pending approval's text) is the approval for exactly this gateway text. */
+/** The Arguments block of a QuickBooks write approval (the part after `Arguments:\n{\n` up to the closing `}` line), or null. */
+function argumentsBlock(command) {
+    if (typeof command !== 'string') {
+        return null;
+    }
+    const tool = WRITE_TOOL_LINE.exec(command);
+    if (!tool) {
+        return null;
+    }
+    const after = command.slice(tool.index + tool[0].length);
+    const args = /\nArguments:\n\{\n/.exec(after);
+    if (!args) {
+        return null;
+    }
+    const block = after.slice(args.index + args[0].length);
+    const end = block.search(/^\}$/m);
+    return end < 0 ? null : block.slice(0, end); // a cut block (no closing line) names nothing reliably
+}
+/**
+ * Gateway option 1 (RJ, Dec 26): a long set is approved with `preview_id` and its 12-character `fingerprint` instead of the whole text, so the model does
+ * not retype 35,000 characters. Such an approval is this preview's only when the WHOLE Arguments block is exactly those two keys: this preview's id and
+ * this preview's fingerprint (the gateway refuses any other pair, and runs the text it previewed).
+ */
+export function isApprovalByFingerprint(command, previewId, wire) {
+    const body = argumentsBlock(command);
+    if (body === null || !isPreviewId(previewId) || !wire) {
+        return false;
+    }
+    const fp = typeof wire.fingerprint === 'string' && /^[0-9a-f]{12}$/.test(wire.fingerprint) ? wire.fingerprint : fingerprintOf(wire.text);
+    const lines = body.split('\n').filter(line => line.trim());
+    const keys = lines.map(line => /^ {2}"([a-z_]+)": /.exec(line)?.[1] ?? null);
+    return fp !== '' && lines.length === 2 && keys.slice().sort().join(',') === 'fingerprint,preview_id'
+        && lines.some(line => line.replace(/,$/, '') === `  "preview_id": "${previewId}"`) && lines.some(line => line.replace(/,$/, '') === `  "fingerprint": "${fp}"`);
+}
 export function isApprovalFor(command, previewText) {
     return typeof command === 'string' && WRITE_TOOL_LINE.test(command) && normText(command).includes(normText(previewText));
 }
