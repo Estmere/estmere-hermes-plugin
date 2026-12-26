@@ -1,0 +1,473 @@
+{
+ "operation": "preview",
+ "preview_id": "e49cab1223274de9933094ebc7887dac",
+ "expires_in_seconds": 1800,
+ "change_set": "QUICKBOOKS CHANGE BUNDLE [qbo-change-set/2] 10 sets fingerprint 8f05822c7181\nClient:  Acme Co (acme-co)\nCompany: Acme Co (realm 9130350000000001)\nBundle:  106 changes in 10 sets. One yes approves ALL of them; they are\n         written in this order. If any change of a set is refused, fails or\n         cannot be verified, the sets after it are not sent; what was\n         written before stays written and is reported.\nSET FINGERPRINT  WHAT IT DOES\n  1 52347aff66fe 3 delete JournalEntry, debits 10,809.11\n  2 a17fab704056 20 update Invoice, total 8,023.00\n  3 9ed19a1524b6 20 update Invoice, lines 8,127.00 -> 8,327.00\n  4 e9f7e7f36713 2 update Invoice, total 916.00\n  5 0a95f1901e6c 12 update Payment, total 6,000.00\n  6 9d4882acf19a 1 update Invoice, total 303.00\n  7 2147400afcfd 15 delete Invoice, total 6,095.00\n  8 af13a227b56a 20 update Invoice, total 8,230.00\n  9 e068aa2562c7 1 update Invoice, lines 303.00 -> 313.00\n 10 0c929fc20e0d 12 void Invoice, total 4,876.00\n############################################################################\nSET 1 of 10   fingerprint 52347aff66fe\nQUICKBOOKS CHANGE SET [qbo-change-set/2] 3 changes fingerprint 52347aff66fe\nClient:  Acme Co (acme-co)\nCompany: Acme Co (realm 9130350000000001)\nBooks:   QuickBooks has the books closed through 2026-08-31 and refuses\n         changes on or before it\nSet:     3 delete JournalEntry. One yes approves ALL of them, in this order.\nSmall journal entries are summarized by account so the set fits one card:\nevery line is in the review PDF and CSV (when available) and is covered by\nits item's fingerprint.\n============================================================================\nITEM 1 of 3   fingerprint d56c7a410246\nChange:  DELETE JournalEntry Id 901 (TU-901), dated 2026-10-31, 40 lines\n*** DELETE: this removes the entry from the books. QuickBooks' API cannot\nrestore a deleted entry. ***\nReason:  Delete the superseded true-up\nAdjustment: True\nCurrencyRef: id USD\nPrivateNote: TU-901 month-end adjustments\nTotalAmt: 0\nLinkedTxn: 6 Payment: 61000, 61001, 61002, 61003, 61004, 61005\nAccount                                  Lines          Debit         Credit\n6000 Job Costs:Job Cost 1000 (id 1000)      10       4,330.90           0.00\n6001 Job Costs:Job Cost 1001 (id 1001)      10           0.00       4,330.90\n6002 Job Costs:Job Cost 1002 (id 1002)      10       4,701.00           0.00\n6003 Job Costs:Job Cost 1003 (id 1003)      10           0.00       4,701.00\nTotal                                       40       9,031.90       9,031.90\nDebits and credits are equal: balanced. Names: 40 customers (all verified in\nQuickBooks). Lines with a memo: 40. ProjectRef on 31 lines (31 different\nvalues).\nWARNING: This entry is linked to 6 other entries (6 Payment). QuickBooks\n         decides what happens to those links.\n============================================================================\nITEM 2 of 3   fingerprint 51ada4e1b8a9\nChange:  DELETE JournalEntry Id 902 (TU-902), dated 2026-10-31, 12 lines\n*** DELETE: this removes the entry from the books. QuickBooks' API cannot\nrestore a deleted entry. ***\nReason:  Delete the superseded true-up\nAdjustment: True\nCurrencyRef: id USD\nPrivateNote: TU-902 month-end adjustments\nTotalAmt: 0\nAccount                                  Lines          Debit         Credit\n6000 Job Costs:Job Cost 1000 (id 1000)       3         522.06           0.00\n6001 Job Costs:Job Cost 1001 (id 1001)       3           0.00         522.06\n6002 Job Costs:Job Cost 1002 (id 1002)       3         633.09           0.00\n6003 Job Costs:Job Cost 1003 (id 1003)       3           0.00         633.09\nTotal                                       12       1,155.15       1,155.15\nDebits and credits are equal: balanced. Names: 12 customers (all verified in\nQuickBooks). Lines with a memo: 12. ProjectRef on 3 lines: id 9009; id 9010;\nid 9011.\n============================================================================\nITEM 3 of 3   fingerprint d8280d7d1d51\nChange:  DELETE JournalEntry Id 903 (TU-903), dated 2026-10-31, 8 lines\n*** DELETE: this removes the entry from the books. QuickBooks' API cannot\nrestore a deleted entry. ***\nReason:  Delete the superseded true-up\nAdjustment: True\nCurrencyRef: id USD\nPrivateNote: TU-903 month-end adjustments\nTotalAmt: 0\nAccount                                  Lines          Debit         Credit\n6000 Job Costs:Job Cost 1000 (id 1000)       2         274.02           0.00\n6001 Job Costs:Job Cost 1001 (id 1001)       2           0.00         274.02\n6002 Job Costs:Job Cost 1002 (id 1002)       2         348.04           0.00\n6003 Job Costs:Job Cost 1003 (id 1003)       2           0.00         348.04\nTotal                                        8         622.06         622.06\nDebits and credits are equal: balanced. Names: 8 customers (all verified in\nQuickBooks). Lines with a memo: 8.\n============================================================================\nNothing is sent to QuickBooks until you approve. Each change is checked,\nwritten and read back on its own; one can fail while the others go through.\n############################################################################\nSET 2 of 10   fingerprint a17fab704056\nQUICKBOOKS CHANGE SET [qbo-change-set/2] 20 changes fingerprint a17fab704056\nClient:  Acme Co (acme-co)\nCompany: Acme Co (realm 9130350000000001)\nBooks:   QuickBooks has the books closed through 2026-08-31 and refuses\n         changes on or before it\nSet:     20 update Invoice. One yes approves ALL of them, in this order.\n============================================================================\nThe same header field on all 20 entries: TxnDate. Nothing else on these\nentries changes. One row per entry; every field of every entry as it is now\nis in the review PDF and CSV (when available) and is covered by the\nfingerprints.\nReason:  Move the invoice to the month it was earned\n----------------------------------------------------------------------------\nTOTALS                          Entries            Total         Open now\nInvoice                              20         8,023.00         5,902.00\n----------------------------------------------------------------------------\nITEM FINGERPRINT  DATE NOW -> NEW DATE      TOTAL ENTRY | NAME\n   1 1fc21c4e5a82 2026-10-31 -> 2026-11-30 303.00 Invoice 20012 (INV-0012) |\n     Customer 3012:Job 3012 | open 0.00 | in Deposit 96012 | 1 link\n   2 e2ebe24936c9 2026-10-31 -> 2026-11-30 406.00 Invoice 20013 (INV-0013) |\n     Customer 3013:Job 3013 | open 406.00\n   3 c462c5edf208 2026-10-31 -> 2026-11-30 510.00 Invoice 20014 (INV-0014) |\n     Customer 3014:Job 3014 | open 510.00\n   4 54b7fa9c72aa 2026-10-31 -> 2026-11-30 303.00 Invoice 20015 (INV-0015) |\n     Customer 3015:Job 3015 | open 0.00 | 1 link\n   5 a9117b781b95 2026-10-31 -> 2026-11-30 406.00 Invoice 20016 (INV-0016) |\n     Customer 3016:Job 3016 | open 406.00 | in Deposit 96016\n   6 a4ec34fc2d13 2026-10-31 -> 2026-11-30 510.00 Invoice 20017 (INV-0017) |\n     Customer 3017:Job 3017 | open 510.00\n   7 8d65702ff76d 2026-10-31 -> 2026-11-30 303.00 Invoice 20018 (INV-0018) |\n     Customer 3018:Job 3018 | open 0.00 | 1 link\n   8 2dc7d73cb5c7 2026-10-31 -> 2026-11-30 406.00 Invoice 20019 (INV-0019) |\n     Customer 3019:Job 3019 | open 406.00\n   9 bc150df00c04 2026-10-31 -> 2026-11-30 510.00 Invoice 20020 (INV-0020) |\n     Customer 3020:Job 3020 | open 510.00 | in Deposit 96020\n  10 6db57c3a5ec6 2026-10-31 -> 2026-11-30 303.00 Invoice 20021 (INV-0021) |\n     Customer 3021:Job 3021 | open 0.00 | 1 link\n  11 1b7f048a95ae 2026-10-31 -> 2026-11-30 406.00 Invoice 20022 (INV-0022) |\n     Customer 3022:Job 3022 | open 406.00\n  12 af248c3c06a1 2026-10-31 -> 2026-11-30 510.00 Invoice 20023 (INV-0023) |\n     Customer 3023:Job 3023 | open 510.00\n  13 84a1fcedfe4c 2026-10-31 -> 2026-11-30 303.00 Invoice 20024 (INV-0024) |\n     Customer 3024:Job 3024 | open 0.00 | in Deposit 96024 | 1 link\n  14 2ca3f789398b 2026-10-31 -> 2026-11-30 406.00 Invoice 20025 (INV-0025) |\n     Customer 3025:Job 3025 | open 406.00\n  15 6a23a7e0302e 2026-10-31 -> 2026-11-30 510.00 Invoice 20026 (INV-0026) |\n     Customer 3026:Job 3026 | open 510.00\n  16 293f52a11ce8 2026-10-31 -> 2026-11-30 303.00 Invoice 20027 (INV-0027) |\n     Customer 3027:Job 3027 | open 0.00 | 1 link\n  17 0c0041c82a60 2026-10-31 -> 2026-11-30 406.00 Invoice 20028 (INV-0028) |\n     Customer 3028:Job 3028 | open 406.00 | in Deposit 96028\n  18 dc5d337b9162 2026-10-31 -> 2026-11-30 510.00 Invoice 20029 (INV-0029) |\n     Customer 3029:Job 3029 | open 510.00\n  19 1283084c37fb 2026-10-31 -> 2026-11-30 303.00 Invoice 20030 (INV-0030) |\n     Customer 3030:Job 3030 | open 0.00 | 1 link\n  20 d1434bafbda3 2026-10-31 -> 2026-11-30 406.00 Invoice 20031 (INV-0031) |\n     Customer 3031:Job 3031 | open 406.00\n============================================================================\nNothing is sent to QuickBooks until you approve. Each change is checked,\nwritten and read back on its own; one can fail while the others go through.\n############################################################################\nSET 3 of 10   fingerprint 9ed19a1524b6\nQUICKBOOKS CHANGE SET [qbo-change-set/2] 20 changes fingerprint 9ed19a1524b6\nClient:  Acme Co (acme-co)\nCompany: Acme Co (realm 9130350000000001)\nBooks:   QuickBooks has the books closed through 2026-08-31 and refuses\n         changes on or before it\nSet:     20 update Invoice. One yes approves ALL of them, in this order.\n============================================================================\nOne row per entry, then its lines (L1 = line 1): for an update only the\nlines it changes, now -> new; nothing else on the entry changes. Every field\nsent is in the review PDF and CSV (when available) and is covered by the\nfingerprints.\nWhere the amount of a line that has a unit price changes, its unit price\nchanges to the same amount (quantity 1, or none given).\nReason:  Amount to the job's contract\n----------------------------------------------------------------------------\nTOTALS                             Entries              Now            After\nupdate Invoice                          20         8,127.00         8,327.00\n----------------------------------------------------------------------------\nITEM FINGERPRINT  DATE       ENTRY | NAME | TOTAL\n   1 0940fd48887c 2026-10-31 Invoice 20032 (INV-0032) | Customer 3032:Job\n     3032 | total 510.00 -> 520.00\n       L1 Freight Income 100.00 -> 110.00\n   2 432344436f3e 2026-10-31 Invoice 20033 (INV-0033) | Customer 3033:Job\n     3033 | total 303.00 -> 313.00\n       L1 Freight Income 100.00 -> 110.00\n   3 c0d5fbbf5938 2026-10-31 Invoice 20034 (INV-0034) | Customer 3034:Job\n     3034 | total 406.00 -> 416.00\n       L1 Freight Income 100.00 -> 110.00\n   4 80511a75c7f9 2026-10-31 Invoice 20035 (INV-0035) | Customer 3035:Job\n     3035 | total 510.00 -> 520.00\n       L1 Freight Income 100.00 -> 110.00\n   5 5a5222cd83bb 2026-10-31 Invoice 20036 (INV-0036) | Customer 3036:Job\n     3036 | total 303.00 -> 313.00\n       L1 Freight Income 100.00 -> 110.00\n   6 31a0377212c9 2026-10-31 Invoice 20037 (INV-0037) | Customer 3037:Job\n     3037 | total 406.00 -> 416.00\n       L1 Freight Income 100.00 -> 110.00\n   7 b20df6a245c2 2026-10-31 Invoice 20038 (INV-0038) | Customer 3038:Job\n     3038 | total 510.00 -> 520.00\n       L1 Freight Income 100.00 -> 110.00\n   8 1e2ef92d4c19 2026-10-31 Invoice 20039 (INV-0039) | Customer 3039:Job\n     3039 | total 303.00 -> 313.00\n       L1 Freight Income 100.00 -> 110.00\n   9 ffa7087a8fb0 2026-10-31 Invoice 20040 (INV-0040) | Customer 3040:Job\n     3040 | total 406.00 -> 416.00\n       L1 Freight Income 100.00 -> 110.00\n  10 cc76ebd63fd8 2026-10-31 Invoice 20041 (INV-0041) | Customer 3041:Job\n     3041 | total 510.00 -> 520.00\n       L1 Freight Income 100.00 -> 110.00\n  11 08eb02ebcd03 2026-10-31 Invoice 20042 (INV-0042) | Customer 3042:Job\n     3042 | total 303.00 -> 313.00\n       L1 Freight Income 100.00 -> 110.00\n  12 705a13e1fb6c 2026-10-31 Invoice 20043 (INV-0043) | Customer 3043:Job\n     3043 | total 406.00 -> 416.00\n       L1 Freight Income 100.00 -> 110.00\n  13 6afc1b084756 2026-10-31 Invoice 20044 (INV-0044) | Customer 3044:Job\n     3044 | total 510.00 -> 520.00\n       L1 Freight Income 100.00 -> 110.00\n  14 c7ca0ad0d942 2026-10-31 Invoice 20045 (INV-0045) | Customer 3045:Job\n     3045 | total 303.00 -> 313.00\n       L1 Freight Income 100.00 -> 110.00\n  15 e8b5a442813c 2026-10-31 Invoice 20046 (INV-0046) | Customer 3046:Job\n     3046 | total 406.00 -> 416.00\n       L1 Freight Income 100.00 -> 110.00\n  16 97d4337d2a76 2026-10-31 Invoice 20047 (INV-0047) | Customer 3047:Job\n     3047 | total 510.00 -> 520.00\n       L1 Freight Income 100.00 -> 110.00\n  17 79626757475d 2026-10-31 Invoice 20048 (INV-0048) | Customer 3048:Job\n     3048 | total 303.00 -> 313.00\n       L1 Freight Income 100.00 -> 110.00\n  18 5047296b1c1f 2026-10-31 Invoice 20049 (INV-0049) | Customer 3049:Job\n     3049 | total 406.00 -> 416.00\n       L1 Freight Income 100.00 -> 110.00\n  19 7cf955d8b8af 2026-10-31 Invoice 20050 (INV-0050) | Customer 3050:Job\n     3050 | total 510.00 -> 520.00\n       L1 Freight Income 100.00 -> 110.00\n  20 034fba600376 2026-10-31 Invoice 20051 (INV-0051) | Customer 3051:Job\n     3051 | total 303.00 -> 313.00\n       L1 Freight Income 100.00 -> 110.00\n============================================================================\nNothing is sent to QuickBooks until you approve. Each change is checked,\nwritten and read back on its own; one can fail while the others go through.\n############################################################################\nSET 4 of 10   fingerprint e9f7e7f36713\nQUICKBOOKS CHANGE SET [qbo-change-set/2] 2 changes fingerprint e9f7e7f36713\nClient:  Acme Co (acme-co)\nCompany: Acme Co (realm 9130350000000001)\nBooks:   QuickBooks has the books closed through 2026-08-31 and refuses\n         changes on or before it\nSet:     2 update Invoice. One yes approves ALL of them, in this order.\n============================================================================\nITEM 1 of 2   fingerprint 87759b38186f\nChange:  UPDATE Invoice Id 20052 (INV-0052)\nDate:    2026-11-30\nReason:  Move the invoice to the month it was earned\n----------------------------------------------------------------------------\nWHAT CHANGES         BEFORE                   ->  AFTER\nTxnDate              2026-10-31               -> 2026-11-30\n----------------------------------------------------------------------------\nTHE ENTRY AFTER THIS CHANGE\n4 other lines of this entry are unchanged and not shown; the totals below\nare for the whole entry.\n                       Sum of all lines       406.00\nQuickBooks' recorded total before this change: 406.00 (QuickBooks recomputes\nit).\n----------------------------------------------------------------------------\n============================================================================\nITEM 2 of 2   fingerprint 4846fa2a6eb2\nChange:  UPDATE Invoice Id 20053 (INV-0053)\nDate:    2026-11-30\nReason:  Move the invoice to the month it was earned\n----------------------------------------------------------------------------\nWHAT CHANGES         BEFORE                   ->  AFTER\nTxnDate              2026-10-31               -> 2026-11-30\n----------------------------------------------------------------------------\nTHE ENTRY AFTER THIS CHANGE\n5 other lines of this entry are unchanged and not shown; the totals below\nare for the whole entry.\n                       Sum of all lines       510.00\nQuickBooks' recorded total before this change: 510.00 (QuickBooks recomputes\nit).\n----------------------------------------------------------------------------\n============================================================================\nNothing is sent to QuickBooks until you approve. Each change is checked,\nwritten and read back on its own; one can fail while the others go through.\n############################################################################\nSET 5 of 10   fingerprint 0a95f1901e6c\nQUICKBOOKS CHANGE SET [qbo-change-set/2] 12 changes fingerprint 0a95f1901e6c\nClient:  Acme Co (acme-co)\nCompany: Acme Co (realm 9130350000000001)\nBooks:   QuickBooks has the books closed through 2026-08-31 and refuses\n         changes on or before it\nSet:     12 update Payment. One yes approves ALL of them, in this order.\n============================================================================\nApply payments and credits to open charges: an existing payment's unapplied\namount (Pmt), or a new $0 payment's credit memo or credit JE, to the charges\nunder it. ONE signed column: charges +, credits -; each item nets to 0.00\nand every total is a net, so no money moves. Nothing else on an existing\npayment changes. A JE's open amount is the customer's on today's A/R aging\ndetail report.\nReason:  Re-apply the payment to its invoice\n----------------------------------------------------------------------------\nITEM DATE       PAYMENT | CUSTOMER\n        BEFORE   APPLIED     AFTER ENTRY        FINGERPRINT\n   1 2026-10-05 Pmt 41000 ref 700 | Customer 3000:Job 3000 | raises its\n     100.00 on Inv 21000 to 300.00\n        800.00    200.00    600.00 Inv 21000    40efe159c5ce\n       -350.00   -200.00   -150.00 Unapplied\n   2 2026-10-05 Pmt 41001 ref 701 | Customer 3001:Job 3001 | raises its\n     100.00 on Inv 21001 to 300.00\n        800.00    200.00    600.00 Inv 21001    552bf3674f94\n       -350.00   -200.00   -150.00 Unapplied\n   3 2026-10-05 Pmt 41002 ref 702 | Customer 3002:Job 3002 | raises its\n     100.00 on Inv 21002 to 300.00\n        800.00    200.00    600.00 Inv 21002    bf4ea609df7f\n       -350.00   -200.00   -150.00 Unapplied\n   4 2026-10-05 Pmt 41003 ref 703 | Customer 3003:Job 3003 | raises its\n     100.00 on Inv 21003 to 300.00\n        800.00    200.00    600.00 Inv 21003    2f272a03c10f\n       -350.00   -200.00   -150.00 Unapplied\n   5 2026-10-05 Pmt 41004 ref 704 | Customer 3004:Job 3004 | raises its\n     100.00 on Inv 21004 to 300.00\n        800.00    200.00    600.00 Inv 21004    a3a1f4a1aa74\n       -350.00   -200.00   -150.00 Unapplied\n   6 2026-10-05 Pmt 41005 ref 705 | Customer 3005:Job 3005 | raises its\n     100.00 on Inv 21005 to 300.00\n        800.00    200.00    600.00 Inv 21005    16de97038804\n       -350.00   -200.00   -150.00 Unapplied\n   7 2026-10-05 Pmt 41006 ref 706 | Customer 3006:Job 3006 | raises its\n     100.00 on Inv 21006 to 300.00\n        800.00    200.00    600.00 Inv 21006    2ac1ff12c967\n       -350.00   -200.00   -150.00 Unapplied\n   8 2026-10-05 Pmt 41007 ref 707 | Customer 3007:Job 3007 | raises its\n     100.00 on Inv 21007 to 300.00\n        800.00    200.00    600.00 Inv 21007    f698b1177e5c\n       -350.00   -200.00   -150.00 Unapplied\n   9 2026-10-05 Pmt 41008 ref 708 | Customer 3008:Job 3008 | raises its\n     100.00 on Inv 21008 to 300.00\n        800.00    200.00    600.00 Inv 21008    d20c6b6e462d\n       -350.00   -200.00   -150.00 Unapplied\n  10 2026-10-05 Pmt 41009 ref 709 | Customer 3009:Job 3009 | raises its\n     100.00 on Inv 21009 to 300.00\n        800.00    200.00    600.00 Inv 21009    b8145e5afbbb\n       -350.00   -200.00   -150.00 Unapplied\n  11 2026-10-05 Pmt 41010 ref 710 | Customer 3010:Job 3010 | raises its\n     100.00 on Inv 21010 to 300.00\n        800.00    200.00    600.00 Inv 21010    c6775b2c6df5\n       -350.00   -200.00   -150.00 Unapplied\n  12 2026-10-05 Pmt 41011 ref 711 | Customer 3011:Job 3011 | raises its\n     100.00 on Inv 21011 to 300.00\n        800.00    200.00    600.00 Inv 21011    664f590f69af\n       -350.00   -200.00   -150.00 Unapplied\n----------------------------------------------------------------------------\nEntries (Id: number, date): Inv 21000: INV-21000, 2026-09-30; Inv 21001:\nINV-21001, 2026-09-30; Inv 21002: INV-21002, 2026-09-30; Inv 21003:\nINV-21003, 2026-09-30; Inv 21004: INV-21004, 2026-09-30; Inv 21005:\nINV-21005, 2026-09-30; Inv 21006: INV-21006, 2026-09-30; Inv 21007:\nINV-21007, 2026-09-30; Inv 21008: INV-21008, 2026-09-30; Inv 21009:\nINV-21009, 2026-09-30; Inv 21010: INV-21010, 2026-09-30; Inv 21011:\nINV-21011, 2026-09-30.\n----------------------------------------------------------------------------\n Net, 12 items      0.00\nCharges paid: 2,400.00. Credits used: -2,400.00. Net: 0.00. Used up in full:\n0 of 12 charges and credits (a JE counts once per customer). Unapplied left\non the 12 existing payments: 1,800.00.\n============================================================================\nNothing is sent to QuickBooks until you approve. Each change is checked,\nwritten and read back on its own; one can fail while the others go through.\n############################################################################\nSET 6 of 10   fingerprint 9d4882acf19a\nQUICKBOOKS CHANGE SET  [qbo-change-set/2]  fingerprint 9d4882acf19a\nClient:  Acme Co (acme-co)\nCompany: Acme Co (realm 9130350000000001)\nChange:  UPDATE Invoice Id 20054 (INV-0054)\nDate:    2026-11-30 (QuickBooks has the books closed through 2026-08-31 and\n         refuses changes on or before it)\nReason:  Move the invoice to the month it was earned\n----------------------------------------------------------------------------\nWHAT CHANGES         BEFORE                   ->  AFTER\nTxnDate              2026-10-31               -> 2026-11-30\n----------------------------------------------------------------------------\nTHE ENTRY AFTER THIS CHANGE\n3 other lines of this entry are unchanged and not shown; the totals below\nare for the whole entry.\n                       Sum of all lines       303.00\nQuickBooks' recorded total before this change: 303.00 (QuickBooks recomputes\nit).\n----------------------------------------------------------------------------\nNothing is sent to QuickBooks until you approve.\n############################################################################\nSET 7 of 10   fingerprint 2147400afcfd\nQUICKBOOKS CHANGE SET [qbo-change-set/2] 15 changes fingerprint 2147400afcfd\nClient:  Acme Co (acme-co)\nCompany: Acme Co (realm 9130350000000001)\nBooks:   QuickBooks has the books closed through 2026-08-31 and refuses\n         changes on or before it\nSet:     15 delete Invoice. One yes approves ALL of them, in this order.\n============================================================================\n*** DELETE: every entry below is removed from the books. QuickBooks' API\ncannot restore a deleted entry. ***\n*** 8 of these 15 entries are linked to other entries (\"links\", \"in\nDeposit\"). QuickBooks decides what happens to those links. ***\nOne row per entry; every field of every entry as it is now is in the review\nPDF and CSV (when available) and is covered by the fingerprints.\nReason:  Delete the duplicate\n----------------------------------------------------------------------------\nTOTALS                          Entries            Total         Open now\nInvoice                              15         6,095.00         4,580.00\n----------------------------------------------------------------------------\nITEM FINGERPRINT  DATE        TOTAL ENTRY | NAME\n   1 c9b3d70de92d 2026-10-31 406.00 Invoice 20055 (INV-0055) | Customer\n     3055:Job 3055 | open 406.00\n   2 f898ff3ca9d4 2026-10-31 510.00 Invoice 20056 (INV-0056) | Customer\n     3056:Job 3056 | open 510.00 | in Deposit 96056\n   3 9225a67cc24d 2026-10-31 303.00 Invoice 20057 (INV-0057) | Customer\n     3057:Job 3057 | open 0.00 | 1 link\n   4 32d62b3ed50c 2026-10-31 406.00 Invoice 20058 (INV-0058) | Customer\n     3058:Job 3058 | open 406.00\n   5 0b736b8c7d4f 2026-10-31 510.00 Invoice 20059 (INV-0059) | Customer\n     3059:Job 3059 | open 510.00\n   6 a339a7703082 2026-10-31 303.00 Invoice 20060 (INV-0060) | Customer\n     3060:Job 3060 | open 0.00 | in Deposit 96060 | 1 link\n   7 622069730503 2026-10-31 406.00 Invoice 20061 (INV-0061) | Customer\n     3061:Job 3061 | open 406.00\n   8 ef96affe30e4 2026-10-31 510.00 Invoice 20062 (INV-0062) | Customer\n     3062:Job 3062 | open 510.00\n   9 52ae6a269fff 2026-10-31 303.00 Invoice 20063 (INV-0063) | Customer\n     3063:Job 3063 | open 0.00 | 1 link\n  10 2975dcb544ec 2026-10-31 406.00 Invoice 20064 (INV-0064) | Customer\n     3064:Job 3064 | open 406.00 | in Deposit 96064\n  11 3ce1e348faf1 2026-10-31 510.00 Invoice 20065 (INV-0065) | Customer\n     3065:Job 3065 | open 510.00\n  12 b1bc7bb5ce32 2026-10-31 303.00 Invoice 20066 (INV-0066) | Customer\n     3066:Job 3066 | open 0.00 | 1 link\n  13 4a94164ca376 2026-10-31 406.00 Invoice 20067 (INV-0067) | Customer\n     3067:Job 3067 | open 406.00\n  14 c7495e4a85e3 2026-10-31 510.00 Invoice 20068 (INV-0068) | Customer\n     3068:Job 3068 | open 510.00 | in Deposit 96068\n  15 281370eaf668 2026-10-31 303.00 Invoice 20069 (INV-0069) | Customer\n     3069:Job 3069 | open 0.00 | 1 link\n============================================================================\nNothing is sent to QuickBooks until you approve. Each change is checked,\nwritten and read back on its own; one can fail while the others go through.\n############################################################################\nSET 8 of 10   fingerprint af13a227b56a\nQUICKBOOKS CHANGE SET [qbo-change-set/2] 20 changes fingerprint af13a227b56a\nClient:  Acme Co (acme-co)\nCompany: Acme Co (realm 9130350000000001)\nBooks:   QuickBooks has the books closed through 2026-08-31 and refuses\n         changes on or before it\nSet:     20 update Invoice. One yes approves ALL of them, in this order.\n============================================================================\nThe same header field on all 20 entries: TxnDate. Nothing else on these\nentries changes. One row per entry; every field of every entry as it is now\nis in the review PDF and CSV (when available) and is covered by the\nfingerprints.\nReason:  Move the invoice to the month it was earned\n----------------------------------------------------------------------------\nTOTALS                          Entries            Total         Open now\nInvoice                              20         8,230.00         6,412.00\n----------------------------------------------------------------------------\nITEM FINGERPRINT  DATE NOW -> NEW DATE      TOTAL ENTRY | NAME\n   1 92edbdd97d4a 2026-10-31 -> 2026-11-30 406.00 Invoice 20070 (INV-0070) |\n     Customer 3070:Job 3070 | open 406.00\n   2 61878723d8dc 2026-10-31 -> 2026-11-30 510.00 Invoice 20071 (INV-0071) |\n     Customer 3071:Job 3071 | open 510.00\n   3 2cc3404636ea 2026-10-31 -> 2026-11-30 303.00 Invoice 20072 (INV-0072) |\n     Customer 3072:Job 3072 | open 0.00 | in Deposit 96072 | 1 link\n   4 4b30cf3638c9 2026-10-31 -> 2026-11-30 406.00 Invoice 20073 (INV-0073) |\n     Customer 3073:Job 3073 | open 406.00\n   5 1f7e0b7de672 2026-10-31 -> 2026-11-30 510.00 Invoice 20074 (INV-0074) |\n     Customer 3074:Job 3074 | open 510.00\n   6 9a07b7e54e8b 2026-10-31 -> 2026-11-30 303.00 Invoice 20075 (INV-0075) |\n     Customer 3075:Job 3075 | open 0.00 | 1 link\n   7 a3f269a4f404 2026-10-31 -> 2026-11-30 406.00 Invoice 20076 (INV-0076) |\n     Customer 3076:Job 3076 | open 406.00 | in Deposit 96076\n   8 dbd021b65fef 2026-10-31 -> 2026-11-30 510.00 Invoice 20077 (INV-0077) |\n     Customer 3077:Job 3077 | open 510.00\n   9 65e757164e31 2026-10-31 -> 2026-11-30 303.00 Invoice 20078 (INV-0078) |\n     Customer 3078:Job 3078 | open 0.00 | 1 link\n  10 034fb0aa577e 2026-10-31 -> 2026-11-30 406.00 Invoice 20079 (INV-0079) |\n     Customer 3079:Job 3079 | open 406.00\n  11 f50f700f8c76 2026-10-31 -> 2026-11-30 510.00 Invoice 20080 (INV-0080) |\n     Customer 3080:Job 3080 | open 510.00 | in Deposit 96080\n  12 54ab90bb1f9c 2026-10-31 -> 2026-11-30 303.00 Invoice 20081 (INV-0081) |\n     Customer 3081:Job 3081 | open 0.00 | 1 link\n  13 39433dba1ec8 2026-10-31 -> 2026-11-30 406.00 Invoice 20082 (INV-0082) |\n     Customer 3082:Job 3082 | open 406.00\n  14 0dbd0b09bb49 2026-10-31 -> 2026-11-30 510.00 Invoice 20083 (INV-0083) |\n     Customer 3083:Job 3083 | open 510.00\n  15 7aad93d9fa39 2026-10-31 -> 2026-11-30 303.00 Invoice 20084 (INV-0084) |\n     Customer 3084:Job 3084 | open 0.00 | in Deposit 96084 | 1 link\n  16 34f82e5a10fa 2026-10-31 -> 2026-11-30 406.00 Invoice 20085 (INV-0085) |\n     Customer 3085:Job 3085 | open 406.00\n  17 2915a2872362 2026-10-31 -> 2026-11-30 510.00 Invoice 20086 (INV-0086) |\n     Customer 3086:Job 3086 | open 510.00\n  18 7bde3f169e56 2026-10-31 -> 2026-11-30 303.00 Invoice 20087 (INV-0087) |\n     Customer 3087:Job 3087 | open 0.00 | 1 link\n  19 fb443ab36230 2026-10-31 -> 2026-11-30 406.00 Invoice 20088 (INV-0088) |\n     Customer 3088:Job 3088 | open 406.00 | in Deposit 96088\n  20 9e17325343ae 2026-10-31 -> 2026-11-30 510.00 Invoice 20089 (INV-0089) |\n     Customer 3089:Job 3089 | open 510.00\n============================================================================\nNothing is sent to QuickBooks until you approve. Each change is checked,\nwritten and read back on its own; one can fail while the others go through.\n############################################################################\nSET 9 of 10   fingerprint e068aa2562c7\nQUICKBOOKS CHANGE SET  [qbo-change-set/2]  fingerprint e068aa2562c7\nClient:  Acme Co (acme-co)\nCompany: Acme Co (realm 9130350000000001)\nChange:  UPDATE Invoice Id 20090 (INV-0090)\nDate:    2026-10-31 (QuickBooks has the books closed through 2026-08-31 and\n         refuses changes on or before it)\nReason:  Amount to the job's contract\n----------------------------------------------------------------------------\nWHAT CHANGES         BEFORE                   ->  AFTER\nCustomer             (not changed)            -> Customer 3090:Job 3090\nLine 1 amount        100.00                   -> 110.00\n----------------------------------------------------------------------------\nTHE LINES THIS UPDATE CHANGES, AS THEY WILL BE (1 of 3 lines)\n #  Account                                  Amount\n 1* Freight Income                           110.00\n     memo Draw 1 for the framing and drywall\n2 other lines of this entry are unchanged and not shown; the totals below\nare for the whole entry.\n                       Sum of all lines       313.00\nQuickBooks' recorded total before this change: 303.00 (QuickBooks recomputes\nit).\n* = a line this update changes\nLINES AS THEY ARE NOW (the ones this update changes or removes)\n #  Account                                  Amount\n 1  Freight Income                           100.00\n     memo Draw 1 for the framing and drywall\n----------------------------------------------------------------------------\nALSO CHANGES (exact fields, before -> after)\n Line[Id=1].SalesItemLineDetail.UnitPrice\n      100.0 -> 110.0\n----------------------------------------------------------------------------\nNothing is sent to QuickBooks until you approve.\n############################################################################\nSET 10 of 10   fingerprint 0c929fc20e0d\nQUICKBOOKS CHANGE SET [qbo-change-set/2] 12 changes fingerprint 0c929fc20e0d\nClient:  Acme Co (acme-co)\nCompany: Acme Co (realm 9130350000000001)\nBooks:   QuickBooks has the books closed through 2026-08-31 and refuses\n         changes on or before it\nSet:     12 void Invoice. One yes approves ALL of them, in this order.\n============================================================================\n*** VOID: every entry below stays in the books with its number and every\namount set to zero. QuickBooks' API cannot reverse a void. ***\n*** 6 of these 12 entries are linked to other entries (\"links\", \"in\nDeposit\"). QuickBooks decides what happens to those links. ***\nOne row per entry; every field of every entry as it is now is in the review\nPDF and CSV (when available) and is covered by the fingerprints.\nReason:  Delete the duplicate\n----------------------------------------------------------------------------\nTOTALS                          Entries            Total         Open now\nInvoice                              12         4,876.00         3,664.00\n----------------------------------------------------------------------------\nITEM FINGERPRINT  DATE        TOTAL ENTRY | NAME\n   1 cfb44aa514b0 2026-10-31 406.00 Invoice 20091 (INV-0091) | Customer\n     3091:Job 3091 | open 406.00\n   2 0f053cb2464d 2026-10-31 510.00 Invoice 20092 (INV-0092) | Customer\n     3092:Job 3092 | open 510.00 | in Deposit 96092\n   3 5f6ded53938b 2026-10-31 303.00 Invoice 20093 (INV-0093) | Customer\n     3093:Job 3093 | open 0.00 | 1 link\n   4 856a32e0dd28 2026-10-31 406.00 Invoice 20094 (INV-0094) | Customer\n     3094:Job 3094 | open 406.00\n   5 f9eaae1f4856 2026-10-31 510.00 Invoice 20095 (INV-0095) | Customer\n     3095:Job 3095 | open 510.00\n   6 0dc8053c8723 2026-10-31 303.00 Invoice 20096 (INV-0096) | Customer\n     3096:Job 3096 | open 0.00 | in Deposit 96096 | 1 link\n   7 eb4da6fc7da1 2026-10-31 406.00 Invoice 20097 (INV-0097) | Customer\n     3097:Job 3097 | open 406.00\n   8 e4886ea59b0b 2026-10-31 510.00 Invoice 20098 (INV-0098) | Customer\n     3098:Job 3098 | open 510.00\n   9 68bed7f70d0e 2026-10-31 303.00 Invoice 20099 (INV-0099) | Customer\n     3099:Job 3099 | open 0.00 | 1 link\n  10 e13adbee3d28 2026-10-31 406.00 Invoice 20100 (INV-0100) | Customer\n     3100:Job 3100 | open 406.00 | in Deposit 96100\n  11 558109e89162 2026-10-31 510.00 Invoice 20101 (INV-0101) | Customer\n     3101:Job 3101 | open 510.00\n  12 a0253fae63ff 2026-10-31 303.00 Invoice 20102 (INV-0102) | Customer\n     3102:Job 3102 | open 0.00 | 1 link\n============================================================================\nNothing is sent to QuickBooks until you approve. Each change is checked,\nwritten and read back on its own; one can fail while the others go through.",
+ "fingerprint": "8f05822c7181",
+ "count": 106,
+ "sets": [
+  {
+   "set": 1,
+   "fingerprint": "52347aff66fe",
+   "what": "3 delete JournalEntry, debits 10,809.11",
+   "count": 3,
+   "first_line": 21,
+   "last_line": 91,
+   "layout": "journal-summary",
+   "warnings": 1,
+   "ledger_change_set": {
+    "id": "e49cab1223274de9933094ebc7887dac",
+    "schema": "qbo-change-set/4",
+    "layout": "journal-summary",
+    "headline": "3 changes: 3 delete JournalEntry",
+    "summary": "3 changes: 3 delete JournalEntry",
+    "status": "proposed",
+    "digest": "10b501e9f03f18e548debfea60cf1e7b078647bc3b0a6cb458a24830e4c029d7",
+    "fingerprint": "52347aff66fe",
+    "count": 3,
+    "entity": "acme-co",
+    "period": "2026-10-31",
+    "items": [
+     {
+      "id": 1,
+      "item_id": 1,
+      "fingerprint": "d56c7a410246",
+      "operation": "delete",
+      "txn_type": "JournalEntry",
+      "txn_id": "901",
+      "layout": "journal-summary",
+      "display": {
+       "date": "2026-10-31",
+       "doc_number": "TU-901",
+       "txn_id": "901",
+       "line_count": 40,
+       "why": "Delete the superseded true-up",
+       "totals": {
+        "debit": "9,031.90",
+        "credit": "9,031.90",
+        "amount": "18,063.80"
+       }
+      }
+     },
+     {
+      "id": 2,
+      "item_id": 2,
+      "fingerprint": "51ada4e1b8a9",
+      "operation": "delete",
+      "txn_type": "JournalEntry",
+      "txn_id": "902",
+      "layout": "journal-summary",
+      "display": {
+       "date": "2026-10-31",
+       "doc_number": "TU-902",
+       "txn_id": "902",
+       "line_count": 12,
+       "why": "Delete the superseded true-up",
+       "totals": {
+        "debit": "1,155.15",
+        "credit": "1,155.15",
+        "amount": "2,310.30"
+       }
+      }
+     },
+     {
+      "id": 3,
+      "item_id": 3,
+      "fingerprint": "d8280d7d1d51",
+      "operation": "delete",
+      "txn_type": "JournalEntry",
+      "txn_id": "903",
+      "layout": "journal-summary",
+      "display": {
+       "date": "2026-10-31",
+       "doc_number": "TU-903",
+       "txn_id": "903",
+       "line_count": 8,
+       "why": "Delete the superseded true-up",
+       "totals": {
+        "debit": "622.06",
+        "credit": "622.06",
+        "amount": "1,244.12"
+       }
+      }
+     }
+    ],
+    "brief": true
+   }
+  },
+  {
+   "set": 2,
+   "fingerprint": "a17fab704056",
+   "what": "20 update Invoice, total 8,023.00",
+   "count": 20,
+   "first_line": 94,
+   "last_line": 153,
+   "layout": "record-rows",
+   "warnings": 0,
+   "ledger_change_set": {
+    "id": "e49cab1223274de9933094ebc7887dac",
+    "schema": "qbo-change-set/4",
+    "layout": "record-rows",
+    "headline": "20 changes: 20 update Invoice",
+    "summary": "Move the invoice to the month it was earned",
+    "status": "proposed",
+    "digest": "0d4380ca92bb8693e1e1514e8a262a1dec7bfefeca52f79022d1806a961961ac",
+    "fingerprint": "a17fab704056",
+    "count": 20,
+    "entity": "acme-co",
+    "period": "2026-10-31",
+    "record_rows": {
+     "kind": "update",
+     "fields": [
+      "TxnDate"
+     ],
+     "count": 20,
+     "linked": 10,
+     "totals": [
+      {
+       "entity": "Invoice",
+       "currency": "",
+       "count": 20,
+       "total": "8,023.00",
+       "open": "5,902.00"
+      }
+     ],
+     "accounts": null
+    },
+    "items": []
+   }
+  },
+  {
+   "set": 3,
+   "fingerprint": "9ed19a1524b6",
+   "what": "20 update Invoice, lines 8,127.00 -> 8,327.00",
+   "count": 20,
+   "first_line": 156,
+   "last_line": 237,
+   "layout": "entry-rows",
+   "warnings": 0,
+   "ledger_change_set": {
+    "id": "e49cab1223274de9933094ebc7887dac",
+    "schema": "qbo-change-set/4",
+    "layout": "entry-rows",
+    "headline": "20 changes: 20 update Invoice",
+    "summary": "Amount to the job's contract",
+    "status": "proposed",
+    "digest": "218be3f7f0188eda308902e77d112ed3c54b26ac92f52047113a8e65cb1d5ad7",
+    "fingerprint": "9ed19a1524b6",
+    "count": 20,
+    "entity": "acme-co",
+    "period": "2026-10-31",
+    "entry_rows": {
+     "count": 20,
+     "totals": [
+      {
+       "operation": "update",
+       "entity": "Invoice",
+       "currency": "",
+       "count": 20,
+       "before": "8,127.00",
+       "after": "8,327.00"
+      }
+     ],
+     "notes": [
+      "Where the amount of a line that has a unit price changes, its unit price changes to the same amount (quantity 1, or none given)."
+     ]
+    },
+    "items": []
+   }
+  },
+  {
+   "set": 4,
+   "fingerprint": "e9f7e7f36713",
+   "what": "2 update Invoice, total 916.00",
+   "count": 2,
+   "first_line": 240,
+   "last_line": 280,
+   "layout": "full",
+   "warnings": 0,
+   "ledger_change_set": {
+    "id": "e49cab1223274de9933094ebc7887dac",
+    "headline": "2 changes: 2 update Invoice",
+    "summary": "2 changes: 2 update Invoice",
+    "status": "proposed",
+    "digest": "1b4793b4fab3cce02361b2d3d1d39c33d40480533ffc56da84c23a8c22ecc4e9",
+    "fingerprint": "e9f7e7f36713",
+    "count": 2,
+    "entity": "acme-co",
+    "period": "2026-11-30",
+    "items": [
+     {
+      "id": 1,
+      "item_id": 1,
+      "fingerprint": "87759b38186f",
+      "operation": "update",
+      "txn_type": "Invoice",
+      "txn_id": "20052",
+      "sync_token": "1",
+      "status": "proposed",
+      "evidence": "Move the invoice to the month it was earned",
+      "before": {
+       "op": "update_txn",
+       "txn": {
+        "TxnDate": "2026-10-31",
+        "PrivateNote": "Imported twice",
+        "DocNumber": "INV-0052"
+       }
+      },
+      "after": {
+       "op": "update_txn",
+       "txn": {
+        "TxnDate": "2026-11-30",
+        "PrivateNote": "Imported twice",
+        "DocNumber": "INV-0052"
+       }
+      },
+      "display": {
+       "op": "update_txn",
+       "operation": "update_txn",
+       "date": "2026-11-30",
+       "before_date": "2026-10-31",
+       "memo": "Imported twice",
+       "amount": 406.0,
+       "lines": [],
+       "before_lines": [],
+       "balanced": null,
+       "txn_id": "20052",
+       "doc_number": "INV-0052",
+       "txn": {
+        "id": "20052",
+        "type": "Invoice",
+        "doc_number": "INV-0052",
+        "lines": 4
+       },
+       "why": {
+        "text": "Move the invoice to the month it was earned"
+       },
+       "details": {
+        "sync_token": "1",
+        "txn_id": "20052",
+        "txn_type": "Invoice"
+       },
+       "before_memo": "Imported twice",
+       "totals": {
+        "debit": 0.0,
+        "credit": 0.0,
+        "amount": 406.0
+       },
+       "line_count": 4,
+       "unchanged_lines": 4
+      }
+     },
+     {
+      "id": 2,
+      "item_id": 2,
+      "fingerprint": "4846fa2a6eb2",
+      "operation": "update",
+      "txn_type": "Invoice",
+      "txn_id": "20053",
+      "sync_token": "1",
+      "status": "proposed",
+      "evidence": "Move the invoice to the month it was earned",
+      "before": {
+       "op": "update_txn",
+       "txn": {
+        "TxnDate": "2026-10-31",
+        "PrivateNote": "Imported twice",
+        "DocNumber": "INV-0053"
+       }
+      },
+      "after": {
+       "op": "update_txn",
+       "txn": {
+        "TxnDate": "2026-11-30",
+        "PrivateNote": "Imported twice",
+        "DocNumber": "INV-0053"
+       }
+      },
+      "display": {
+       "op": "update_txn",
+       "operation": "update_txn",
+       "date": "2026-11-30",
+       "before_date": "2026-10-31",
+       "memo": "Imported twice",
+       "amount": 510.0,
+       "lines": [],
+       "before_lines": [],
+       "balanced": null,
+       "txn_id": "20053",
+       "doc_number": "INV-0053",
+       "txn": {
+        "id": "20053",
+        "type": "Invoice",
+        "doc_number": "INV-0053",
+        "lines": 5
+       },
+       "why": {
+        "text": "Move the invoice to the month it was earned"
+       },
+       "details": {
+        "sync_token": "1",
+        "txn_id": "20053",
+        "txn_type": "Invoice"
+       },
+       "before_memo": "Imported twice",
+       "totals": {
+        "debit": 0.0,
+        "credit": 0.0,
+        "amount": 510.0
+       },
+       "line_count": 5,
+       "unchanged_lines": 5
+      }
+     }
+    ],
+    "schema": "qbo-change-set/3",
+    "layout": "full"
+   }
+  },
+  {
+   "set": 5,
+   "fingerprint": "0a95f1901e6c",
+   "what": "12 update Payment, total 6,000.00",
+   "count": 12,
+   "first_line": 283,
+   "last_line": 363,
+   "layout": "apply-ar",
+   "warnings": 0,
+   "ledger_change_set": null
+  },
+  {
+   "set": 6,
+   "fingerprint": "9d4882acf19a",
+   "what": "1 update Invoice, total 303.00",
+   "count": 1,
+   "first_line": 366,
+   "last_line": 384,
+   "layout": "full",
+   "warnings": 0,
+   "ledger_change_set": null
+  },
+  {
+   "set": 7,
+   "fingerprint": "2147400afcfd",
+   "what": "15 delete Invoice, total 6,095.00",
+   "count": 15,
+   "first_line": 387,
+   "last_line": 438,
+   "layout": "record-rows",
+   "warnings": 2,
+   "ledger_change_set": {
+    "id": "e49cab1223274de9933094ebc7887dac",
+    "schema": "qbo-change-set/4",
+    "layout": "record-rows",
+    "headline": "15 changes: 15 delete Invoice",
+    "summary": "Delete the duplicate",
+    "status": "proposed",
+    "digest": "e9a0d88b86df00fe5691f06a1aa2677b030ea921227e26d0352156d855bc6d8e",
+    "fingerprint": "2147400afcfd",
+    "count": 15,
+    "entity": "acme-co",
+    "period": "2026-10-31",
+    "record_rows": {
+     "kind": "remove",
+     "fields": [],
+     "count": 15,
+     "linked": 8,
+     "totals": [
+      {
+       "entity": "Invoice",
+       "currency": "",
+       "count": 15,
+       "total": "6,095.00",
+       "open": "4,580.00"
+      }
+     ],
+     "accounts": null
+    },
+    "items": []
+   }
+  },
+  {
+   "set": 8,
+   "fingerprint": "af13a227b56a",
+   "what": "20 update Invoice, total 8,230.00",
+   "count": 20,
+   "first_line": 441,
+   "last_line": 500,
+   "layout": "record-rows",
+   "warnings": 0,
+   "ledger_change_set": {
+    "id": "e49cab1223274de9933094ebc7887dac",
+    "schema": "qbo-change-set/4",
+    "layout": "record-rows",
+    "headline": "20 changes: 20 update Invoice",
+    "summary": "Move the invoice to the month it was earned",
+    "status": "proposed",
+    "digest": "d1fc4103a7639466b55756648d02a1e665a002e647f1eeef67a0ea1840485290",
+    "fingerprint": "af13a227b56a",
+    "count": 20,
+    "entity": "acme-co",
+    "period": "2026-10-31",
+    "record_rows": {
+     "kind": "update",
+     "fields": [
+      "TxnDate"
+     ],
+     "count": 20,
+     "linked": 9,
+     "totals": [
+      {
+       "entity": "Invoice",
+       "currency": "",
+       "count": 20,
+       "total": "8,230.00",
+       "open": "6,412.00"
+      }
+     ],
+     "accounts": null
+    },
+    "items": []
+   }
+  },
+  {
+   "set": 9,
+   "fingerprint": "e068aa2562c7",
+   "what": "1 update Invoice, lines 303.00 -> 313.00",
+   "count": 1,
+   "first_line": 503,
+   "last_line": 534,
+   "layout": "full",
+   "warnings": 0,
+   "ledger_change_set": null
+  },
+  {
+   "set": 10,
+   "fingerprint": "0c929fc20e0d",
+   "what": "12 void Invoice, total 4,876.00",
+   "count": 12,
+   "first_line": 537,
+   "last_line": 582,
+   "layout": "record-rows",
+   "warnings": 2,
+   "ledger_change_set": null
+  }
+ ],
+ "closing_date": "2026-08-31",
+ "ledger_change_set": {
+  "id": "e49cab1223274de9933094ebc7887dac",
+  "schema": "qbo-change-set/4",
+  "layout": "bundle",
+  "headline": "106 changes in 10 sets",
+  "summary": "106 changes in 10 sets",
+  "status": "proposed",
+  "digest": "ccb8a17db5f67edc475e6bd48f2f7901411a9fba4982e5bc0c4201397cd29ecc",
+  "fingerprint": "8f05822c7181",
+  "count": 106,
+  "sets": 10,
+  "entity": "acme-co",
+  "items": []
+ },
+ "show_line": "::estmere-changeset{preview_id=\"e49cab1223274de9933094ebc7887dac\" fingerprint=\"8f05822c7181\"}",
+ "next": "FIRST write this line on its own in your message, with one sentence saying what is in the bundle: ::estmere-changeset{preview_id=\"e49cab1223274de9933094ebc7887dac\" fingerprint=\"8f05822c7181\"}. THEN, in that same message, call estmere_qbo_api_write with this preview_id and this change_set text, copied exactly. The person approves or rejects ALL sets there; if they reject it over one set, preview the bundle again without that set. Nothing has been sent to QuickBooks."
+}

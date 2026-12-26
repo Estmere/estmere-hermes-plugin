@@ -1,0 +1,104 @@
+{
+ "operation": "preview",
+ "preview_id": "56d076fa52d64bd3b0bcc025756dcc48",
+ "expires_in_seconds": 1800,
+ "change_set": "QUICKBOOKS CHANGE SET  [qbo-change-set/2]  fingerprint 76dd92b51da7\nClient:  Acme Co (acme-co)\nCompany: Acme Co (realm 9130350000000001)\nChange:  CREATE Invoice\nDate:    2026-10-07 (QuickBooks has the books closed through 2026-08-31 and\n         refuses changes on or before it)\nReason:  Bill the October freight\n----------------------------------------------------------------------------\nWHAT THIS SETS\nCustomerRef           Acme Retail\nDueDate               2026-11-06\nTxnDate               2026-10-07\n----------------------------------------------------------------------------\nTHE ENTRY TO BE POSTED\n #  Account                                  Amount\n 1  Freight Income                           240.00\n     memo October freight\n                                  Total       240.00\n----------------------------------------------------------------------------\nALSO SETS (exact fields)\n Line[#0].SalesItemLineDetail.Qty\n      2\n Line[#0].SalesItemLineDetail.UnitPrice\n      120\n----------------------------------------------------------------------------\nNothing is sent to QuickBooks until you approve.",
+ "fingerprint": "76dd92b51da7",
+ "count": 1,
+ "items": [
+  {
+   "item_id": 1,
+   "fingerprint": "76dd92b51da7",
+   "operation": "create",
+   "entity": "Invoice",
+   "id": null,
+   "summary": "Bill the October freight"
+  }
+ ],
+ "warnings": [],
+ "closing_date": "2026-08-31",
+ "ledger_change_set": {
+  "id": "56d076fa52d64bd3b0bcc025756dcc48",
+  "headline": "1 Invoice to create",
+  "summary": "Bill the October freight",
+  "status": "proposed",
+  "digest": "50c069c6161c6962134b18b67393d642703665de86d946d4b688549e58c325dd",
+  "fingerprint": "76dd92b51da7",
+  "count": 1,
+  "entity": "acme-co",
+  "period": "2026-10-07",
+  "items": [
+   {
+    "id": 1,
+    "item_id": 1,
+    "fingerprint": "76dd92b51da7",
+    "operation": "create",
+    "txn_type": "Invoice",
+    "txn_id": "new:56d076fa52d64bd3b0bcc025756dcc48:1",
+    "sync_token": null,
+    "status": "proposed",
+    "evidence": "Bill the October freight",
+    "before": {
+     "op": "create_txn"
+    },
+    "after": {
+     "op": "create_txn",
+     "txn": {
+      "TxnDate": "2026-10-07"
+     }
+    },
+    "display": {
+     "op": "create_txn",
+     "operation": "create_txn",
+     "date": "2026-10-07",
+     "before_date": null,
+     "memo": null,
+     "amount": 240.0,
+     "lines": [
+      {
+       "account": "Freight Income",
+       "account_id": "90",
+       "posting_type": null,
+       "amount": 240.0,
+       "description": "October freight",
+       "line_id": null,
+       "entity": null,
+       "class": null,
+       "line_no": 1
+      }
+     ],
+     "before_lines": [],
+     "balanced": null,
+     "txn_id": null,
+     "doc_number": null,
+     "txn": {
+      "id": null,
+      "type": "Invoice",
+      "doc_number": null,
+      "lines": 1
+     },
+     "why": {
+      "text": "Bill the October freight"
+     },
+     "details": {
+      "sync_token": null,
+      "txn_id": null,
+      "txn_type": "Invoice"
+     },
+     "before_memo": null,
+     "totals": {
+      "debit": 0.0,
+      "credit": 0.0,
+      "amount": 240.0
+     },
+     "line_count": 1,
+     "unchanged_lines": 0
+    }
+   }
+  ],
+  "schema": "qbo-change-set/3",
+  "layout": "full"
+ },
+ "show_line": "::estmere-changeset{preview_id=\"56d076fa52d64bd3b0bcc025756dcc48\" fingerprint=\"76dd92b51da7\"}",
+ "next": "FIRST write this line on its own in your message, with one sentence saying what is in it (the person's screen draws the change from it): ::estmere-changeset{preview_id=\"56d076fa52d64bd3b0bcc025756dcc48\" fingerprint=\"76dd92b51da7\"}. THEN, in that same message, call estmere_qbo_api_write with this preview_id and this change_set text, copied exactly. The person is asked for ONE yes there. Nothing has been sent to QuickBooks."
+}

@@ -1,0 +1,464 @@
+{
+ "operation": "preview",
+ "preview_id": "a40439b22a034acc8b5f668656af7561",
+ "expires_in_seconds": 1800,
+ "change_set": "QUICKBOOKS CHANGE SET [qbo-change-set/2] 60 changes fingerprint e69af83b7309\nClient:  Acme Co (acme-co)\nCompany: Acme Co (realm 9130350000000001)\nBooks:   QuickBooks has the books closed through 2026-08-31 and refuses\n         changes on or before it\nSet:     60 update Invoice. One yes approves ALL of them, in this order.\n============================================================================\nOne row per entry, then its lines (L1 = line 1): for an update only the\nlines it changes, now -> new; nothing else on the entry changes. Every field\nsent is in the review PDF and CSV (when available) and is covered by the\nfingerprints.\nWhere the amount of a line that has a unit price changes, its unit price\nchanges to the same amount (quantity 1, or none given).\n----------------------------------------------------------------------------\nTOTALS                             Entries              Now            After\nupdate Invoice                          60        24,380.00        24,980.00\n----------------------------------------------------------------------------\nITEM FINGERPRINT  DATE       ENTRY | NAME | TOTAL\n   1 0a289bfdc24b 2026-10-31 Invoice 20000 (INV-0000) | Customer 3000:Job\n     3000 | total 303.00 -> 313.00 | why Amount to job 0\n       L1 Freight Income 100.00 -> 110.00\n   2 691f4ae743ab 2026-10-31 Invoice 20001 (INV-0001) | Customer 3001:Job\n     3001 | total 406.00 -> 416.00 | why Amount to job 1\n       L1 Freight Income 100.00 -> 110.00\n   3 73d05a54cc96 2026-10-31 Invoice 20002 (INV-0002) | Customer 3002:Job\n     3002 | total 510.00 -> 520.00 | why Amount to job 2\n       L1 Freight Income 100.00 -> 110.00\n   4 02906e839ab1 2026-10-31 Invoice 20003 (INV-0003) | Customer 3003:Job\n     3003 | total 303.00 -> 313.00 | why Amount to job 3\n       L1 Freight Income 100.00 -> 110.00\n   5 8d6180217aa6 2026-10-31 Invoice 20004 (INV-0004) | Customer 3004:Job\n     3004 | total 406.00 -> 416.00 | why Amount to job 4\n       L1 Freight Income 100.00 -> 110.00\n   6 50d1524a30c6 2026-10-31 Invoice 20005 (INV-0005) | Customer 3005:Job\n     3005 | total 510.00 -> 520.00 | why Amount to job 5\n       L1 Freight Income 100.00 -> 110.00\n   7 d3b0ebe46dc2 2026-10-31 Invoice 20006 (INV-0006) | Customer 3006:Job\n     3006 | total 303.00 -> 313.00 | why Amount to job 6\n       L1 Freight Income 100.00 -> 110.00\n   8 ead7a6be5070 2026-10-31 Invoice 20007 (INV-0007) | Customer 3007:Job\n     3007 | total 406.00 -> 416.00 | why Amount to job 7\n       L1 Freight Income 100.00 -> 110.00\n   9 cd0bf6d69e0d 2026-10-31 Invoice 20008 (INV-0008) | Customer 3008:Job\n     3008 | total 510.00 -> 520.00 | why Amount to job 8\n       L1 Freight Income 100.00 -> 110.00\n  10 5d3f3f859fdf 2026-10-31 Invoice 20009 (INV-0009) | Customer 3009:Job\n     3009 | total 303.00 -> 313.00 | why Amount to job 9\n       L1 Freight Income 100.00 -> 110.00\n  11 52b2615ea526 2026-10-31 Invoice 20010 (INV-0010) | Customer 3010:Job\n     3010 | total 406.00 -> 416.00 | why Amount to job 10\n       L1 Freight Income 100.00 -> 110.00\n  12 201c5e02890b 2026-10-31 Invoice 20011 (INV-0011) | Customer 3011:Job\n     3011 | total 510.00 -> 520.00 | why Amount to job 11\n       L1 Freight Income 100.00 -> 110.00\n  13 0ff78334165f 2026-10-31 Invoice 20012 (INV-0012) | Customer 3012:Job\n     3012 | total 303.00 -> 313.00 | why Amount to job 12\n       L1 Freight Income 100.00 -> 110.00\n  14 3b3cc410a17b 2026-10-31 Invoice 20013 (INV-0013) | Customer 3013:Job\n     3013 | total 406.00 -> 416.00 | why Amount to job 13\n       L1 Freight Income 100.00 -> 110.00\n  15 675188c9e08b 2026-10-31 Invoice 20014 (INV-0014) | Customer 3014:Job\n     3014 | total 510.00 -> 520.00 | why Amount to job 14\n       L1 Freight Income 100.00 -> 110.00\n  16 cf2d06d40897 2026-10-31 Invoice 20015 (INV-0015) | Customer 3015:Job\n     3015 | total 303.00 -> 313.00 | why Amount to job 15\n       L1 Freight Income 100.00 -> 110.00\n  17 cc9c41e55646 2026-10-31 Invoice 20016 (INV-0016) | Customer 3016:Job\n     3016 | total 406.00 -> 416.00 | why Amount to job 16\n       L1 Freight Income 100.00 -> 110.00\n  18 9e73e3eb4ca4 2026-10-31 Invoice 20017 (INV-0017) | Customer 3017:Job\n     3017 | total 510.00 -> 520.00 | why Amount to job 17\n       L1 Freight Income 100.00 -> 110.00\n  19 df46effd9945 2026-10-31 Invoice 20018 (INV-0018) | Customer 3018:Job\n     3018 | total 303.00 -> 313.00 | why Amount to job 18\n       L1 Freight Income 100.00 -> 110.00\n  20 c4c4f868e7e7 2026-10-31 Invoice 20019 (INV-0019) | Customer 3019:Job\n     3019 | total 406.00 -> 416.00 | why Amount to job 19\n       L1 Freight Income 100.00 -> 110.00\n  21 e0ead4e31325 2026-10-31 Invoice 20020 (INV-0020) | Customer 3020:Job\n     3020 | total 510.00 -> 520.00 | why Amount to job 20\n       L1 Freight Income 100.00 -> 110.00\n  22 e61258032b0e 2026-10-31 Invoice 20021 (INV-0021) | Customer 3021:Job\n     3021 | total 303.00 -> 313.00 | why Amount to job 21\n       L1 Freight Income 100.00 -> 110.00\n  23 0814b8037a17 2026-10-31 Invoice 20022 (INV-0022) | Customer 3022:Job\n     3022 | total 406.00 -> 416.00 | why Amount to job 22\n       L1 Freight Income 100.00 -> 110.00\n  24 cf2a262f15e5 2026-10-31 Invoice 20023 (INV-0023) | Customer 3023:Job\n     3023 | total 510.00 -> 520.00 | why Amount to job 23\n       L1 Freight Income 100.00 -> 110.00\n  25 9cb1b500a22d 2026-10-31 Invoice 20024 (INV-0024) | Customer 3024:Job\n     3024 | total 303.00 -> 313.00 | why Amount to job 24\n       L1 Freight Income 100.00 -> 110.00\n  26 71b540af771b 2026-10-31 Invoice 20025 (INV-0025) | Customer 3025:Job\n     3025 | total 406.00 -> 416.00 | why Amount to job 25\n       L1 Freight Income 100.00 -> 110.00\n  27 33af311550dd 2026-10-31 Invoice 20026 (INV-0026) | Customer 3026:Job\n     3026 | total 510.00 -> 520.00 | why Amount to job 26\n       L1 Freight Income 100.00 -> 110.00\n  28 82e006459b18 2026-10-31 Invoice 20027 (INV-0027) | Customer 3027:Job\n     3027 | total 303.00 -> 313.00 | why Amount to job 27\n       L1 Freight Income 100.00 -> 110.00\n  29 788b5e49d1b3 2026-10-31 Invoice 20028 (INV-0028) | Customer 3028:Job\n     3028 | total 406.00 -> 416.00 | why Amount to job 28\n       L1 Freight Income 100.00 -> 110.00\n  30 9493c93fa83d 2026-10-31 Invoice 20029 (INV-0029) | Customer 3029:Job\n     3029 | total 510.00 -> 520.00 | why Amount to job 29\n       L1 Freight Income 100.00 -> 110.00\n  31 f1b2e1af23b8 2026-10-31 Invoice 20030 (INV-0030) | Customer 3030:Job\n     3030 | total 303.00 -> 313.00 | why Amount to job 30\n       L1 Freight Income 100.00 -> 110.00\n  32 24f80c1a1518 2026-10-31 Invoice 20031 (INV-0031) | Customer 3031:Job\n     3031 | total 406.00 -> 416.00 | why Amount to job 31\n       L1 Freight Income 100.00 -> 110.00\n  33 84c472b5c678 2026-10-31 Invoice 20032 (INV-0032) | Customer 3032:Job\n     3032 | total 510.00 -> 520.00 | why Amount to job 32\n       L1 Freight Income 100.00 -> 110.00\n  34 625311fe5406 2026-10-31 Invoice 20033 (INV-0033) | Customer 3033:Job\n     3033 | total 303.00 -> 313.00 | why Amount to job 33\n       L1 Freight Income 100.00 -> 110.00\n  35 58e41ff72337 2026-10-31 Invoice 20034 (INV-0034) | Customer 3034:Job\n     3034 | total 406.00 -> 416.00 | why Amount to job 34\n       L1 Freight Income 100.00 -> 110.00\n  36 43f6eaabce60 2026-10-31 Invoice 20035 (INV-0035) | Customer 3035:Job\n     3035 | total 510.00 -> 520.00 | why Amount to job 35\n       L1 Freight Income 100.00 -> 110.00\n  37 ccfccd22fcc9 2026-10-31 Invoice 20036 (INV-0036) | Customer 3036:Job\n     3036 | total 303.00 -> 313.00 | why Amount to job 36\n       L1 Freight Income 100.00 -> 110.00\n  38 9b6e208631be 2026-10-31 Invoice 20037 (INV-0037) | Customer 3037:Job\n     3037 | total 406.00 -> 416.00 | why Amount to job 37\n       L1 Freight Income 100.00 -> 110.00\n  39 ffe6afa11316 2026-10-31 Invoice 20038 (INV-0038) | Customer 3038:Job\n     3038 | total 510.00 -> 520.00 | why Amount to job 38\n       L1 Freight Income 100.00 -> 110.00\n  40 707744b90cf9 2026-10-31 Invoice 20039 (INV-0039) | Customer 3039:Job\n     3039 | total 303.00 -> 313.00 | why Amount to job 39\n       L1 Freight Income 100.00 -> 110.00\n  41 fa69fa3850f8 2026-10-31 Invoice 20040 (INV-0040) | Customer 3040:Job\n     3040 | total 406.00 -> 416.00 | why Amount to job 40\n       L1 Freight Income 100.00 -> 110.00\n  42 23684bc68749 2026-10-31 Invoice 20041 (INV-0041) | Customer 3041:Job\n     3041 | total 510.00 -> 520.00 | why Amount to job 41\n       L1 Freight Income 100.00 -> 110.00\n  43 80bd3db2fc81 2026-10-31 Invoice 20042 (INV-0042) | Customer 3042:Job\n     3042 | total 303.00 -> 313.00 | why Amount to job 42\n       L1 Freight Income 100.00 -> 110.00\n  44 9b8bdff21a84 2026-10-31 Invoice 20043 (INV-0043) | Customer 3043:Job\n     3043 | total 406.00 -> 416.00 | why Amount to job 43\n       L1 Freight Income 100.00 -> 110.00\n  45 e4f8bc8e3b6d 2026-10-31 Invoice 20044 (INV-0044) | Customer 3044:Job\n     3044 | total 510.00 -> 520.00 | why Amount to job 44\n       L1 Freight Income 100.00 -> 110.00\n  46 19f6923d1415 2026-10-31 Invoice 20045 (INV-0045) | Customer 3045:Job\n     3045 | total 303.00 -> 313.00 | why Amount to job 45\n       L1 Freight Income 100.00 -> 110.00\n  47 5d1c19ad9250 2026-10-31 Invoice 20046 (INV-0046) | Customer 3046:Job\n     3046 | total 406.00 -> 416.00 | why Amount to job 46\n       L1 Freight Income 100.00 -> 110.00\n  48 fa23135921b0 2026-10-31 Invoice 20047 (INV-0047) | Customer 3047:Job\n     3047 | total 510.00 -> 520.00 | why Amount to job 47\n       L1 Freight Income 100.00 -> 110.00\n  49 f9be251a9467 2026-10-31 Invoice 20048 (INV-0048) | Customer 3048:Job\n     3048 | total 303.00 -> 313.00 | why Amount to job 48\n       L1 Freight Income 100.00 -> 110.00\n  50 aee889c8c471 2026-10-31 Invoice 20049 (INV-0049) | Customer 3049:Job\n     3049 | total 406.00 -> 416.00 | why Amount to job 49\n       L1 Freight Income 100.00 -> 110.00\n  51 d01367417f93 2026-10-31 Invoice 20050 (INV-0050) | Customer 3050:Job\n     3050 | total 510.00 -> 520.00 | why Amount to job 50\n       L1 Freight Income 100.00 -> 110.00\n  52 26206c67a91b 2026-10-31 Invoice 20051 (INV-0051) | Customer 3051:Job\n     3051 | total 303.00 -> 313.00 | why Amount to job 51\n       L1 Freight Income 100.00 -> 110.00\n  53 0d4ff82dc660 2026-10-31 Invoice 20052 (INV-0052) | Customer 3052:Job\n     3052 | total 406.00 -> 416.00 | why Amount to job 52\n       L1 Freight Income 100.00 -> 110.00\n  54 5bb7a4eb9df7 2026-10-31 Invoice 20053 (INV-0053) | Customer 3053:Job\n     3053 | total 510.00 -> 520.00 | why Amount to job 53\n       L1 Freight Income 100.00 -> 110.00\n  55 110039cce780 2026-10-31 Invoice 20054 (INV-0054) | Customer 3054:Job\n     3054 | total 303.00 -> 313.00 | why Amount to job 54\n       L1 Freight Income 100.00 -> 110.00\n  56 921874a4e47e 2026-10-31 Invoice 20055 (INV-0055) | Customer 3055:Job\n     3055 | total 406.00 -> 416.00 | why Amount to job 55\n       L1 Freight Income 100.00 -> 110.00\n  57 a0fd806255d2 2026-10-31 Invoice 20056 (INV-0056) | Customer 3056:Job\n     3056 | total 510.00 -> 520.00 | why Amount to job 56\n       L1 Freight Income 100.00 -> 110.00\n  58 bcfe88537d2c 2026-10-31 Invoice 20057 (INV-0057) | Customer 3057:Job\n     3057 | total 303.00 -> 313.00 | why Amount to job 57\n       L1 Freight Income 100.00 -> 110.00\n  59 a29c05873a0e 2026-10-31 Invoice 20058 (INV-0058) | Customer 3058:Job\n     3058 | total 406.00 -> 416.00 | why Amount to job 58\n       L1 Freight Income 100.00 -> 110.00\n  60 f095bba4b6f5 2026-10-31 Invoice 20059 (INV-0059) | Customer 3059:Job\n     3059 | total 510.00 -> 520.00 | why Amount to job 59\n       L1 Freight Income 100.00 -> 110.00\n============================================================================\nNothing is sent to QuickBooks until you approve. Each change is checked,\nwritten and read back on its own; one can fail while the others go through.",
+ "fingerprint": "e69af83b7309",
+ "count": 60,
+ "items": [
+  {
+   "item_id": 1,
+   "fingerprint": "0a289bfdc24b",
+   "operation": "update",
+   "entity": "Invoice",
+   "id": "20000"
+  },
+  {
+   "item_id": 2,
+   "fingerprint": "691f4ae743ab",
+   "operation": "update",
+   "entity": "Invoice",
+   "id": "20001"
+  },
+  {
+   "item_id": 3,
+   "fingerprint": "73d05a54cc96",
+   "operation": "update",
+   "entity": "Invoice",
+   "id": "20002"
+  },
+  {
+   "item_id": 4,
+   "fingerprint": "02906e839ab1",
+   "operation": "update",
+   "entity": "Invoice",
+   "id": "20003"
+  },
+  {
+   "item_id": 5,
+   "fingerprint": "8d6180217aa6",
+   "operation": "update",
+   "entity": "Invoice",
+   "id": "20004"
+  },
+  {
+   "item_id": 6,
+   "fingerprint": "50d1524a30c6",
+   "operation": "update",
+   "entity": "Invoice",
+   "id": "20005"
+  },
+  {
+   "item_id": 7,
+   "fingerprint": "d3b0ebe46dc2",
+   "operation": "update",
+   "entity": "Invoice",
+   "id": "20006"
+  },
+  {
+   "item_id": 8,
+   "fingerprint": "ead7a6be5070",
+   "operation": "update",
+   "entity": "Invoice",
+   "id": "20007"
+  },
+  {
+   "item_id": 9,
+   "fingerprint": "cd0bf6d69e0d",
+   "operation": "update",
+   "entity": "Invoice",
+   "id": "20008"
+  },
+  {
+   "item_id": 10,
+   "fingerprint": "5d3f3f859fdf",
+   "operation": "update",
+   "entity": "Invoice",
+   "id": "20009"
+  },
+  {
+   "item_id": 11,
+   "fingerprint": "52b2615ea526",
+   "operation": "update",
+   "entity": "Invoice",
+   "id": "20010"
+  },
+  {
+   "item_id": 12,
+   "fingerprint": "201c5e02890b",
+   "operation": "update",
+   "entity": "Invoice",
+   "id": "20011"
+  },
+  {
+   "item_id": 13,
+   "fingerprint": "0ff78334165f",
+   "operation": "update",
+   "entity": "Invoice",
+   "id": "20012"
+  },
+  {
+   "item_id": 14,
+   "fingerprint": "3b3cc410a17b",
+   "operation": "update",
+   "entity": "Invoice",
+   "id": "20013"
+  },
+  {
+   "item_id": 15,
+   "fingerprint": "675188c9e08b",
+   "operation": "update",
+   "entity": "Invoice",
+   "id": "20014"
+  },
+  {
+   "item_id": 16,
+   "fingerprint": "cf2d06d40897",
+   "operation": "update",
+   "entity": "Invoice",
+   "id": "20015"
+  },
+  {
+   "item_id": 17,
+   "fingerprint": "cc9c41e55646",
+   "operation": "update",
+   "entity": "Invoice",
+   "id": "20016"
+  },
+  {
+   "item_id": 18,
+   "fingerprint": "9e73e3eb4ca4",
+   "operation": "update",
+   "entity": "Invoice",
+   "id": "20017"
+  },
+  {
+   "item_id": 19,
+   "fingerprint": "df46effd9945",
+   "operation": "update",
+   "entity": "Invoice",
+   "id": "20018"
+  },
+  {
+   "item_id": 20,
+   "fingerprint": "c4c4f868e7e7",
+   "operation": "update",
+   "entity": "Invoice",
+   "id": "20019"
+  },
+  {
+   "item_id": 21,
+   "fingerprint": "e0ead4e31325",
+   "operation": "update",
+   "entity": "Invoice",
+   "id": "20020"
+  },
+  {
+   "item_id": 22,
+   "fingerprint": "e61258032b0e",
+   "operation": "update",
+   "entity": "Invoice",
+   "id": "20021"
+  },
+  {
+   "item_id": 23,
+   "fingerprint": "0814b8037a17",
+   "operation": "update",
+   "entity": "Invoice",
+   "id": "20022"
+  },
+  {
+   "item_id": 24,
+   "fingerprint": "cf2a262f15e5",
+   "operation": "update",
+   "entity": "Invoice",
+   "id": "20023"
+  },
+  {
+   "item_id": 25,
+   "fingerprint": "9cb1b500a22d",
+   "operation": "update",
+   "entity": "Invoice",
+   "id": "20024"
+  },
+  {
+   "item_id": 26,
+   "fingerprint": "71b540af771b",
+   "operation": "update",
+   "entity": "Invoice",
+   "id": "20025"
+  },
+  {
+   "item_id": 27,
+   "fingerprint": "33af311550dd",
+   "operation": "update",
+   "entity": "Invoice",
+   "id": "20026"
+  },
+  {
+   "item_id": 28,
+   "fingerprint": "82e006459b18",
+   "operation": "update",
+   "entity": "Invoice",
+   "id": "20027"
+  },
+  {
+   "item_id": 29,
+   "fingerprint": "788b5e49d1b3",
+   "operation": "update",
+   "entity": "Invoice",
+   "id": "20028"
+  },
+  {
+   "item_id": 30,
+   "fingerprint": "9493c93fa83d",
+   "operation": "update",
+   "entity": "Invoice",
+   "id": "20029"
+  },
+  {
+   "item_id": 31,
+   "fingerprint": "f1b2e1af23b8",
+   "operation": "update",
+   "entity": "Invoice",
+   "id": "20030"
+  },
+  {
+   "item_id": 32,
+   "fingerprint": "24f80c1a1518",
+   "operation": "update",
+   "entity": "Invoice",
+   "id": "20031"
+  },
+  {
+   "item_id": 33,
+   "fingerprint": "84c472b5c678",
+   "operation": "update",
+   "entity": "Invoice",
+   "id": "20032"
+  },
+  {
+   "item_id": 34,
+   "fingerprint": "625311fe5406",
+   "operation": "update",
+   "entity": "Invoice",
+   "id": "20033"
+  },
+  {
+   "item_id": 35,
+   "fingerprint": "58e41ff72337",
+   "operation": "update",
+   "entity": "Invoice",
+   "id": "20034"
+  },
+  {
+   "item_id": 36,
+   "fingerprint": "43f6eaabce60",
+   "operation": "update",
+   "entity": "Invoice",
+   "id": "20035"
+  },
+  {
+   "item_id": 37,
+   "fingerprint": "ccfccd22fcc9",
+   "operation": "update",
+   "entity": "Invoice",
+   "id": "20036"
+  },
+  {
+   "item_id": 38,
+   "fingerprint": "9b6e208631be",
+   "operation": "update",
+   "entity": "Invoice",
+   "id": "20037"
+  },
+  {
+   "item_id": 39,
+   "fingerprint": "ffe6afa11316",
+   "operation": "update",
+   "entity": "Invoice",
+   "id": "20038"
+  },
+  {
+   "item_id": 40,
+   "fingerprint": "707744b90cf9",
+   "operation": "update",
+   "entity": "Invoice",
+   "id": "20039"
+  },
+  {
+   "item_id": 41,
+   "fingerprint": "fa69fa3850f8",
+   "operation": "update",
+   "entity": "Invoice",
+   "id": "20040"
+  },
+  {
+   "item_id": 42,
+   "fingerprint": "23684bc68749",
+   "operation": "update",
+   "entity": "Invoice",
+   "id": "20041"
+  },
+  {
+   "item_id": 43,
+   "fingerprint": "80bd3db2fc81",
+   "operation": "update",
+   "entity": "Invoice",
+   "id": "20042"
+  },
+  {
+   "item_id": 44,
+   "fingerprint": "9b8bdff21a84",
+   "operation": "update",
+   "entity": "Invoice",
+   "id": "20043"
+  },
+  {
+   "item_id": 45,
+   "fingerprint": "e4f8bc8e3b6d",
+   "operation": "update",
+   "entity": "Invoice",
+   "id": "20044"
+  },
+  {
+   "item_id": 46,
+   "fingerprint": "19f6923d1415",
+   "operation": "update",
+   "entity": "Invoice",
+   "id": "20045"
+  },
+  {
+   "item_id": 47,
+   "fingerprint": "5d1c19ad9250",
+   "operation": "update",
+   "entity": "Invoice",
+   "id": "20046"
+  },
+  {
+   "item_id": 48,
+   "fingerprint": "fa23135921b0",
+   "operation": "update",
+   "entity": "Invoice",
+   "id": "20047"
+  },
+  {
+   "item_id": 49,
+   "fingerprint": "f9be251a9467",
+   "operation": "update",
+   "entity": "Invoice",
+   "id": "20048"
+  },
+  {
+   "item_id": 50,
+   "fingerprint": "aee889c8c471",
+   "operation": "update",
+   "entity": "Invoice",
+   "id": "20049"
+  },
+  {
+   "item_id": 51,
+   "fingerprint": "d01367417f93",
+   "operation": "update",
+   "entity": "Invoice",
+   "id": "20050"
+  },
+  {
+   "item_id": 52,
+   "fingerprint": "26206c67a91b",
+   "operation": "update",
+   "entity": "Invoice",
+   "id": "20051"
+  },
+  {
+   "item_id": 53,
+   "fingerprint": "0d4ff82dc660",
+   "operation": "update",
+   "entity": "Invoice",
+   "id": "20052"
+  },
+  {
+   "item_id": 54,
+   "fingerprint": "5bb7a4eb9df7",
+   "operation": "update",
+   "entity": "Invoice",
+   "id": "20053"
+  },
+  {
+   "item_id": 55,
+   "fingerprint": "110039cce780",
+   "operation": "update",
+   "entity": "Invoice",
+   "id": "20054"
+  },
+  {
+   "item_id": 56,
+   "fingerprint": "921874a4e47e",
+   "operation": "update",
+   "entity": "Invoice",
+   "id": "20055"
+  },
+  {
+   "item_id": 57,
+   "fingerprint": "a0fd806255d2",
+   "operation": "update",
+   "entity": "Invoice",
+   "id": "20056"
+  },
+  {
+   "item_id": 58,
+   "fingerprint": "bcfe88537d2c",
+   "operation": "update",
+   "entity": "Invoice",
+   "id": "20057"
+  },
+  {
+   "item_id": 59,
+   "fingerprint": "a29c05873a0e",
+   "operation": "update",
+   "entity": "Invoice",
+   "id": "20058"
+  },
+  {
+   "item_id": 60,
+   "fingerprint": "f095bba4b6f5",
+   "operation": "update",
+   "entity": "Invoice",
+   "id": "20059"
+  }
+ ],
+ "warnings": [],
+ "closing_date": "2026-08-31",
+ "ledger_change_set": {
+  "id": "a40439b22a034acc8b5f668656af7561",
+  "schema": "qbo-change-set/4",
+  "layout": "entry-rows",
+  "headline": "60 changes: 60 update Invoice",
+  "summary": "60 changes: 60 update Invoice",
+  "status": "proposed",
+  "digest": "8ad3e54a58ee8777df72965c67adcf24c894bee9e017f24acabd23a5a6f4dd2b",
+  "fingerprint": "e69af83b7309",
+  "count": 60,
+  "entity": "acme-co",
+  "period": "2026-10-31",
+  "entry_rows": {
+   "count": 60,
+   "totals": [
+    {
+     "operation": "update",
+     "entity": "Invoice",
+     "currency": "",
+     "count": 60,
+     "before": "24,380.00",
+     "after": "24,980.00"
+    }
+   ],
+   "notes": [
+    "Where the amount of a line that has a unit price changes, its unit price changes to the same amount (quantity 1, or none given)."
+   ]
+  },
+  "items": []
+ },
+ "show_line": "::estmere-changeset{preview_id=\"a40439b22a034acc8b5f668656af7561\" fingerprint=\"e69af83b7309\"}",
+ "next": "FIRST write this line on its own in your message, with one sentence saying what is in it (the person's screen draws the change from it): ::estmere-changeset{preview_id=\"a40439b22a034acc8b5f668656af7561\" fingerprint=\"e69af83b7309\"}. THEN, in that same message, call estmere_qbo_api_write with this preview_id and this change_set text, copied exactly. The person is asked for ONE yes there for the whole set. Nothing has been sent to QuickBooks."
+}

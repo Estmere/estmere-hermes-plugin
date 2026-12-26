@@ -1,0 +1,115 @@
+{
+ "operation": "preview",
+ "preview_id": "034ab1da2d5d4a8b942e445093459093",
+ "expires_in_seconds": 1800,
+ "change_set": "QUICKBOOKS CHANGE SET  [qbo-change-set/2]  fingerprint a45177cb1af2\nClient:  Acme Co (acme-co)\nCompany: Acme Co (realm 9130350000000001)\nChange:  CREATE Deposit\nDate:    2026-10-01 (QuickBooks has the books closed through 2026-08-31 and\n         refuses changes on or before it)\nReason:  Deposit the October payment and the refund\n----------------------------------------------------------------------------\nWHAT THIS SETS\nDepositToAccountRef   1010 Operating\nTxnDate               2026-10-01\n----------------------------------------------------------------------------\nTHE ENTRY TO BE POSTED\n #  Account                                  Amount\n 1  -                                        120.00\n     -\n 2  6100 Freight (id 21)                      35.00\n     -\n                                  Total       155.00\n----------------------------------------------------------------------------\nALSO SETS (exact fields)\n Line[#0].LinkedTxn[#0].TxnId\n      800\n Line[#0].LinkedTxn[#0].TxnLineId\n      0\n Line[#0].LinkedTxn[#0].TxnType\n      Payment\n Line[#1].DepositLineDetail.CheckNum\n      1042\n Line[#1].DepositLineDetail.Entity.type\n      Customer\n Line[#1].DepositLineDetail.Entity.value\n      60\n----------------------------------------------------------------------------\nNothing is sent to QuickBooks until you approve.",
+ "fingerprint": "a45177cb1af2",
+ "count": 1,
+ "items": [
+  {
+   "item_id": 1,
+   "fingerprint": "a45177cb1af2",
+   "operation": "create",
+   "entity": "Deposit",
+   "id": null,
+   "summary": "Deposit the October payment and the refund"
+  }
+ ],
+ "warnings": [],
+ "closing_date": "2026-08-31",
+ "ledger_change_set": {
+  "id": "034ab1da2d5d4a8b942e445093459093",
+  "headline": "1 Deposit to create",
+  "summary": "Deposit the October payment and the refund",
+  "status": "proposed",
+  "digest": "ed91945ddc84a64c2e507cf07eb457d998b971a30a864151a3eb65dfa84480da",
+  "fingerprint": "a45177cb1af2",
+  "count": 1,
+  "entity": "acme-co",
+  "period": "2026-10-01",
+  "items": [
+   {
+    "id": 1,
+    "item_id": 1,
+    "fingerprint": "a45177cb1af2",
+    "operation": "create",
+    "txn_type": "Deposit",
+    "txn_id": "new:034ab1da2d5d4a8b942e445093459093:1",
+    "sync_token": null,
+    "status": "proposed",
+    "evidence": "Deposit the October payment and the refund",
+    "before": {
+     "op": "create_txn"
+    },
+    "after": {
+     "op": "create_txn",
+     "txn": {
+      "TxnDate": "2026-10-01"
+     }
+    },
+    "display": {
+     "op": "create_txn",
+     "operation": "create_txn",
+     "date": "2026-10-01",
+     "before_date": null,
+     "memo": null,
+     "amount": 155.0,
+     "lines": [
+      {
+       "account": "",
+       "account_id": "",
+       "posting_type": null,
+       "amount": 120.0,
+       "description": null,
+       "line_id": null,
+       "entity": null,
+       "class": null,
+       "line_no": 1
+      },
+      {
+       "account": "6100 Freight (id 21)",
+       "account_id": "21",
+       "posting_type": null,
+       "amount": 35.0,
+       "description": null,
+       "line_id": null,
+       "entity": null,
+       "class": null,
+       "line_no": 2
+      }
+     ],
+     "before_lines": [],
+     "balanced": null,
+     "txn_id": null,
+     "doc_number": null,
+     "txn": {
+      "id": null,
+      "type": "Deposit",
+      "doc_number": null,
+      "lines": 2
+     },
+     "why": {
+      "text": "Deposit the October payment and the refund"
+     },
+     "details": {
+      "sync_token": null,
+      "txn_id": null,
+      "txn_type": "Deposit"
+     },
+     "before_memo": null,
+     "totals": {
+      "debit": 0.0,
+      "credit": 0.0,
+      "amount": 155.0
+     },
+     "line_count": 2,
+     "unchanged_lines": 0
+    }
+   }
+  ],
+  "schema": "qbo-change-set/3",
+  "layout": "full"
+ },
+ "show_line": "::estmere-changeset{preview_id=\"034ab1da2d5d4a8b942e445093459093\" fingerprint=\"a45177cb1af2\"}",
+ "next": "FIRST write this line on its own in your message, with one sentence saying what is in it (the person's screen draws the change from it): ::estmere-changeset{preview_id=\"034ab1da2d5d4a8b942e445093459093\" fingerprint=\"a45177cb1af2\"}. THEN, in that same message, call estmere_qbo_api_write with this preview_id and this change_set text, copied exactly. The person is asked for ONE yes there. Nothing has been sent to QuickBooks."
+}

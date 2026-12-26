@@ -1,0 +1,328 @@
+{
+ "operation": "preview",
+ "preview_id": "03dd06478b3143b2bb3b2a9d9bd56299",
+ "expires_in_seconds": 1800,
+ "change_set": "QUICKBOOKS CHANGE SET [qbo-change-set/2] 40 changes fingerprint d1c279e6b54c\nClient:  Acme Co (acme-co)\nCompany: Acme Co (realm 9130350000000001)\nBooks:   QuickBooks has the books closed through 2026-08-31 and refuses\n         changes on or before it\nSet:     20 delete Invoice, 20 void Invoice. One yes approves ALL of them,\n         in this order.\n============================================================================\n*** DELETE: every entry marked DELETE is removed from the books. QuickBooks'\nAPI cannot restore a deleted entry. ***\n*** VOID: every entry marked VOID stays in the books with its number and\nevery amount set to zero. QuickBooks' API cannot reverse a void. ***\n*** 20 of these 40 entries are linked to other entries (\"links\", \"in\nDeposit\"). QuickBooks decides what happens to those links. ***\nOne row per entry; every field of every entry as it is now is in the review\nPDF and CSV (when available) and is covered by the fingerprints.\nReason:  Delete the duplicate\n----------------------------------------------------------------------------\nTOTALS                          Entries            Total         Open now\nInvoice                              40        16,150.00        11,908.00\n----------------------------------------------------------------------------\nITEM FINGERPRINT  DATE        TOTAL ENTRY | NAME\n   1 965fdb361af7 2026-10-31 303.00 DELETE Invoice 20000 (INV-0000) |\n     Customer 3000:Job 3000 | open 0.00 | in Deposit 96000 | 1 link\n   2 e7fea3ebf3f4 2026-10-31 406.00 VOID Invoice 20001 (INV-0001) | Customer\n     3001:Job 3001 | open 406.00\n   3 c5117f635c5b 2026-10-31 510.00 DELETE Invoice 20002 (INV-0002) |\n     Customer 3002:Job 3002 | open 510.00\n   4 cc4e2a8a2b0c 2026-10-31 303.00 VOID Invoice 20003 (INV-0003) | Customer\n     3003:Job 3003 | open 0.00 | 1 link\n   5 cb158ad36d4c 2026-10-31 406.00 DELETE Invoice 20004 (INV-0004) |\n     Customer 3004:Job 3004 | open 406.00 | in Deposit 96004\n   6 f7f38de77e47 2026-10-31 510.00 VOID Invoice 20005 (INV-0005) | Customer\n     3005:Job 3005 | open 510.00\n   7 0823f62fcfb3 2026-10-31 303.00 DELETE Invoice 20006 (INV-0006) |\n     Customer 3006:Job 3006 | open 0.00 | 1 link\n   8 e771422e2ea5 2026-10-31 406.00 VOID Invoice 20007 (INV-0007) | Customer\n     3007:Job 3007 | open 406.00\n   9 99480e11bdb2 2026-10-31 510.00 DELETE Invoice 20008 (INV-0008) |\n     Customer 3008:Job 3008 | open 510.00 | in Deposit 96008\n  10 2c091c50f12d 2026-10-31 303.00 VOID Invoice 20009 (INV-0009) | Customer\n     3009:Job 3009 | open 0.00 | 1 link\n  11 c20b6de75159 2026-10-31 406.00 DELETE Invoice 20010 (INV-0010) |\n     Customer 3010:Job 3010 | open 406.00\n  12 eb9a77394e7d 2026-10-31 510.00 VOID Invoice 20011 (INV-0011) | Customer\n     3011:Job 3011 | open 510.00\n  13 90c2a674ece6 2026-10-31 303.00 DELETE Invoice 20012 (INV-0012) |\n     Customer 3012:Job 3012 | open 0.00 | in Deposit 96012 | 1 link\n  14 f4abfc017138 2026-10-31 406.00 VOID Invoice 20013 (INV-0013) | Customer\n     3013:Job 3013 | open 406.00\n  15 10d0c65dc9eb 2026-10-31 510.00 DELETE Invoice 20014 (INV-0014) |\n     Customer 3014:Job 3014 | open 510.00\n  16 181e9ec191ff 2026-10-31 303.00 VOID Invoice 20015 (INV-0015) | Customer\n     3015:Job 3015 | open 0.00 | 1 link\n  17 c19fd57a921e 2026-10-31 406.00 DELETE Invoice 20016 (INV-0016) |\n     Customer 3016:Job 3016 | open 406.00 | in Deposit 96016\n  18 46b9c7f68ea2 2026-10-31 510.00 VOID Invoice 20017 (INV-0017) | Customer\n     3017:Job 3017 | open 510.00\n  19 3672e65c00ff 2026-10-31 303.00 DELETE Invoice 20018 (INV-0018) |\n     Customer 3018:Job 3018 | open 0.00 | 1 link\n  20 9a09e1697000 2026-10-31 406.00 VOID Invoice 20019 (INV-0019) | Customer\n     3019:Job 3019 | open 406.00\n  21 c89a0d0d19a8 2026-10-31 510.00 DELETE Invoice 20020 (INV-0020) |\n     Customer 3020:Job 3020 | open 510.00 | in Deposit 96020\n  22 80b3a94bbc43 2026-10-31 303.00 VOID Invoice 20021 (INV-0021) | Customer\n     3021:Job 3021 | open 0.00 | 1 link\n  23 9ea81b159898 2026-10-31 406.00 DELETE Invoice 20022 (INV-0022) |\n     Customer 3022:Job 3022 | open 406.00\n  24 95d1bb9c59e8 2026-10-31 510.00 VOID Invoice 20023 (INV-0023) | Customer\n     3023:Job 3023 | open 510.00\n  25 0be12267c979 2026-10-31 303.00 DELETE Invoice 20024 (INV-0024) |\n     Customer 3024:Job 3024 | open 0.00 | in Deposit 96024 | 1 link\n  26 16730731e23e 2026-10-31 406.00 VOID Invoice 20025 (INV-0025) | Customer\n     3025:Job 3025 | open 406.00\n  27 41d8b5739d7b 2026-10-31 510.00 DELETE Invoice 20026 (INV-0026) |\n     Customer 3026:Job 3026 | open 510.00\n  28 35a63f9f34a3 2026-10-31 303.00 VOID Invoice 20027 (INV-0027) | Customer\n     3027:Job 3027 | open 0.00 | 1 link\n  29 018766227dcc 2026-10-31 406.00 DELETE Invoice 20028 (INV-0028) |\n     Customer 3028:Job 3028 | open 406.00 | in Deposit 96028\n  30 9eaa0421dca7 2026-10-31 510.00 VOID Invoice 20029 (INV-0029) | Customer\n     3029:Job 3029 | open 510.00\n  31 cc0b86d7fc5f 2026-10-31 303.00 DELETE Invoice 20030 (INV-0030) |\n     Customer 3030:Job 3030 | open 0.00 | 1 link\n  32 26de7d0683c1 2026-10-31 406.00 VOID Invoice 20031 (INV-0031) | Customer\n     3031:Job 3031 | open 406.00\n  33 97d9dcd422c5 2026-10-31 510.00 DELETE Invoice 20032 (INV-0032) |\n     Customer 3032:Job 3032 | open 510.00 | in Deposit 96032\n  34 6e96f71e965f 2026-10-31 303.00 VOID Invoice 20033 (INV-0033) | Customer\n     3033:Job 3033 | open 0.00 | 1 link\n  35 94be8d9295f1 2026-10-31 406.00 DELETE Invoice 20034 (INV-0034) |\n     Customer 3034:Job 3034 | open 406.00\n  36 3fd656953414 2026-10-31 510.00 VOID Invoice 20035 (INV-0035) | Customer\n     3035:Job 3035 | open 510.00\n  37 a4699532c421 2026-10-31 303.00 DELETE Invoice 20036 (INV-0036) |\n     Customer 3036:Job 3036 | open 0.00 | in Deposit 96036 | 1 link\n  38 05d76ace3293 2026-10-31 406.00 VOID Invoice 20037 (INV-0037) | Customer\n     3037:Job 3037 | open 406.00\n  39 51b48b367f0d 2026-10-31 510.00 DELETE Invoice 20038 (INV-0038) |\n     Customer 3038:Job 3038 | open 510.00\n  40 7de5428ea661 2026-10-31 303.00 VOID Invoice 20039 (INV-0039) | Customer\n     3039:Job 3039 | open 0.00 | 1 link\n============================================================================\nNothing is sent to QuickBooks until you approve. Each change is checked,\nwritten and read back on its own; one can fail while the others go through.",
+ "fingerprint": "d1c279e6b54c",
+ "count": 40,
+ "items": [
+  {
+   "item_id": 1,
+   "fingerprint": "965fdb361af7",
+   "operation": "delete",
+   "entity": "Invoice",
+   "id": "20000"
+  },
+  {
+   "item_id": 2,
+   "fingerprint": "e7fea3ebf3f4",
+   "operation": "void",
+   "entity": "Invoice",
+   "id": "20001"
+  },
+  {
+   "item_id": 3,
+   "fingerprint": "c5117f635c5b",
+   "operation": "delete",
+   "entity": "Invoice",
+   "id": "20002"
+  },
+  {
+   "item_id": 4,
+   "fingerprint": "cc4e2a8a2b0c",
+   "operation": "void",
+   "entity": "Invoice",
+   "id": "20003"
+  },
+  {
+   "item_id": 5,
+   "fingerprint": "cb158ad36d4c",
+   "operation": "delete",
+   "entity": "Invoice",
+   "id": "20004"
+  },
+  {
+   "item_id": 6,
+   "fingerprint": "f7f38de77e47",
+   "operation": "void",
+   "entity": "Invoice",
+   "id": "20005"
+  },
+  {
+   "item_id": 7,
+   "fingerprint": "0823f62fcfb3",
+   "operation": "delete",
+   "entity": "Invoice",
+   "id": "20006"
+  },
+  {
+   "item_id": 8,
+   "fingerprint": "e771422e2ea5",
+   "operation": "void",
+   "entity": "Invoice",
+   "id": "20007"
+  },
+  {
+   "item_id": 9,
+   "fingerprint": "99480e11bdb2",
+   "operation": "delete",
+   "entity": "Invoice",
+   "id": "20008"
+  },
+  {
+   "item_id": 10,
+   "fingerprint": "2c091c50f12d",
+   "operation": "void",
+   "entity": "Invoice",
+   "id": "20009"
+  },
+  {
+   "item_id": 11,
+   "fingerprint": "c20b6de75159",
+   "operation": "delete",
+   "entity": "Invoice",
+   "id": "20010"
+  },
+  {
+   "item_id": 12,
+   "fingerprint": "eb9a77394e7d",
+   "operation": "void",
+   "entity": "Invoice",
+   "id": "20011"
+  },
+  {
+   "item_id": 13,
+   "fingerprint": "90c2a674ece6",
+   "operation": "delete",
+   "entity": "Invoice",
+   "id": "20012"
+  },
+  {
+   "item_id": 14,
+   "fingerprint": "f4abfc017138",
+   "operation": "void",
+   "entity": "Invoice",
+   "id": "20013"
+  },
+  {
+   "item_id": 15,
+   "fingerprint": "10d0c65dc9eb",
+   "operation": "delete",
+   "entity": "Invoice",
+   "id": "20014"
+  },
+  {
+   "item_id": 16,
+   "fingerprint": "181e9ec191ff",
+   "operation": "void",
+   "entity": "Invoice",
+   "id": "20015"
+  },
+  {
+   "item_id": 17,
+   "fingerprint": "c19fd57a921e",
+   "operation": "delete",
+   "entity": "Invoice",
+   "id": "20016"
+  },
+  {
+   "item_id": 18,
+   "fingerprint": "46b9c7f68ea2",
+   "operation": "void",
+   "entity": "Invoice",
+   "id": "20017"
+  },
+  {
+   "item_id": 19,
+   "fingerprint": "3672e65c00ff",
+   "operation": "delete",
+   "entity": "Invoice",
+   "id": "20018"
+  },
+  {
+   "item_id": 20,
+   "fingerprint": "9a09e1697000",
+   "operation": "void",
+   "entity": "Invoice",
+   "id": "20019"
+  },
+  {
+   "item_id": 21,
+   "fingerprint": "c89a0d0d19a8",
+   "operation": "delete",
+   "entity": "Invoice",
+   "id": "20020"
+  },
+  {
+   "item_id": 22,
+   "fingerprint": "80b3a94bbc43",
+   "operation": "void",
+   "entity": "Invoice",
+   "id": "20021"
+  },
+  {
+   "item_id": 23,
+   "fingerprint": "9ea81b159898",
+   "operation": "delete",
+   "entity": "Invoice",
+   "id": "20022"
+  },
+  {
+   "item_id": 24,
+   "fingerprint": "95d1bb9c59e8",
+   "operation": "void",
+   "entity": "Invoice",
+   "id": "20023"
+  },
+  {
+   "item_id": 25,
+   "fingerprint": "0be12267c979",
+   "operation": "delete",
+   "entity": "Invoice",
+   "id": "20024"
+  },
+  {
+   "item_id": 26,
+   "fingerprint": "16730731e23e",
+   "operation": "void",
+   "entity": "Invoice",
+   "id": "20025"
+  },
+  {
+   "item_id": 27,
+   "fingerprint": "41d8b5739d7b",
+   "operation": "delete",
+   "entity": "Invoice",
+   "id": "20026"
+  },
+  {
+   "item_id": 28,
+   "fingerprint": "35a63f9f34a3",
+   "operation": "void",
+   "entity": "Invoice",
+   "id": "20027"
+  },
+  {
+   "item_id": 29,
+   "fingerprint": "018766227dcc",
+   "operation": "delete",
+   "entity": "Invoice",
+   "id": "20028"
+  },
+  {
+   "item_id": 30,
+   "fingerprint": "9eaa0421dca7",
+   "operation": "void",
+   "entity": "Invoice",
+   "id": "20029"
+  },
+  {
+   "item_id": 31,
+   "fingerprint": "cc0b86d7fc5f",
+   "operation": "delete",
+   "entity": "Invoice",
+   "id": "20030"
+  },
+  {
+   "item_id": 32,
+   "fingerprint": "26de7d0683c1",
+   "operation": "void",
+   "entity": "Invoice",
+   "id": "20031"
+  },
+  {
+   "item_id": 33,
+   "fingerprint": "97d9dcd422c5",
+   "operation": "delete",
+   "entity": "Invoice",
+   "id": "20032"
+  },
+  {
+   "item_id": 34,
+   "fingerprint": "6e96f71e965f",
+   "operation": "void",
+   "entity": "Invoice",
+   "id": "20033"
+  },
+  {
+   "item_id": 35,
+   "fingerprint": "94be8d9295f1",
+   "operation": "delete",
+   "entity": "Invoice",
+   "id": "20034"
+  },
+  {
+   "item_id": 36,
+   "fingerprint": "3fd656953414",
+   "operation": "void",
+   "entity": "Invoice",
+   "id": "20035"
+  },
+  {
+   "item_id": 37,
+   "fingerprint": "a4699532c421",
+   "operation": "delete",
+   "entity": "Invoice",
+   "id": "20036"
+  },
+  {
+   "item_id": 38,
+   "fingerprint": "05d76ace3293",
+   "operation": "void",
+   "entity": "Invoice",
+   "id": "20037"
+  },
+  {
+   "item_id": 39,
+   "fingerprint": "51b48b367f0d",
+   "operation": "delete",
+   "entity": "Invoice",
+   "id": "20038"
+  },
+  {
+   "item_id": 40,
+   "fingerprint": "7de5428ea661",
+   "operation": "void",
+   "entity": "Invoice",
+   "id": "20039"
+  }
+ ],
+ "warnings": [
+  "DELETE: every entry marked DELETE is removed from the books. QuickBooks' API cannot restore a deleted entry.",
+  "VOID: every entry marked VOID stays in the books with its number and every amount set to zero. QuickBooks' API cannot reverse a void.",
+  "20 of these 40 entries are linked to other entries (\"links\", \"in Deposit\"). QuickBooks decides what happens to those links."
+ ],
+ "closing_date": "2026-08-31",
+ "ledger_change_set": {
+  "id": "03dd06478b3143b2bb3b2a9d9bd56299",
+  "schema": "qbo-change-set/4",
+  "layout": "record-rows",
+  "headline": "40 changes: 20 delete Invoice, 20 void Invoice",
+  "summary": "Delete the duplicate",
+  "status": "proposed",
+  "digest": "8d08f575674eb060968a40f6dd6d069d87ed27fdcaf471b724e024c79ee00276",
+  "fingerprint": "d1c279e6b54c",
+  "count": 40,
+  "entity": "acme-co",
+  "period": "2026-10-31",
+  "record_rows": {
+   "kind": "remove",
+   "fields": [],
+   "count": 40,
+   "linked": 20,
+   "totals": [
+    {
+     "entity": "Invoice",
+     "currency": "",
+     "count": 40,
+     "total": "16,150.00",
+     "open": "11,908.00"
+    }
+   ],
+   "accounts": null
+  },
+  "items": []
+ },
+ "show_line": "::estmere-changeset{preview_id=\"03dd06478b3143b2bb3b2a9d9bd56299\" fingerprint=\"d1c279e6b54c\"}",
+ "next": "FIRST write this line on its own in your message, with one sentence saying what is in it (the person's screen draws the change from it): ::estmere-changeset{preview_id=\"03dd06478b3143b2bb3b2a9d9bd56299\" fingerprint=\"d1c279e6b54c\"}. THEN, in that same message, call estmere_qbo_api_write with this preview_id and this change_set text, copied exactly. The person is asked for ONE yes there for the whole set. Nothing has been sent to QuickBooks."
+}

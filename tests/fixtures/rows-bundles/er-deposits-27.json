@@ -1,0 +1,233 @@
+{
+ "operation": "preview",
+ "preview_id": "e2965b4fc0b5459da721e39d1170018e",
+ "expires_in_seconds": 1800,
+ "change_set": "QUICKBOOKS CHANGE SET [qbo-change-set/2] 27 changes fingerprint bcbc283d3e03\nClient:  Acme Co (acme-co)\nCompany: Acme Co (realm 9130350000000001)\nBooks:   QuickBooks has the books closed through 2026-08-31 and refuses\n         changes on or before it\nSet:     27 create Deposit. One yes approves ALL of them, in this order.\n============================================================================\nOne row per entry, then its lines (L1 = line 1): for an update only the\nlines it changes, now -> new; nothing else on the entry changes. Every field\nsent is in the review PDF and CSV (when available) and is covered by the\nfingerprints.\nOn every new entry: deposit to 6003 Job Costs:Job Cost 1003.\nReason:  $0 deposit against the opening entry\n----------------------------------------------------------------------------\nTOTALS                             Entries              Now            After\ncreate Deposit                          27                              0.00\n----------------------------------------------------------------------------\nITEM FINGERPRINT  DATE       ENTRY | NAME | TOTAL\n   1 c3d354bcc51b 2026-08-01 Deposit | total 0.00 | memo clears payment\n     41000\n       L1 Payment 41000 500.00 | Customer 3000:Job 3000\n       L2 JournalEntry 9500 line 1 -500.00 | Customer 3000:Job 3000\n   2 e810141861b7 2026-08-01 Deposit | total 0.00 | memo clears payment\n     41001\n       L1 Payment 41001 500.00 | Customer 3001:Job 3001\n       L2 JournalEntry 9500 line 3 -500.00 | Customer 3001:Job 3001\n   3 d8a2069e8136 2026-08-01 Deposit | total 0.00 | memo clears payment\n     41002\n       L1 Payment 41002 500.00 | Customer 3002:Job 3002\n       L2 JournalEntry 9500 line 5 -500.00 | Customer 3002:Job 3002\n   4 8d3cf03204cd 2026-08-01 Deposit | total 0.00 | memo clears payment\n     41003\n       L1 Payment 41003 500.00 | Customer 3003:Job 3003\n       L2 JournalEntry 9500 line 7 -500.00 | Customer 3003:Job 3003\n   5 0e882961b651 2026-08-01 Deposit | total 0.00 | memo clears payment\n     41004\n       L1 Payment 41004 500.00 | Customer 3004:Job 3004\n       L2 JournalEntry 9500 line 9 -500.00 | Customer 3004:Job 3004\n   6 b2ddf26ada22 2026-08-01 Deposit | total 0.00 | memo clears payment\n     41005\n       L1 Payment 41005 500.00 | Customer 3005:Job 3005\n       L2 JournalEntry 9500 line 11 -500.00 | Customer 3005:Job 3005\n   7 7dcf866c58dc 2026-08-01 Deposit | total 0.00 | memo clears payment\n     41006\n       L1 Payment 41006 500.00 | Customer 3006:Job 3006\n       L2 JournalEntry 9500 line 13 -500.00 | Customer 3006:Job 3006\n   8 485a69b6f703 2026-08-01 Deposit | total 0.00 | memo clears payment\n     41007\n       L1 Payment 41007 500.00 | Customer 3007:Job 3007\n       L2 JournalEntry 9500 line 15 -500.00 | Customer 3007:Job 3007\n   9 4ca98a34c9c1 2026-08-01 Deposit | total 0.00 | memo clears payment\n     41008\n       L1 Payment 41008 500.00 | Customer 3008:Job 3008\n       L2 JournalEntry 9500 line 17 -500.00 | Customer 3008:Job 3008\n  10 095c75d0815a 2026-08-01 Deposit | total 0.00 | memo clears payment\n     41009\n       L1 Payment 41009 500.00 | Customer 3009:Job 3009\n       L2 JournalEntry 9500 line 19 -500.00 | Customer 3009:Job 3009\n  11 e9e03b8f6eaf 2026-08-01 Deposit | total 0.00 | memo clears payment\n     41010\n       L1 Payment 41010 500.00 | Customer 3010:Job 3010\n       L2 JournalEntry 9500 line 21 -500.00 | Customer 3010:Job 3010\n  12 2c52c16fc3e7 2026-08-01 Deposit | total 0.00 | memo clears payment\n     41011\n       L1 Payment 41011 500.00 | Customer 3011:Job 3011\n       L2 JournalEntry 9500 line 23 -500.00 | Customer 3011:Job 3011\n  13 e44d4e19ac7b 2026-08-01 Deposit | total 0.00 | memo clears payment\n     41012\n       L1 Payment 41012 500.00 | Customer 3012:Job 3012\n       L2 JournalEntry 9500 line 25 -500.00 | Customer 3012:Job 3012\n  14 e715a9ecfd09 2026-08-01 Deposit | total 0.00 | memo clears payment\n     41013\n       L1 Payment 41013 500.00 | Customer 3013:Job 3013\n       L2 JournalEntry 9500 line 27 -500.00 | Customer 3013:Job 3013\n  15 94179d95093e 2026-08-01 Deposit | total 0.00 | memo clears payment\n     41014\n       L1 Payment 41014 500.00 | Customer 3014:Job 3014\n       L2 JournalEntry 9500 line 29 -500.00 | Customer 3014:Job 3014\n  16 cd425d89a267 2026-08-01 Deposit | total 0.00 | memo clears payment\n     41015\n       L1 Payment 41015 500.00 | Customer 3015:Job 3015\n       L2 JournalEntry 9500 line 31 -500.00 | Customer 3015:Job 3015\n  17 ecc76fc2509b 2026-08-01 Deposit | total 0.00 | memo clears payment\n     41016\n       L1 Payment 41016 500.00 | Customer 3016:Job 3016\n       L2 JournalEntry 9500 line 33 -500.00 | Customer 3016:Job 3016\n  18 7c810d28e070 2026-08-01 Deposit | total 0.00 | memo clears payment\n     41017\n       L1 Payment 41017 500.00 | Customer 3017:Job 3017\n       L2 JournalEntry 9500 line 35 -500.00 | Customer 3017:Job 3017\n  19 1364cb5f79fb 2026-08-01 Deposit | total 0.00 | memo clears payment\n     41018\n       L1 Payment 41018 500.00 | Customer 3018:Job 3018\n       L2 JournalEntry 9500 line 37 -500.00 | Customer 3018:Job 3018\n  20 deea0b912a14 2026-08-01 Deposit | total 0.00 | memo clears payment\n     41019\n       L1 Payment 41019 500.00 | Customer 3019:Job 3019\n       L2 JournalEntry 9500 line 39 -500.00 | Customer 3019:Job 3019\n  21 76d0fb3615a1 2026-08-01 Deposit | total 0.00 | memo clears payment\n     41020\n       L1 Payment 41020 500.00 | Customer 3020:Job 3020\n       L2 JournalEntry 9500 line 41 -500.00 | Customer 3020:Job 3020\n  22 12b74943db5b 2026-08-01 Deposit | total 0.00 | memo clears payment\n     41021\n       L1 Payment 41021 500.00 | Customer 3021:Job 3021\n       L2 JournalEntry 9500 line 43 -500.00 | Customer 3021:Job 3021\n  23 63c7deabcae2 2026-08-01 Deposit | total 0.00 | memo clears payment\n     41022\n       L1 Payment 41022 500.00 | Customer 3022:Job 3022\n       L2 JournalEntry 9500 line 45 -500.00 | Customer 3022:Job 3022\n  24 584add95ce48 2026-08-01 Deposit | total 0.00 | memo clears payment\n     41023\n       L1 Payment 41023 500.00 | Customer 3023:Job 3023\n       L2 JournalEntry 9500 line 47 -500.00 | Customer 3023:Job 3023\n  25 2ba3724c3e4b 2026-08-01 Deposit | total 0.00 | memo clears payment\n     41024\n       L1 Payment 41024 500.00 | Customer 3024:Job 3024\n       L2 JournalEntry 9500 line 49 -500.00 | Customer 3024:Job 3024\n  26 844539d19d78 2026-08-01 Deposit | total 0.00 | memo clears payment\n     41025\n       L1 Payment 41025 500.00 | Customer 3025:Job 3025\n       L2 JournalEntry 9500 line 51 -500.00 | Customer 3025:Job 3025\n  27 796fd2f45c23 2026-08-01 Deposit | total 0.00 | memo clears payment\n     41026\n       L1 Payment 41026 500.00 | Customer 3026:Job 3026\n       L2 JournalEntry 9500 line 53 -500.00 | Customer 3026:Job 3026\n============================================================================\nNothing is sent to QuickBooks until you approve. Each change is checked,\nwritten and read back on its own; one can fail while the others go through.",
+ "fingerprint": "bcbc283d3e03",
+ "count": 27,
+ "items": [
+  {
+   "item_id": 1,
+   "fingerprint": "c3d354bcc51b",
+   "operation": "create",
+   "entity": "Deposit",
+   "id": null
+  },
+  {
+   "item_id": 2,
+   "fingerprint": "e810141861b7",
+   "operation": "create",
+   "entity": "Deposit",
+   "id": null
+  },
+  {
+   "item_id": 3,
+   "fingerprint": "d8a2069e8136",
+   "operation": "create",
+   "entity": "Deposit",
+   "id": null
+  },
+  {
+   "item_id": 4,
+   "fingerprint": "8d3cf03204cd",
+   "operation": "create",
+   "entity": "Deposit",
+   "id": null
+  },
+  {
+   "item_id": 5,
+   "fingerprint": "0e882961b651",
+   "operation": "create",
+   "entity": "Deposit",
+   "id": null
+  },
+  {
+   "item_id": 6,
+   "fingerprint": "b2ddf26ada22",
+   "operation": "create",
+   "entity": "Deposit",
+   "id": null
+  },
+  {
+   "item_id": 7,
+   "fingerprint": "7dcf866c58dc",
+   "operation": "create",
+   "entity": "Deposit",
+   "id": null
+  },
+  {
+   "item_id": 8,
+   "fingerprint": "485a69b6f703",
+   "operation": "create",
+   "entity": "Deposit",
+   "id": null
+  },
+  {
+   "item_id": 9,
+   "fingerprint": "4ca98a34c9c1",
+   "operation": "create",
+   "entity": "Deposit",
+   "id": null
+  },
+  {
+   "item_id": 10,
+   "fingerprint": "095c75d0815a",
+   "operation": "create",
+   "entity": "Deposit",
+   "id": null
+  },
+  {
+   "item_id": 11,
+   "fingerprint": "e9e03b8f6eaf",
+   "operation": "create",
+   "entity": "Deposit",
+   "id": null
+  },
+  {
+   "item_id": 12,
+   "fingerprint": "2c52c16fc3e7",
+   "operation": "create",
+   "entity": "Deposit",
+   "id": null
+  },
+  {
+   "item_id": 13,
+   "fingerprint": "e44d4e19ac7b",
+   "operation": "create",
+   "entity": "Deposit",
+   "id": null
+  },
+  {
+   "item_id": 14,
+   "fingerprint": "e715a9ecfd09",
+   "operation": "create",
+   "entity": "Deposit",
+   "id": null
+  },
+  {
+   "item_id": 15,
+   "fingerprint": "94179d95093e",
+   "operation": "create",
+   "entity": "Deposit",
+   "id": null
+  },
+  {
+   "item_id": 16,
+   "fingerprint": "cd425d89a267",
+   "operation": "create",
+   "entity": "Deposit",
+   "id": null
+  },
+  {
+   "item_id": 17,
+   "fingerprint": "ecc76fc2509b",
+   "operation": "create",
+   "entity": "Deposit",
+   "id": null
+  },
+  {
+   "item_id": 18,
+   "fingerprint": "7c810d28e070",
+   "operation": "create",
+   "entity": "Deposit",
+   "id": null
+  },
+  {
+   "item_id": 19,
+   "fingerprint": "1364cb5f79fb",
+   "operation": "create",
+   "entity": "Deposit",
+   "id": null
+  },
+  {
+   "item_id": 20,
+   "fingerprint": "deea0b912a14",
+   "operation": "create",
+   "entity": "Deposit",
+   "id": null
+  },
+  {
+   "item_id": 21,
+   "fingerprint": "76d0fb3615a1",
+   "operation": "create",
+   "entity": "Deposit",
+   "id": null
+  },
+  {
+   "item_id": 22,
+   "fingerprint": "12b74943db5b",
+   "operation": "create",
+   "entity": "Deposit",
+   "id": null
+  },
+  {
+   "item_id": 23,
+   "fingerprint": "63c7deabcae2",
+   "operation": "create",
+   "entity": "Deposit",
+   "id": null
+  },
+  {
+   "item_id": 24,
+   "fingerprint": "584add95ce48",
+   "operation": "create",
+   "entity": "Deposit",
+   "id": null
+  },
+  {
+   "item_id": 25,
+   "fingerprint": "2ba3724c3e4b",
+   "operation": "create",
+   "entity": "Deposit",
+   "id": null
+  },
+  {
+   "item_id": 26,
+   "fingerprint": "844539d19d78",
+   "operation": "create",
+   "entity": "Deposit",
+   "id": null
+  },
+  {
+   "item_id": 27,
+   "fingerprint": "796fd2f45c23",
+   "operation": "create",
+   "entity": "Deposit",
+   "id": null
+  }
+ ],
+ "warnings": [],
+ "closing_date": "2026-08-31",
+ "ledger_change_set": {
+  "id": "e2965b4fc0b5459da721e39d1170018e",
+  "schema": "qbo-change-set/4",
+  "layout": "entry-rows",
+  "headline": "27 changes: 27 create Deposit",
+  "summary": "$0 deposit against the opening entry",
+  "status": "proposed",
+  "digest": "f9e8683a9a2ea87d5ab9ac24f82cf51e4aa2ec2765e4a4798c6f6f23f1fd713b",
+  "fingerprint": "bcbc283d3e03",
+  "count": 27,
+  "entity": "acme-co",
+  "period": "2026-08-01",
+  "entry_rows": {
+   "count": 27,
+   "totals": [
+    {
+     "operation": "create",
+     "entity": "Deposit",
+     "currency": "",
+     "count": 27,
+     "before": "",
+     "after": "0.00"
+    }
+   ],
+   "notes": [
+    "On every new entry: deposit to 6003 Job Costs:Job Cost 1003."
+   ]
+  },
+  "items": []
+ },
+ "show_line": "::estmere-changeset{preview_id=\"e2965b4fc0b5459da721e39d1170018e\" fingerprint=\"bcbc283d3e03\"}",
+ "next": "FIRST write this line on its own in your message, with one sentence saying what is in it (the person's screen draws the change from it): ::estmere-changeset{preview_id=\"e2965b4fc0b5459da721e39d1170018e\" fingerprint=\"bcbc283d3e03\"}. THEN, in that same message, call estmere_qbo_api_write with this preview_id and this change_set text, copied exactly. The person is asked for ONE yes there for the whole set. Nothing has been sent to QuickBooks."
+}

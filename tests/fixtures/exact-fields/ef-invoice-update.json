@@ -1,0 +1,121 @@
+{
+ "operation": "preview",
+ "preview_id": "0970e3a8146e4ac585297071665d88d9",
+ "expires_in_seconds": 1800,
+ "change_set": "QUICKBOOKS CHANGE SET  [qbo-change-set/2]  fingerprint 8f82e0272e48\nClient:  Acme Co (acme-co)\nCompany: Acme Co (realm 9130350000000001)\nChange:  UPDATE Invoice Id 700 (INV-9)\nDate:    2026-09-02 (QuickBooks has the books closed through 2026-08-31 and\n         refuses changes on or before it)\nReason:  Recode the freight line to Shipping Income\n----------------------------------------------------------------------------\nWHAT CHANGES         BEFORE                   ->  AFTER\nLine 1 account/item  Freight Income           -> Shipping Income\n----------------------------------------------------------------------------\nTHE ENTRY AFTER THIS CHANGE\n #  Account                                  Amount\n 1* Shipping Income                          120.00\n     memo Freight\n                       Sum of all lines       120.00\nQuickBooks' recorded total before this change: 120.00 (QuickBooks recomputes\nit).\n* = a line this update changes\nLINES AS THEY ARE NOW (the ones this update changes or removes)\n #  Account                                  Amount\n 1  Freight Income                           120.00\n     memo Freight\n----------------------------------------------------------------------------\nALSO CHANGES (exact fields, before -> after)\n Line[Id=1].SalesItemLineDetail.Qty\n      1 -> 2\n Line[Id=1].SalesItemLineDetail.UnitPrice\n      120 -> 60\n----------------------------------------------------------------------------\nNothing is sent to QuickBooks until you approve.",
+ "fingerprint": "8f82e0272e48",
+ "count": 1,
+ "items": [
+  {
+   "item_id": 1,
+   "fingerprint": "8f82e0272e48",
+   "operation": "update",
+   "entity": "Invoice",
+   "id": "700",
+   "summary": "Recode the freight line to Shipping Income"
+  }
+ ],
+ "warnings": [],
+ "closing_date": "2026-08-31",
+ "ledger_change_set": {
+  "id": "0970e3a8146e4ac585297071665d88d9",
+  "headline": "1 Invoice to update",
+  "summary": "Recode the freight line to Shipping Income",
+  "status": "proposed",
+  "digest": "d1568dbab642186cded9328fc8a012a8b3f5b2324660b37bfeaf33ba34cad9c9",
+  "fingerprint": "8f82e0272e48",
+  "count": 1,
+  "entity": "acme-co",
+  "period": "2026-09-02",
+  "items": [
+   {
+    "id": 1,
+    "item_id": 1,
+    "fingerprint": "8f82e0272e48",
+    "operation": "update",
+    "txn_type": "Invoice",
+    "txn_id": "700",
+    "sync_token": "1",
+    "status": "proposed",
+    "evidence": "Recode the freight line to Shipping Income",
+    "before": {
+     "op": "update_txn",
+     "txn": {
+      "TxnDate": "2026-09-02",
+      "DocNumber": "INV-9"
+     }
+    },
+    "after": {
+     "op": "update_txn",
+     "txn": {
+      "TxnDate": "2026-09-02",
+      "DocNumber": "INV-9"
+     }
+    },
+    "display": {
+     "op": "update_txn",
+     "operation": "update_txn",
+     "date": "2026-09-02",
+     "before_date": "2026-09-02",
+     "memo": null,
+     "amount": 120.0,
+     "lines": [
+      {
+       "account": "Shipping Income",
+       "account_id": "91",
+       "posting_type": null,
+       "amount": 120.0,
+       "description": "Freight",
+       "line_id": "1",
+       "entity": null,
+       "class": null,
+       "line_no": 1
+      }
+     ],
+     "before_lines": [
+      {
+       "account": "Freight Income",
+       "account_id": "90",
+       "posting_type": null,
+       "amount": 120.0,
+       "description": "Freight",
+       "line_id": "1",
+       "entity": null,
+       "class": null,
+       "line_no": 1
+      }
+     ],
+     "balanced": null,
+     "txn_id": "700",
+     "doc_number": "INV-9",
+     "txn": {
+      "id": "700",
+      "type": "Invoice",
+      "doc_number": "INV-9",
+      "lines": 1
+     },
+     "why": {
+      "text": "Recode the freight line to Shipping Income"
+     },
+     "details": {
+      "sync_token": "1",
+      "txn_id": "700",
+      "txn_type": "Invoice"
+     },
+     "before_memo": null,
+     "totals": {
+      "debit": 0.0,
+      "credit": 0.0,
+      "amount": 120.0
+     },
+     "line_count": 1,
+     "unchanged_lines": 0
+    }
+   }
+  ],
+  "schema": "qbo-change-set/3",
+  "layout": "full"
+ },
+ "show_line": "::estmere-changeset{preview_id=\"0970e3a8146e4ac585297071665d88d9\" fingerprint=\"8f82e0272e48\"}",
+ "next": "FIRST write this line on its own in your message, with one sentence saying what is in it (the person's screen draws the change from it): ::estmere-changeset{preview_id=\"0970e3a8146e4ac585297071665d88d9\" fingerprint=\"8f82e0272e48\"}. THEN, in that same message, call estmere_qbo_api_write with this preview_id and this change_set text, copied exactly. The person is asked for ONE yes there. Nothing has been sent to QuickBooks."
+}

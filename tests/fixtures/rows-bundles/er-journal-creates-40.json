@@ -1,0 +1,326 @@
+{
+ "operation": "preview",
+ "preview_id": "a3c5f32ad1ec4f5b8a3113ca229ea40c",
+ "expires_in_seconds": 1800,
+ "change_set": "QUICKBOOKS CHANGE SET [qbo-change-set/2] 40 changes fingerprint f123af6b22aa\nClient:  Acme Co (acme-co)\nCompany: Acme Co (realm 9130350000000001)\nBooks:   QuickBooks has the books closed through 2026-08-31 and refuses\n         changes on or before it\nSet:     40 create JournalEntry. One yes approves ALL of them, in this\n         order.\n============================================================================\nOne row per entry, then its lines (L1 = line 1): for an update only the\nlines it changes, now -> new; nothing else on the entry changes. Every field\nsent is in the review PDF and CSV (when available) and is covered by the\nfingerprints.\nOn every new entry: adjusting entry yes.\nMemos of new lines (360) are in the review files only.\n180 new journal lines carry a project id (in the review files).\n----------------------------------------------------------------------------\nTOTALS                             Entries              Now            After\ncreate JournalEntry                     40                         30,583.40\n----------------------------------------------------------------------------\nITEM FINGERPRINT  DATE       ENTRY | NAME | TOTAL\n       ACCOUNT                           Lines         Debit         Credit\n   1 745bf9747b71 2026-10-31 JournalEntry RB-000 | 6 lines, balanced, 3\n     names | memo RB-000 month-end adjustments | why Rebuild entry 0\n       6000 Job Costs:Job Cost 1000         2         274.02\n       6001 Job Costs:Job Cost 1001         2                        274.02\n       6002 Job Costs:Job Cost 1002         1         137.01\n       6003 Job Costs:Job Cost 1003         1                        137.01\n   2 58a57c9cd63c 2026-10-31 JournalEntry RB-001 | 8 lines, balanced, 4\n     names | memo RB-001 month-end adjustments | why Rebuild entry 1\n       6000 Job Costs:Job Cost 1000         2         274.02\n       6001 Job Costs:Job Cost 1001         2                        274.02\n       6002 Job Costs:Job Cost 1002         2         348.04\n       6003 Job Costs:Job Cost 1003         2                        348.04\n   3 3e9b43129015 2026-10-31 JournalEntry RB-002 | 10 lines, balanced, 5\n     names | memo RB-002 month-end adjustments | why Rebuild entry 2\n       6000 Job Costs:Job Cost 1000         3         522.06\n       6001 Job Costs:Job Cost 1001         3                        522.06\n       6002 Job Costs:Job Cost 1002         2         348.04\n       6003 Job Costs:Job Cost 1003         2                        348.04\n   4 5489ad392a3d 2026-10-31 JournalEntry RB-003 | 12 lines, balanced, 6\n     names | memo RB-003 month-end adjustments | why Rebuild entry 3\n       6000 Job Costs:Job Cost 1000         3         522.06\n       6001 Job Costs:Job Cost 1001         3                        522.06\n       6002 Job Costs:Job Cost 1002         3         633.09\n       6003 Job Costs:Job Cost 1003         3                        633.09\n   5 537a434e2d74 2026-10-31 JournalEntry RB-004 | 6 lines, balanced, 3\n     names | memo RB-004 month-end adjustments | why Rebuild entry 4\n       6000 Job Costs:Job Cost 1000         2         274.02\n       6001 Job Costs:Job Cost 1001         2                        274.02\n       6002 Job Costs:Job Cost 1002         1         137.01\n       6003 Job Costs:Job Cost 1003         1                        137.01\n   6 e9202e4ebd34 2026-10-31 JournalEntry RB-005 | 8 lines, balanced, 4\n     names | memo RB-005 month-end adjustments | why Rebuild entry 5\n       6000 Job Costs:Job Cost 1000         2         274.02\n       6001 Job Costs:Job Cost 1001         2                        274.02\n       6002 Job Costs:Job Cost 1002         2         348.04\n       6003 Job Costs:Job Cost 1003         2                        348.04\n   7 71159b4aba28 2026-10-31 JournalEntry RB-006 | 10 lines, balanced, 5\n     names | memo RB-006 month-end adjustments | why Rebuild entry 6\n       6000 Job Costs:Job Cost 1000         3         522.06\n       6001 Job Costs:Job Cost 1001         3                        522.06\n       6002 Job Costs:Job Cost 1002         2         348.04\n       6003 Job Costs:Job Cost 1003         2                        348.04\n   8 22ba5886e073 2026-10-31 JournalEntry RB-007 | 12 lines, balanced, 6\n     names | memo RB-007 month-end adjustments | why Rebuild entry 7\n       6000 Job Costs:Job Cost 1000         3         522.06\n       6001 Job Costs:Job Cost 1001         3                        522.06\n       6002 Job Costs:Job Cost 1002         3         633.09\n       6003 Job Costs:Job Cost 1003         3                        633.09\n   9 9cd7b488c9eb 2026-10-31 JournalEntry RB-008 | 6 lines, balanced, 3\n     names | memo RB-008 month-end adjustments | why Rebuild entry 8\n       6000 Job Costs:Job Cost 1000         2         274.02\n       6001 Job Costs:Job Cost 1001         2                        274.02\n       6002 Job Costs:Job Cost 1002         1         137.01\n       6003 Job Costs:Job Cost 1003         1                        137.01\n  10 da73e293cea1 2026-10-31 JournalEntry RB-009 | 8 lines, balanced, 4\n     names | memo RB-009 month-end adjustments | why Rebuild entry 9\n       6000 Job Costs:Job Cost 1000         2         274.02\n       6001 Job Costs:Job Cost 1001         2                        274.02\n       6002 Job Costs:Job Cost 1002         2         348.04\n       6003 Job Costs:Job Cost 1003         2                        348.04\n  11 1dc008297a4c 2026-10-31 JournalEntry RB-010 | 10 lines, balanced, 5\n     names | memo RB-010 month-end adjustments | why Rebuild entry 10\n       6000 Job Costs:Job Cost 1000         3         522.06\n       6001 Job Costs:Job Cost 1001         3                        522.06\n       6002 Job Costs:Job Cost 1002         2         348.04\n       6003 Job Costs:Job Cost 1003         2                        348.04\n  12 caa0de175815 2026-10-31 JournalEntry RB-011 | 12 lines, balanced, 6\n     names | memo RB-011 month-end adjustments | why Rebuild entry 11\n       6000 Job Costs:Job Cost 1000         3         522.06\n       6001 Job Costs:Job Cost 1001         3                        522.06\n       6002 Job Costs:Job Cost 1002         3         633.09\n       6003 Job Costs:Job Cost 1003         3                        633.09\n  13 d621434d3dac 2026-10-31 JournalEntry RB-012 | 6 lines, balanced, 3\n     names | memo RB-012 month-end adjustments | why Rebuild entry 12\n       6000 Job Costs:Job Cost 1000         2         274.02\n       6001 Job Costs:Job Cost 1001         2                        274.02\n       6002 Job Costs:Job Cost 1002         1         137.01\n       6003 Job Costs:Job Cost 1003         1                        137.01\n  14 677b31ef32c5 2026-10-31 JournalEntry RB-013 | 8 lines, balanced, 4\n     names | memo RB-013 month-end adjustments | why Rebuild entry 13\n       6000 Job Costs:Job Cost 1000         2         274.02\n       6001 Job Costs:Job Cost 1001         2                        274.02\n       6002 Job Costs:Job Cost 1002         2         348.04\n       6003 Job Costs:Job Cost 1003         2                        348.04\n  15 a6ab1d6d5520 2026-10-31 JournalEntry RB-014 | 10 lines, balanced, 5\n     names | memo RB-014 month-end adjustments | why Rebuild entry 14\n       6000 Job Costs:Job Cost 1000         3         522.06\n       6001 Job Costs:Job Cost 1001         3                        522.06\n       6002 Job Costs:Job Cost 1002         2         348.04\n       6003 Job Costs:Job Cost 1003         2                        348.04\n  16 25996dec59d4 2026-10-31 JournalEntry RB-015 | 12 lines, balanced, 6\n     names | memo RB-015 month-end adjustments | why Rebuild entry 15\n       6000 Job Costs:Job Cost 1000         3         522.06\n       6001 Job Costs:Job Cost 1001         3                        522.06\n       6002 Job Costs:Job Cost 1002         3         633.09\n       6003 Job Costs:Job Cost 1003         3                        633.09\n  17 9baf3e37ede1 2026-10-31 JournalEntry RB-016 | 6 lines, balanced, 3\n     names | memo RB-016 month-end adjustments | why Rebuild entry 16\n       6000 Job Costs:Job Cost 1000         2         274.02\n       6001 Job Costs:Job Cost 1001         2                        274.02\n       6002 Job Costs:Job Cost 1002         1         137.01\n       6003 Job Costs:Job Cost 1003         1                        137.01\n  18 283955135772 2026-10-31 JournalEntry RB-017 | 8 lines, balanced, 4\n     names | memo RB-017 month-end adjustments | why Rebuild entry 17\n       6000 Job Costs:Job Cost 1000         2         274.02\n       6001 Job Costs:Job Cost 1001         2                        274.02\n       6002 Job Costs:Job Cost 1002         2         348.04\n       6003 Job Costs:Job Cost 1003         2                        348.04\n  19 1bf12fc3b470 2026-10-31 JournalEntry RB-018 | 10 lines, balanced, 5\n     names | memo RB-018 month-end adjustments | why Rebuild entry 18\n       6000 Job Costs:Job Cost 1000         3         522.06\n       6001 Job Costs:Job Cost 1001         3                        522.06\n       6002 Job Costs:Job Cost 1002         2         348.04\n       6003 Job Costs:Job Cost 1003         2                        348.04\n  20 f60a603b5cb1 2026-10-31 JournalEntry RB-019 | 12 lines, balanced, 6\n     names | memo RB-019 month-end adjustments | why Rebuild entry 19\n       6000 Job Costs:Job Cost 1000         3         522.06\n       6001 Job Costs:Job Cost 1001         3                        522.06\n       6002 Job Costs:Job Cost 1002         3         633.09\n       6003 Job Costs:Job Cost 1003         3                        633.09\n  21 e3b6cc76ddbb 2026-10-31 JournalEntry RB-020 | 6 lines, balanced, 3\n     names | memo RB-020 month-end adjustments | why Rebuild entry 20\n       6000 Job Costs:Job Cost 1000         2         274.02\n       6001 Job Costs:Job Cost 1001         2                        274.02\n       6002 Job Costs:Job Cost 1002         1         137.01\n       6003 Job Costs:Job Cost 1003         1                        137.01\n  22 ea1abcd871a2 2026-10-31 JournalEntry RB-021 | 8 lines, balanced, 4\n     names | memo RB-021 month-end adjustments | why Rebuild entry 21\n       6000 Job Costs:Job Cost 1000         2         274.02\n       6001 Job Costs:Job Cost 1001         2                        274.02\n       6002 Job Costs:Job Cost 1002         2         348.04\n       6003 Job Costs:Job Cost 1003         2                        348.04\n  23 8a8f72fde151 2026-10-31 JournalEntry RB-022 | 10 lines, balanced, 5\n     names | memo RB-022 month-end adjustments | why Rebuild entry 22\n       6000 Job Costs:Job Cost 1000         3         522.06\n       6001 Job Costs:Job Cost 1001         3                        522.06\n       6002 Job Costs:Job Cost 1002         2         348.04\n       6003 Job Costs:Job Cost 1003         2                        348.04\n  24 87d179e9569a 2026-10-31 JournalEntry RB-023 | 12 lines, balanced, 6\n     names | memo RB-023 month-end adjustments | why Rebuild entry 23\n       6000 Job Costs:Job Cost 1000         3         522.06\n       6001 Job Costs:Job Cost 1001         3                        522.06\n       6002 Job Costs:Job Cost 1002         3         633.09\n       6003 Job Costs:Job Cost 1003         3                        633.09\n  25 d182b0b6145f 2026-10-31 JournalEntry RB-024 | 6 lines, balanced, 3\n     names | memo RB-024 month-end adjustments | why Rebuild entry 24\n       6000 Job Costs:Job Cost 1000         2         274.02\n       6001 Job Costs:Job Cost 1001         2                        274.02\n       6002 Job Costs:Job Cost 1002         1         137.01\n       6003 Job Costs:Job Cost 1003         1                        137.01\n  26 5c069da5ea87 2026-10-31 JournalEntry RB-025 | 8 lines, balanced, 4\n     names | memo RB-025 month-end adjustments | why Rebuild entry 25\n       6000 Job Costs:Job Cost 1000         2         274.02\n       6001 Job Costs:Job Cost 1001         2                        274.02\n       6002 Job Costs:Job Cost 1002         2         348.04\n       6003 Job Costs:Job Cost 1003         2                        348.04\n  27 0678fff2e2a3 2026-10-31 JournalEntry RB-026 | 10 lines, balanced, 5\n     names | memo RB-026 month-end adjustments | why Rebuild entry 26\n       6000 Job Costs:Job Cost 1000         3         522.06\n       6001 Job Costs:Job Cost 1001         3                        522.06\n       6002 Job Costs:Job Cost 1002         2         348.04\n       6003 Job Costs:Job Cost 1003         2                        348.04\n  28 5f082b01aeb0 2026-10-31 JournalEntry RB-027 | 12 lines, balanced, 6\n     names | memo RB-027 month-end adjustments | why Rebuild entry 27\n       6000 Job Costs:Job Cost 1000         3         522.06\n       6001 Job Costs:Job Cost 1001         3                        522.06\n       6002 Job Costs:Job Cost 1002         3         633.09\n       6003 Job Costs:Job Cost 1003         3                        633.09\n  29 00aa990d2c6e 2026-10-31 JournalEntry RB-028 | 6 lines, balanced, 3\n     names | memo RB-028 month-end adjustments | why Rebuild entry 28\n       6000 Job Costs:Job Cost 1000         2         274.02\n       6001 Job Costs:Job Cost 1001         2                        274.02\n       6002 Job Costs:Job Cost 1002         1         137.01\n       6003 Job Costs:Job Cost 1003         1                        137.01\n  30 ebbc5cbc617a 2026-10-31 JournalEntry RB-029 | 8 lines, balanced, 4\n     names | memo RB-029 month-end adjustments | why Rebuild entry 29\n       6000 Job Costs:Job Cost 1000         2         274.02\n       6001 Job Costs:Job Cost 1001         2                        274.02\n       6002 Job Costs:Job Cost 1002         2         348.04\n       6003 Job Costs:Job Cost 1003         2                        348.04\n  31 8d56db28f380 2026-10-31 JournalEntry RB-030 | 10 lines, balanced, 5\n     names | memo RB-030 month-end adjustments | why Rebuild entry 30\n       6000 Job Costs:Job Cost 1000         3         522.06\n       6001 Job Costs:Job Cost 1001         3                        522.06\n       6002 Job Costs:Job Cost 1002         2         348.04\n       6003 Job Costs:Job Cost 1003         2                        348.04\n  32 e38851a33a37 2026-10-31 JournalEntry RB-031 | 12 lines, balanced, 6\n     names | memo RB-031 month-end adjustments | why Rebuild entry 31\n       6000 Job Costs:Job Cost 1000         3         522.06\n       6001 Job Costs:Job Cost 1001         3                        522.06\n       6002 Job Costs:Job Cost 1002         3         633.09\n       6003 Job Costs:Job Cost 1003         3                        633.09\n  33 b7c26398a8d9 2026-10-31 JournalEntry RB-032 | 6 lines, balanced, 3\n     names | memo RB-032 month-end adjustments | why Rebuild entry 32\n       6000 Job Costs:Job Cost 1000         2         274.02\n       6001 Job Costs:Job Cost 1001         2                        274.02\n       6002 Job Costs:Job Cost 1002         1         137.01\n       6003 Job Costs:Job Cost 1003         1                        137.01\n  34 4a86c33841ed 2026-10-31 JournalEntry RB-033 | 8 lines, balanced, 4\n     names | memo RB-033 month-end adjustments | why Rebuild entry 33\n       6000 Job Costs:Job Cost 1000         2         274.02\n       6001 Job Costs:Job Cost 1001         2                        274.02\n       6002 Job Costs:Job Cost 1002         2         348.04\n       6003 Job Costs:Job Cost 1003         2                        348.04\n  35 c8b16e78ee7b 2026-10-31 JournalEntry RB-034 | 10 lines, balanced, 5\n     names | memo RB-034 month-end adjustments | why Rebuild entry 34\n       6000 Job Costs:Job Cost 1000         3         522.06\n       6001 Job Costs:Job Cost 1001         3                        522.06\n       6002 Job Costs:Job Cost 1002         2         348.04\n       6003 Job Costs:Job Cost 1003         2                        348.04\n  36 e605f85746dd 2026-10-31 JournalEntry RB-035 | 12 lines, balanced, 6\n     names | memo RB-035 month-end adjustments | why Rebuild entry 35\n       6000 Job Costs:Job Cost 1000         3         522.06\n       6001 Job Costs:Job Cost 1001         3                        522.06\n       6002 Job Costs:Job Cost 1002         3         633.09\n       6003 Job Costs:Job Cost 1003         3                        633.09\n  37 a0c411547d32 2026-10-31 JournalEntry RB-036 | 6 lines, balanced, 3\n     names | memo RB-036 month-end adjustments | why Rebuild entry 36\n       6000 Job Costs:Job Cost 1000         2         274.02\n       6001 Job Costs:Job Cost 1001         2                        274.02\n       6002 Job Costs:Job Cost 1002         1         137.01\n       6003 Job Costs:Job Cost 1003         1                        137.01\n  38 dcfa3af45ad1 2026-10-31 JournalEntry RB-037 | 8 lines, balanced, 4\n     names | memo RB-037 month-end adjustments | why Rebuild entry 37\n       6000 Job Costs:Job Cost 1000         2         274.02\n       6001 Job Costs:Job Cost 1001         2                        274.02\n       6002 Job Costs:Job Cost 1002         2         348.04\n       6003 Job Costs:Job Cost 1003         2                        348.04\n  39 de93cb62dd94 2026-10-31 JournalEntry RB-038 | 10 lines, balanced, 5\n     names | memo RB-038 month-end adjustments | why Rebuild entry 38\n       6000 Job Costs:Job Cost 1000         3         522.06\n       6001 Job Costs:Job Cost 1001         3                        522.06\n       6002 Job Costs:Job Cost 1002         2         348.04\n       6003 Job Costs:Job Cost 1003         2                        348.04\n  40 d87873840f8a 2026-10-31 JournalEntry RB-039 | 12 lines, balanced, 6\n     names | memo RB-039 month-end adjustments | why Rebuild entry 39\n       6000 Job Costs:Job Cost 1000         3         522.06\n       6001 Job Costs:Job Cost 1001         3                        522.06\n       6002 Job Costs:Job Cost 1002         3         633.09\n       6003 Job Costs:Job Cost 1003         3                        633.09\n============================================================================\nNothing is sent to QuickBooks until you approve. Each change is checked,\nwritten and read back on its own; one can fail while the others go through.",
+ "fingerprint": "f123af6b22aa",
+ "count": 40,
+ "items": [
+  {
+   "item_id": 1,
+   "fingerprint": "745bf9747b71",
+   "operation": "create",
+   "entity": "JournalEntry",
+   "id": null
+  },
+  {
+   "item_id": 2,
+   "fingerprint": "58a57c9cd63c",
+   "operation": "create",
+   "entity": "JournalEntry",
+   "id": null
+  },
+  {
+   "item_id": 3,
+   "fingerprint": "3e9b43129015",
+   "operation": "create",
+   "entity": "JournalEntry",
+   "id": null
+  },
+  {
+   "item_id": 4,
+   "fingerprint": "5489ad392a3d",
+   "operation": "create",
+   "entity": "JournalEntry",
+   "id": null
+  },
+  {
+   "item_id": 5,
+   "fingerprint": "537a434e2d74",
+   "operation": "create",
+   "entity": "JournalEntry",
+   "id": null
+  },
+  {
+   "item_id": 6,
+   "fingerprint": "e9202e4ebd34",
+   "operation": "create",
+   "entity": "JournalEntry",
+   "id": null
+  },
+  {
+   "item_id": 7,
+   "fingerprint": "71159b4aba28",
+   "operation": "create",
+   "entity": "JournalEntry",
+   "id": null
+  },
+  {
+   "item_id": 8,
+   "fingerprint": "22ba5886e073",
+   "operation": "create",
+   "entity": "JournalEntry",
+   "id": null
+  },
+  {
+   "item_id": 9,
+   "fingerprint": "9cd7b488c9eb",
+   "operation": "create",
+   "entity": "JournalEntry",
+   "id": null
+  },
+  {
+   "item_id": 10,
+   "fingerprint": "da73e293cea1",
+   "operation": "create",
+   "entity": "JournalEntry",
+   "id": null
+  },
+  {
+   "item_id": 11,
+   "fingerprint": "1dc008297a4c",
+   "operation": "create",
+   "entity": "JournalEntry",
+   "id": null
+  },
+  {
+   "item_id": 12,
+   "fingerprint": "caa0de175815",
+   "operation": "create",
+   "entity": "JournalEntry",
+   "id": null
+  },
+  {
+   "item_id": 13,
+   "fingerprint": "d621434d3dac",
+   "operation": "create",
+   "entity": "JournalEntry",
+   "id": null
+  },
+  {
+   "item_id": 14,
+   "fingerprint": "677b31ef32c5",
+   "operation": "create",
+   "entity": "JournalEntry",
+   "id": null
+  },
+  {
+   "item_id": 15,
+   "fingerprint": "a6ab1d6d5520",
+   "operation": "create",
+   "entity": "JournalEntry",
+   "id": null
+  },
+  {
+   "item_id": 16,
+   "fingerprint": "25996dec59d4",
+   "operation": "create",
+   "entity": "JournalEntry",
+   "id": null
+  },
+  {
+   "item_id": 17,
+   "fingerprint": "9baf3e37ede1",
+   "operation": "create",
+   "entity": "JournalEntry",
+   "id": null
+  },
+  {
+   "item_id": 18,
+   "fingerprint": "283955135772",
+   "operation": "create",
+   "entity": "JournalEntry",
+   "id": null
+  },
+  {
+   "item_id": 19,
+   "fingerprint": "1bf12fc3b470",
+   "operation": "create",
+   "entity": "JournalEntry",
+   "id": null
+  },
+  {
+   "item_id": 20,
+   "fingerprint": "f60a603b5cb1",
+   "operation": "create",
+   "entity": "JournalEntry",
+   "id": null
+  },
+  {
+   "item_id": 21,
+   "fingerprint": "e3b6cc76ddbb",
+   "operation": "create",
+   "entity": "JournalEntry",
+   "id": null
+  },
+  {
+   "item_id": 22,
+   "fingerprint": "ea1abcd871a2",
+   "operation": "create",
+   "entity": "JournalEntry",
+   "id": null
+  },
+  {
+   "item_id": 23,
+   "fingerprint": "8a8f72fde151",
+   "operation": "create",
+   "entity": "JournalEntry",
+   "id": null
+  },
+  {
+   "item_id": 24,
+   "fingerprint": "87d179e9569a",
+   "operation": "create",
+   "entity": "JournalEntry",
+   "id": null
+  },
+  {
+   "item_id": 25,
+   "fingerprint": "d182b0b6145f",
+   "operation": "create",
+   "entity": "JournalEntry",
+   "id": null
+  },
+  {
+   "item_id": 26,
+   "fingerprint": "5c069da5ea87",
+   "operation": "create",
+   "entity": "JournalEntry",
+   "id": null
+  },
+  {
+   "item_id": 27,
+   "fingerprint": "0678fff2e2a3",
+   "operation": "create",
+   "entity": "JournalEntry",
+   "id": null
+  },
+  {
+   "item_id": 28,
+   "fingerprint": "5f082b01aeb0",
+   "operation": "create",
+   "entity": "JournalEntry",
+   "id": null
+  },
+  {
+   "item_id": 29,
+   "fingerprint": "00aa990d2c6e",
+   "operation": "create",
+   "entity": "JournalEntry",
+   "id": null
+  },
+  {
+   "item_id": 30,
+   "fingerprint": "ebbc5cbc617a",
+   "operation": "create",
+   "entity": "JournalEntry",
+   "id": null
+  },
+  {
+   "item_id": 31,
+   "fingerprint": "8d56db28f380",
+   "operation": "create",
+   "entity": "JournalEntry",
+   "id": null
+  },
+  {
+   "item_id": 32,
+   "fingerprint": "e38851a33a37",
+   "operation": "create",
+   "entity": "JournalEntry",
+   "id": null
+  },
+  {
+   "item_id": 33,
+   "fingerprint": "b7c26398a8d9",
+   "operation": "create",
+   "entity": "JournalEntry",
+   "id": null
+  },
+  {
+   "item_id": 34,
+   "fingerprint": "4a86c33841ed",
+   "operation": "create",
+   "entity": "JournalEntry",
+   "id": null
+  },
+  {
+   "item_id": 35,
+   "fingerprint": "c8b16e78ee7b",
+   "operation": "create",
+   "entity": "JournalEntry",
+   "id": null
+  },
+  {
+   "item_id": 36,
+   "fingerprint": "e605f85746dd",
+   "operation": "create",
+   "entity": "JournalEntry",
+   "id": null
+  },
+  {
+   "item_id": 37,
+   "fingerprint": "a0c411547d32",
+   "operation": "create",
+   "entity": "JournalEntry",
+   "id": null
+  },
+  {
+   "item_id": 38,
+   "fingerprint": "dcfa3af45ad1",
+   "operation": "create",
+   "entity": "JournalEntry",
+   "id": null
+  },
+  {
+   "item_id": 39,
+   "fingerprint": "de93cb62dd94",
+   "operation": "create",
+   "entity": "JournalEntry",
+   "id": null
+  },
+  {
+   "item_id": 40,
+   "fingerprint": "d87873840f8a",
+   "operation": "create",
+   "entity": "JournalEntry",
+   "id": null
+  }
+ ],
+ "warnings": [],
+ "closing_date": "2026-08-31",
+ "ledger_change_set": {
+  "id": "a3c5f32ad1ec4f5b8a3113ca229ea40c",
+  "schema": "qbo-change-set/4",
+  "layout": "entry-rows",
+  "headline": "40 changes: 40 create JournalEntry",
+  "summary": "40 changes: 40 create JournalEntry",
+  "status": "proposed",
+  "digest": "c9b9b855f74788db98cb2da04393e21babba5755cebedf554f3a9d06fb03502e",
+  "fingerprint": "f123af6b22aa",
+  "count": 40,
+  "entity": "acme-co",
+  "period": "2026-10-31",
+  "entry_rows": {
+   "count": 40,
+   "totals": [
+    {
+     "operation": "create",
+     "entity": "JournalEntry",
+     "currency": "",
+     "count": 40,
+     "before": "",
+     "after": "30,583.40"
+    }
+   ],
+   "notes": [
+    "On every new entry: adjusting entry yes.",
+    "Memos of new lines (360) are in the review files only.",
+    "180 new journal lines carry a project id (in the review files)."
+   ]
+  },
+  "items": []
+ },
+ "show_line": "::estmere-changeset{preview_id=\"a3c5f32ad1ec4f5b8a3113ca229ea40c\" fingerprint=\"f123af6b22aa\"}",
+ "next": "FIRST write this line on its own in your message, with one sentence saying what is in it (the person's screen draws the change from it): ::estmere-changeset{preview_id=\"a3c5f32ad1ec4f5b8a3113ca229ea40c\" fingerprint=\"f123af6b22aa\"}. THEN, in that same message, call estmere_qbo_api_write with this preview_id and this change_set text, copied exactly. The person is asked for ONE yes there for the whole set. Nothing has been sent to QuickBooks."
+}

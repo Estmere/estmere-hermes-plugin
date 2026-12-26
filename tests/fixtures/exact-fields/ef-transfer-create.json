@@ -1,0 +1,93 @@
+{
+ "operation": "preview",
+ "preview_id": "3136576339a14775924b73b5d894c5a0",
+ "expires_in_seconds": 1800,
+ "change_set": "QUICKBOOKS CHANGE SET  [qbo-change-set/2]  fingerprint c9910ebe7fdb\nClient:  Acme Co (acme-co)\nCompany: Acme Co (realm 9130350000000001)\nChange:  CREATE Transfer\nDate:    2026-10-02 (QuickBooks has the books closed through 2026-08-31 and\n         refuses changes on or before it)\nReason:  Move cash\n----------------------------------------------------------------------------\nWHAT THIS SETS\nAmount                1234.5\nFromAccountRef        1200 Accounts Receivable\nPrivateNote           sweep\nToAccountRef          4000 Sales\nTxnDate               2026-10-02\n----------------------------------------------------------------------------\nNothing is sent to QuickBooks until you approve.",
+ "fingerprint": "c9910ebe7fdb",
+ "count": 1,
+ "items": [
+  {
+   "item_id": 1,
+   "fingerprint": "c9910ebe7fdb",
+   "operation": "create",
+   "entity": "Transfer",
+   "id": null,
+   "summary": "Move cash"
+  }
+ ],
+ "warnings": [],
+ "closing_date": "2026-08-31",
+ "ledger_change_set": {
+  "id": "3136576339a14775924b73b5d894c5a0",
+  "headline": "1 Transfer to create",
+  "summary": "Move cash",
+  "status": "proposed",
+  "digest": "043e9dedb5371b4e9b756180f114261874469dda5744b00722e7d1bb4d821c3b",
+  "fingerprint": "c9910ebe7fdb",
+  "count": 1,
+  "entity": "acme-co",
+  "period": "2026-10-02",
+  "items": [
+   {
+    "id": 1,
+    "item_id": 1,
+    "fingerprint": "c9910ebe7fdb",
+    "operation": "create",
+    "txn_type": "Transfer",
+    "txn_id": "new:3136576339a14775924b73b5d894c5a0:1",
+    "sync_token": null,
+    "status": "proposed",
+    "evidence": "Move cash",
+    "before": {
+     "op": "create_txn"
+    },
+    "after": {
+     "op": "create_txn",
+     "txn": {
+      "TxnDate": "2026-10-02",
+      "PrivateNote": "sweep"
+     }
+    },
+    "display": {
+     "op": "create_txn",
+     "operation": "create_txn",
+     "date": "2026-10-02",
+     "before_date": null,
+     "memo": "sweep",
+     "amount": 0.0,
+     "lines": [],
+     "before_lines": [],
+     "balanced": null,
+     "txn_id": null,
+     "doc_number": null,
+     "txn": {
+      "id": null,
+      "type": "Transfer",
+      "doc_number": null,
+      "lines": 0
+     },
+     "why": {
+      "text": "Move cash"
+     },
+     "details": {
+      "sync_token": null,
+      "txn_id": null,
+      "txn_type": "Transfer"
+     },
+     "before_memo": null,
+     "totals": {
+      "debit": 0.0,
+      "credit": 0.0,
+      "amount": 0.0
+     },
+     "line_count": 0,
+     "unchanged_lines": 0
+    }
+   }
+  ],
+  "schema": "qbo-change-set/3",
+  "layout": "full"
+ },
+ "show_line": "::estmere-changeset{preview_id=\"3136576339a14775924b73b5d894c5a0\" fingerprint=\"c9910ebe7fdb\"}",
+ "next": "FIRST write this line on its own in your message, with one sentence saying what is in it (the person's screen draws the change from it): ::estmere-changeset{preview_id=\"3136576339a14775924b73b5d894c5a0\" fingerprint=\"c9910ebe7fdb\"}. THEN, in that same message, call estmere_qbo_api_write with this preview_id and this change_set text, copied exactly. The person is asked for ONE yes there. Nothing has been sent to QuickBooks."
+}

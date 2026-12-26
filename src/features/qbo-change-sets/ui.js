@@ -3,7 +3,7 @@
 // It draws what the Estie gateway returned (see store.js); the buttons answer the NATIVE approval through the store, never anything of their own.
 import { createElement as h, useEffect, useState, useSyncExternalStore } from 'react'
 
-import { agreesWithText, isPreviewId, moneyText, parseChangeSetCard } from './model.js'
+import { agreesWithText, isPreviewId, moneyText, parseChangeSetCard, RECORD_ROWS_LAYOUT } from './model.js'
 
 // -- look: the approved Ledger look, with the app's own theme variables -----------------------------------------------------
 const mono = 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace'
@@ -41,6 +41,23 @@ const totalMoney = (card, cents) => (card.strict ? moneyText(cents) : fmtCents(c
 
 const cell = { borderBottom: '1px solid var(--ui-stroke-tertiary)', padding: '5px 10px', verticalAlign: 'top' }
 const head = { ...cell, ...muted, borderBottom: '1px solid var(--ui-stroke-secondary)', fontSize: '0.6875rem', fontWeight: 500, textAlign: 'left', whiteSpace: 'nowrap' }
+// The exact-field rows (raw paths like `Line[#0].SalesItemLineDetail.ItemRef`) sit in a closed <details> (RJ, Dec 24: the structured top is what he reads),
+// the way the Double card folds its `Exact call (ids)`. Opening it shows the same rows as before; nothing the card checks, vouches or answers changes.
+const ExactFold = ({ count, children }) =>
+  h(
+    'details',
+    { 'data-exact-fields': String(count), style: { minWidth: 0 } },
+    h('summary', { style: { ...muted, cursor: 'pointer', fontSize: '0.6875rem' } }, `Exact fields (${count})`),
+    h('div', { style: { display: 'grid', gap: 4, marginTop: 4, minWidth: 0 } }, children)
+  )
+// Rows that say what the entry or a line points at stay open above the fold: on a deposit (or a $0 deposit / payout) the lines table prints '-' and only
+// `Line[#n].LinkedTxn[#m].*` and `Line[#n].DepositLineDetail.Entity.*` name what a line links to (Brookens replay, Dec 24). Customer / project refs, and any
+// header-level `...Ref` (deposit-to account, vendor, ...), appear only in these rows on the card, so they stay open too. Order within each group is kept.
+// Review of c141258 (P1-1): inside the exact section also any `...Ref` (an account, item, vendor, bank account), any amount (`Amount`, `TotalAmt`,
+// `CashBack.Amount`, ...) and `Active` stay open: each can be the change itself. Quantities, prices, ids and the like fold.
+export const linksTo = path => /LinkedTxn|\.Entity\./.test(path) || /(^|[.\]])[A-Za-z]*Ref(\.|$)/.test(path) || /(^|[.\]])[A-Za-z]*(Amount|Amt)$/.test(path) || /(^|\.)Active$/.test(path)
+// `foldable(row)`: only rows read from the ALSO ... (exact fields) section may fold (the item card tags them; every journal-card exact row is one)
+const splitExact = (rows, pathOf, foldable = () => true) => [rows.filter(r => !foldable(r) || linksTo(pathOf(r))), rows.filter(r => foldable(r) && !linksTo(pathOf(r)))]
 const num = { ...cell, fontVariantNumeric: 'tabular-nums', textAlign: 'right', whiteSpace: 'nowrap' }
 
 function Pill({ children, tone, c }) {
@@ -176,12 +193,12 @@ function Lines({ card, lines, name, title, totals, c }) {
   )
 }
 
-function Fields({ card, c }) {
+function Fields({ card, c, fields = card.fields, attr = '' }) {
   const update = card.operation === 'update'
 
   return h(
     'div',
-    { 'data-change-set-fields': '', style: { display: 'grid', gap: 4, minWidth: 0 } },
+    { 'data-change-set-fields': attr, style: { display: 'grid', gap: 4, minWidth: 0 } },
     h('div', { style: { ...muted, fontSize: '0.6875rem' } }, update ? 'Also changes (exact fields, before → after)' : isDestructive(card) ? 'Also in the entry' : 'Also sets (exact fields)'),
     h(
       'div',
@@ -193,7 +210,7 @@ function Fields({ card, c }) {
         h(
           'tbody',
           null,
-          card.fields.map(field =>
+          fields.map(field =>
             h(
               'tr',
               { key: field.path },
@@ -276,7 +293,14 @@ function ItemBody({ card, c, set }) {
       : null,
     h(Lines, { c, card: drawn, lines: drawn.lines, name: 'after', title: destructive ? 'Entry that will be removed (as it is now)' : edit ? afterTitle(card, drawn) : 'Entry to create', totals: card.hasSides || card.strict }),
     edit && drawn.beforeLines.length ? h(Lines, { c, card: drawn, lines: drawn.beforeLines, name: 'before', title: 'Lines this edit changes or removes (as they are now)', totals: false }) : null,
-    card.fields.length ? h(Fields, { c, card }) : null,
+    ...(() => {
+      const [open, folded] = splitExact(card.fields, f => f.path, f => f.exact === true)
+
+      return [
+        open.length ? h(Fields, { c, card, fields: open, attr: 'open', key: 'exact-open' }) : null,
+        folded.length ? h(ExactFold, { count: folded.length, key: 'exact-fold' }, h(Fields, { c, card, fields: folded, attr: 'folded' })) : null
+      ]
+    })(),
     h(Field, { label: 'Why' }, card.why || h('span', { style: muted }, 'no reason recorded')),
     h(
       'div',
@@ -668,7 +692,157 @@ function ArBody({ set, c }) {
   )
 }
 
-const COMPACT_BODY = { apply: ApplyBody, ar: ArBody, link: LinkBody, uniform: UniformBody, zero: ZeroBody }
+// -- `/4`, Dec 24: rows read from the text (record-rows, entry-rows) and bundles of sets -------------------------------------------------
+const rowsTable = (attrs, headers, rows) =>
+  h(
+    'div',
+    { style: { margin: 0, overflowX: 'auto' } },
+    h(
+      'table',
+      { ...attrs, style: { borderCollapse: 'collapse', fontSize: '0.75rem', margin: 0, width: '100%' } },
+      h('thead', null, h('tr', null, headers.map(([label, right], i) => h('th', { key: i, style: right ? { ...head, textAlign: 'right' } : head }, label)))),
+      h('tbody', null, rows)
+    )
+  )
+const opPill = (c, operation) => h(Pill, { c, tone: operation === 'delete' || operation === 'void' ? 'danger' : operation === 'create' ? 'success' : 'warn' }, operation.toUpperCase())
+
+function rowsTitle(set) {
+  const r = set.rows
+  if (set.layout === RECORD_ROWS_LAYOUT) {
+    if (r.kind === 'update') return `Update ${r.fields.join(', ')} on ${set.count} entries`
+    const ops = [...new Set(set.items.map(row => row.operation))]
+    return `${ops.map(op => op[0].toUpperCase() + op.slice(1)).join(' or ')} ${set.count} entries`
+  }
+  return `${set.count} entries: ${r.totals.map(t => `${t.count} ${t.operation} ${t.group}`).join(', ')}`
+}
+
+function RowsBody({ set, c }) {
+  const r = set.rows
+  const record = set.layout === RECORD_ROWS_LAYOUT
+  const dateRow = set.head.find(([k]) => k === 'Books')
+  const signed = value => (value && value.startsWith('-') ? { color: c.green } : null)
+  const mixed = new Set(set.items.map(row => row.operation)).size > 1
+  const entryCell = row => {
+    const rest = row.parts.slice(1)
+    const first = mixed ? row.parts[0].replace(/^(DELETE|VOID|UPDATE|CREATE) /, '') : row.parts[0]
+    return h('td', { style: { ...cell, overflowWrap: 'anywhere' } }, mixed ? opPill(c, row.operation) : null, mixed ? ' ' : null, h('span', { style: { fontWeight: 600 } }, first),
+      rest.length ? h('span', { style: muted }, ` · ${rest.join(' · ')}`) : null)
+  }
+  const totalsRows = r.totals.map(t =>
+    h('tr', { 'data-rows-total': t.label, key: t.label }, h('td', { style: cell }, t.label), h('td', { style: num }, String(t.count)),
+      ...(record ? [h('td', { style: { ...num, ...signed(t.total) } }, t.total), h('td', { style: { ...num, ...signed(t.open) } }, t.open)]
+        : [h('td', { style: { ...num, ...signed(t.before) } }, t.before), h('td', { style: { ...num, ...signed(t.after), fontWeight: 600 } }, t.after)]))
+  )
+
+  return h(
+    'div',
+    { 'data-change-set-body': '', 'data-change-set-layout': set.layout, style: { display: 'grid', gap: 6, padding: '10px' } },
+    h(
+      'div',
+      { style: { alignItems: 'baseline', display: 'flex', flexWrap: 'wrap', fontSize: '0.875rem', gap: 8 } },
+      h(Pill, { c, tone: set.destructive ? 'danger' : 'warn' }, rowsTitle(set)),
+      h('span', { style: muted }, 'one row per entry')
+    ),
+    (r.warnings || []).map((warning, index) => h(Banner, { c, key: index }, warning)),
+    h('div', { 'data-rows-statement': '', style: { ...muted, fontSize: '0.75rem' } }, r.statement),
+    record ? null : (r.notes || []).map((note, index) => h('div', { 'data-rows-note': index, key: `n${index}`, style: { fontSize: '0.75rem' } }, note)),
+    dateRow ? h(Field, { label: dateRow[0] }, dateRow[1]) : null,
+    h(Field, { label: 'Why' }, r.reason || h('span', { style: muted }, 'each entry has its own reason (below)')),
+    rowsTable({ 'data-rows-totals': r.totals.length }, [['Totals'], ['Entries', true], ...(record ? [['Total', true], ['Open now', true]] : [['Now', true], ['After', true]])], totalsRows),
+    record && r.accounts
+      ? rowsTable({ 'data-rows-accounts': r.accounts.rows.length }, [['Accounts the journal entries touch'], ['Lines', true], ['Debit', true], ['Credit', true]], [
+          ...r.accounts.rows.map((a, i) => h('tr', { key: i }, h('td', { style: { ...cell, overflowWrap: 'anywhere' } }, a.account), h('td', { style: num }, a.lines), h('td', { style: num }, a.debit), h('td', { style: num }, a.credit))),
+          h('tr', { key: 'total', style: { fontWeight: 600 } }, h('td', { style: cell }, 'Total'), h('td', { style: num }, r.accounts.total.lines), h('td', { style: num }, r.accounts.total.debit), h('td', { style: num }, r.accounts.total.credit))
+        ])
+      : null,
+    record
+      ? rowsTable({ 'data-change-set-rows': set.count }, [['#'], [r.dateLabel === 'DATE' ? 'Date' : 'Date now → new'], ['Total', true], ['Entry | name']],
+          set.items.map(row =>
+            h('tr', { 'data-change-set-row': row.position, key: row.position },
+              h('td', { style: { ...cell, ...muted } }, String(row.position), h('div', { 'data-change-set-row-fingerprint': row.fingerprint, style: { fontFamily: mono, fontSize: '0.625rem' } }, row.fingerprint)),
+              h('td', { style: { ...cell, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' } }, row.date),
+              h('td', { style: { ...num, ...signed(row.total) } }, row.total),
+              entryCell(row))
+          ))
+      : rowsTable({ 'data-change-set-rows': set.count }, [['#'], ['Date'], ['Entry | name | total, then its lines']],
+          set.items.flatMap(row => [
+            h('tr', { 'data-change-set-row': row.position, key: `t${row.position}`, style: { borderTop: '1px solid var(--ui-stroke-secondary)' } },
+              h('td', { style: { ...cell, ...muted } }, String(row.position), h('div', { 'data-change-set-row-fingerprint': row.fingerprint, style: { fontFamily: mono, fontSize: '0.625rem' } }, row.fingerprint)),
+              h('td', { style: { ...cell, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' } }, row.date),
+              entryCell(row)),
+            ...row.subs.map((sub, i) =>
+              h('tr', { 'data-rows-sub': `${row.position}:${i}`, key: `s${row.position}:${i}` }, h('td', { style: cell }), h('td', { style: cell }),
+                sub.kind === 'account'
+                  ? h('td', { style: { ...cell, fontVariantNumeric: 'tabular-nums' } }, h('span', null, sub.name), h('span', { style: muted }, ` · ${sub.lines} line${sub.lines === 1 ? '' : 's'}`),
+                      sub.debit ? h('span', null, ` · Dr ${sub.debit}`) : null, sub.credit ? h('span', null, ` · Cr ${sub.credit}`) : null,
+                      sub.more.length ? h('div', { style: { ...muted, fontSize: '0.6875rem' } }, sub.more.join(' ')) : null)
+                  : h('td', { style: { ...cell, overflowWrap: 'anywhere' } }, sub.text)))
+          ])),
+    h(
+      'div',
+      { 'data-change-set-fingerprint': set.fingerprint, style: { alignItems: 'baseline', borderTop: '1px solid var(--ui-stroke-tertiary)', display: 'flex', flexWrap: 'wrap', gap: 8, paddingTop: 6 } },
+      h('span', { style: { ...muted, fontSize: '0.6875rem' } }, 'Set fingerprint'),
+      h('span', { style: { fontFamily: mono, fontWeight: 600 } }, set.fingerprint)
+    )
+  )
+}
+
+/** One page of a bundle: the set drawn by the card of its own layout, or (when the result had no room for its model) its text exactly as the gateway wrote it. */
+function BundlePage({ page, c }) {
+  const card = page.card
+  if (!card) return h('pre', { 'data-bundle-page-text': '', style: { fontFamily: mono, fontSize: '0.6875rem', margin: 0, overflowX: 'auto', padding: '10px', whiteSpace: 'pre' } }, page.text)
+  if (COMPACT_BODY[card.kind]) return h(COMPACT_BODY[card.kind], { c, set: card })
+  if (card.kind === 'journal') return card.items.map((item, i) => h(JournalBody, { c, card: item, key: i, review: null, set: card }))
+  return card.items.map((item, i) => h(ItemBody, { c, card: item, key: i, set: card }))
+}
+
+/** A bundle: the list of sets (jump to any), one page per set with previous / next. The card's own Approve / Reject answer the WHOLE bundle (v1). */
+function BundleBody({ set, c, start = 0 }) {
+  const [page, setPage] = useState(start)
+  const at = Math.max(0, Math.min(page, set.pages.length - 1))
+  const p = set.pages[at]
+  const split = what => {
+    const m = /^(.*?), (.*)$/.exec(what)
+    return m ? [m[1], m[2]] : [what, '']
+  }
+
+  return h(
+    'div',
+    { 'data-change-set-body': '', 'data-change-set-layout': 'bundle', style: { display: 'grid', gap: 8, padding: '10px' } },
+    h('div', { 'data-bundle-line': '', style: { ...muted, fontSize: '0.75rem' } }, set.bundleLine),
+    rowsTable({ 'data-bundle-sets': set.sets }, [['Set'], ['What it does'], ['Changes', true], ['Total', true], ['Set fingerprint'], ['']],
+      set.pages.map((s, i) => {
+        const [what, total] = split(s.what)
+        return h(
+          'tr',
+          { 'data-bundle-set': s.set, key: s.set, style: { background: i === at ? 'color-mix(in srgb, var(--ui-stroke-secondary) 35%, transparent)' : 'transparent' } },
+          h('td', { style: { ...cell, fontWeight: i === at ? 700 : 500 } }, String(s.set)),
+          h('td', { style: cell }, what, s.warnings ? h('span', { style: { color: c.red, marginLeft: 6 } }, `${s.warnings} warning${s.warnings === 1 ? '' : 's'}`) : null),
+          h('td', { style: num }, String(s.count)),
+          h('td', { style: num }, total),
+          h('td', { style: { ...cell, fontFamily: mono, fontSize: '0.6875rem' } }, s.fingerprint),
+          h('td', { style: cell }, h(Button, { c, 'data-bundle-jump': s.set, disabled: i === at, label: `Show set ${s.set}`, onClick: () => setPage(i) }, i === at ? 'Shown' : 'Show'))
+        )
+      })),
+    h(
+      'div',
+      { style: { alignItems: 'center', borderTop: '1px solid var(--ui-stroke-tertiary)', display: 'flex', flexWrap: 'wrap', gap: 8, paddingTop: 6 } },
+      h(Button, { c, 'data-bundle-prev': '', disabled: at === 0, label: 'Previous set', onClick: () => setPage(at - 1) }, '‹'),
+      h('span', { 'data-bundle-position': `${at + 1}`, style: { fontWeight: 600 } }, `Set ${at + 1} of ${set.sets}`),
+      h('span', { style: { ...muted, fontFamily: mono, fontSize: '0.6875rem' } }, `fingerprint ${p.fingerprint}`),
+      h(Button, { c, 'data-bundle-next': '', disabled: at === set.pages.length - 1, label: 'Next set', onClick: () => setPage(at + 1) }, '›')
+    ),
+    h('div', { 'data-bundle-page': p.set, style: { border: '1px solid var(--ui-stroke-tertiary)', borderRadius: 6 } }, h(BundlePage, { c, page: p })),
+    h(
+      'div',
+      { 'data-change-set-fingerprint': set.fingerprint, style: { alignItems: 'baseline', borderTop: '1px solid var(--ui-stroke-tertiary)', display: 'flex', flexWrap: 'wrap', gap: 8, paddingTop: 6 } },
+      h('span', { style: { ...muted, fontSize: '0.6875rem' } }, 'Bundle fingerprint'),
+      h('span', { style: { fontFamily: mono, fontWeight: 600 } }, set.fingerprint)
+    )
+  )
+}
+
+const COMPACT_BODY = { apply: ApplyBody, ar: ArBody, bundle: BundleBody, link: LinkBody, rows: RowsBody, uniform: UniformBody, zero: ZeroBody }
 
 // -- a journal entry too large to draw line by line (`/4`, journal-summary): account tables, one item at a time ---------------------
 const JOURNAL_TABLE_NAME = {
@@ -866,7 +1040,15 @@ function JournalBody({ card, c, set, review }) {
     card.meta ? h('div', { 'data-journal-meta': '', style: { ...muted, fontSize: '0.75rem' } }, card.meta) : null,
     card.totalBefore ? h(Field, { label: 'Recorded total' }, `QuickBooks' recorded total before this change: ${card.totalBefore} (QuickBooks recomputes it).`) : null,
     card.entrySummary ? h('div', { 'data-entry-files-note': '', style: { ...muted, fontSize: '0.75rem' } }, 'The review PDF and CSV show the individual lines.') : null,
-    card.exact.length ? section(card.operation === 'update' ? 'Also changes (exact fields, before → after)' : card.operation === 'create' ? 'Also sets (exact fields)' : 'Also in the entry (as it is now)', kv(card.exact, 'data-journal-exact')) : null,
+    ...(() => {
+      const title = card.operation === 'update' ? 'Also changes (exact fields, before → after)' : card.operation === 'create' ? 'Also sets (exact fields)' : 'Also in the entry (as it is now)'
+      const [open, folded] = splitExact(card.exact, ([k]) => k)
+
+      return [
+        open.length ? h('div', { 'data-journal-exact-open': '', key: 'exact-open' }, section(title, kv(open, 'data-journal-exact'))) : null,
+        folded.length ? h(ExactFold, { count: folded.length, key: 'exact-fold' }, section(title, kv(folded, 'data-journal-exact'))) : null
+      ]
+    })(),
     card.exactLines.length
       ? section(card.operation === 'update' ? 'Also changes on lines' : card.operation === 'create' ? 'Also sets on lines' : 'Also on lines', h('ul', { 'data-journal-exact-lines': '', style: { fontSize: '0.75rem', margin: 0, paddingLeft: 18 } }, card.exactLines.map((entry, i) => h('li', { key: i, style: pre }, entry))))
       : null,
@@ -886,7 +1068,7 @@ function JournalBody({ card, c, set, review }) {
   )
 }
 const compactTitle = set =>
-  set.kind === 'ar' ? `${set.count} payments and credits applied to open charges (net ${set.ar.net})` : set.kind === 'zero' ? `${set.count} new $0 payments: credits applied to charges` : set.kind === 'apply' ? `${set.count} payments applied to open ${set.apply.journals ? 'invoices and journal entries' : 'invoices'}` : set.kind === 'link' ? `${set.count} ${set.link.entity}s linked to a customer/job` : `${set.count} ${set.uniform.entity} changes, the same on each`
+  set.kind === 'bundle' ? `${set.count} changes in ${set.sets} sets` : set.kind === 'rows' ? rowsTitle(set) : set.kind === 'ar' ? `${set.count} payments and credits applied to open charges (net ${set.ar.net})` : set.kind === 'zero' ? `${set.count} new $0 payments: credits applied to charges` : set.kind === 'apply' ? `${set.count} payments applied to open ${set.apply.journals ? 'invoices and journal entries' : 'invoices'}` : set.kind === 'link' ? `${set.count} ${set.link.entity}s linked to a customer/job` : `${set.count} ${set.uniform.entity} changes, the same on each`
 
 // -- status and buttons ------------------------------------------------------------------------------------------------------
 function statusLine(status, set, c) {
@@ -988,13 +1170,15 @@ function ChangeSetView({ previewId, sessionId, set, store, review = null }) {
     setConfirm(false)
     setIndex(Math.max(0, Math.min(set.count - 1, at + delta)))
   }
-  const approveLabel = set.count > 1 ? `Approve all ${set.count}` : destructive ? `Approve ${set.items[0].operation}` : 'Approve'
-  const rejectLabel = set.count > 1 ? `Reject all ${set.count}` : 'Reject'
+  const bundle = set.kind === 'bundle'
+  const approveLabel = bundle ? `Approve all ${set.sets} sets` : set.count > 1 ? `Approve all ${set.count}` : destructive ? `Approve ${set.items[0].operation}` : 'Approve'
+  const rejectLabel = bundle ? `Reject all ${set.sets} sets` : set.count > 1 ? `Reject all ${set.count}` : 'Reject'
   // The click is bound to the request this card was drawn for; if the chat has moved on to another request the store answers nothing.
   const decide = choice => (setConfirm(false), void store.decide(previewId, choice, requestId))
   // A set with a delete or a void asks once more: a delete cannot be undone from here.
   // a journal-summary delete or void asks once more even on its own: one click removes hundreds of lines (0.1.18)
-  const needsConfirm = destructive && (many || set.kind === 'journal')
+  // rows and bundles (Dec 24): one click removes or voids every entry listed
+  const needsConfirm = destructive && (many || set.kind === 'journal' || set.kind === 'rows' || set.kind === 'bundle')
 
   return h(
     'section',
@@ -1029,10 +1213,10 @@ function ChangeSetView({ previewId, sessionId, set, store, review = null }) {
         h(
           'div',
           { 'data-change-set-headline': '', style: { fontWeight: 600 } },
-          isDestructive(card) ? `${card.operation.toUpperCase()} · ${card.entity}${card.txnId ? ` ${card.txnId}` : ''}${card.docNumber ? ` (${card.docNumber})` : ''}` : compact ? compactTitle(set) : many ? `${card.entity} to ${card.operation}` : set.headline,
+          compact ? compactTitle(set) : isDestructive(card) ? `${card.operation.toUpperCase()} · ${card.entity}${card.txnId ? ` ${card.txnId}` : ''}${card.docNumber ? ` (${card.docNumber})` : ''}` : many ? `${card.entity} to ${card.operation}` : set.headline,
           many ? h('span', { 'data-carousel-position': '', style: { ...muted, fontWeight: 500, marginLeft: 8 } }, `${at + 1} of ${set.count}`) : null
         ),
-        h('div', { style: { ...muted, fontSize: '0.6875rem' } }, [client, company, set.count > 1 ? `set of ${set.count}: ${set.headline.replace(/^\d+ changes?: ?/, '')}` : 'QuickBooks change set'].filter(Boolean).join(' · '))
+        h('div', { style: { ...muted, fontSize: '0.6875rem' } }, [client, company, bundle ? `bundle of ${set.sets} sets, ${set.count} changes` : set.count > 1 ? `set of ${set.count}: ${set.headline.replace(/^\d+ changes?: ?/, '')}` : 'QuickBooks change set'].filter(Boolean).join(' · '))
       ),
       many
         ? h(
@@ -1045,7 +1229,7 @@ function ChangeSetView({ previewId, sessionId, set, store, review = null }) {
       set.kind === 'journal' && set.items.some(item => item.balanced !== null)
         ? h(Pill, { c, tone: set.items.some(item => item.balanced === false) ? 'danger' : 'success' }, set.items.some(item => item.balanced === false) ? 'NOT BALANCED' : 'Balanced')
         : null,
-      h(Pill, { c, tone: destructive ? 'danger' : 'warn' }, set.count > 1 ? `one decision for all ${set.count}` : 'preview: not yet approved')
+      h(Pill, { c, tone: destructive ? 'danger' : 'warn' }, bundle ? `one decision for all ${set.sets} sets` : set.count > 1 ? `one decision for all ${set.count}` : 'preview: not yet approved')
     ),
     many
       ? h(
@@ -1090,9 +1274,9 @@ function ChangeSetView({ previewId, sessionId, set, store, review = null }) {
       editable
         ? confirm
           ? [
-              h('span', { key: 'sure', style: { color: c.red, flex: '1 1 100%', fontSize: '0.75rem', fontWeight: 600 } }, set.count > 1 ? `Approve all ${set.count} changes, including ${set.destructive} delete/void? This cannot be undone from here.` : `Approve this ${set.items[0].operation}? This cannot be undone from here.`),
+              h('span', { key: 'sure', style: { color: c.red, flex: '1 1 100%', fontSize: '0.75rem', fontWeight: 600 } }, bundle ? `Approve all ${set.sets} sets (${set.count} changes), including ${set.destructive} delete/void? This cannot be undone from here.` : set.count > 1 ? `Approve all ${set.count} changes, including ${set.destructive} delete/void? This cannot be undone from here.` : `Approve this ${set.items[0].operation}? This cannot be undone from here.`),
               h(Button, { c, 'data-action': 'confirm-cancel', key: 'cancel', onClick: () => setConfirm(false) }, 'Not yet'),
-              h(Button, { c, 'data-action': 'approve-all-confirm', key: 'yes', kind: 'danger', onClick: () => decide('once') }, set.count > 1 ? `Yes, approve all ${set.count}` : `Yes, ${set.items[0].operation} it`)
+              h(Button, { c, 'data-action': 'approve-all-confirm', key: 'yes', kind: 'danger', onClick: () => decide('once') }, bundle ? `Yes, approve all ${set.sets} sets` : set.count > 1 ? `Yes, approve all ${set.count}` : `Yes, ${set.items[0].operation} it`)
             ]
           : [
               h(Button, { c, 'data-action': 'skip', key: 'skip', onClick: () => decide('deny') }, rejectLabel),
