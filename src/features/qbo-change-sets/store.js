@@ -26,6 +26,9 @@ const POLL_MS = 1200
 const POLL_BUDGET_MS = 30 * 60 * 1000 // the gateway keeps a preview 30 minutes (PREVIEW_TTL_SECONDS)
 const RECOVER_KEPT = 64 // request ids whose recovery tries are remembered per chat
 const NO_ROUTE_BACKOFF_MS = [4000, 15000, 60000]
+// RJ, Dec 26: the native card flashed before the Estmere card replaced it. A QuickBooks write's native card is hidden from its approval.request for at most
+// this long while the Estmere card is matched and drawn (a placeholder says so); if no card takes the request over in that time, the native card is back.
+export const GRACE_MS = 5000
 
 /** The route `host.request` uses: the app's active gateway. Any other route is a descriptor from `host.profileRoutes()`. */
 export const ACTIVE = Object.freeze({ active: true })
@@ -63,12 +66,13 @@ const sameRoute = (a, b) => a === b || Boolean(a && b && a.active && b.active &&
  * @param {typeof clearInterval} [deps.clearTimer]
  * @param {() => number} [deps.now]
  */
-export function createStore({ request, routes = async () => [], activeRoute = () => ACTIVE, gatewayOpen = () => true, setTimer = setInterval, clearTimer = clearInterval, now = Date.now }) {
+export function createStore({ request, routes = async () => [], activeRoute = () => ACTIVE, gatewayOpen = () => true, setTimer = setInterval, clearTimer = clearInterval, now = Date.now, later = setTimeout }) {
   const previews = new Map() // preview_id -> {wire, session: string | null}
   const cards = new Map() // preview_id -> {sessionId, requestId, status, choice, error, settledAt}
   const sessions = new Map() // session id -> {route, misses, retryAt, refs, until, recoverByRequest, recoverAt, lookedAt, cursor}
   const answered = new Set() // request_ids already answered by this store
   const claims = new Map() // request_id -> number of mounted cards holding it
+  const provisional = new Map() // `${sid}\u0000${request_id}` -> until (ms): a QuickBooks write just asked, its card not drawn yet (GRACE_MS)
   const listeners = new Set()
   let version = 0
   let timer = null
@@ -248,6 +252,7 @@ export function createStore({ request, routes = async () => [], activeRoute = ()
     const live = new Map() // preview_id -> request_id
     const unmatched = [] // QuickBooks write approvals of this chat that match none of this chat's previews
     const unseen = [] // write approvals naming a preview this chat has not seen, whose text another preview's text is part of
+    let changed = false
 
     for (const row of rows) {
       const id = row?.request_id
@@ -271,9 +276,11 @@ export function createStore({ request, routes = async () => [], activeRoute = ()
 
     // A write whose text is not the text of any preview this chat made is refused by the gateway (change_set_mismatch). Only said when this chat HAS a
     // preview to compare with; the native card stays, nothing is drawn, claimed or answered for it.
+    // A request not matched yet keeps its provisional hide until GRACE_MS runs out: recovery (the chat's replay) may still find its preview, which is the
+    // slow case the hide is for. One that never matches gets its native card back when the grace ends.
     const hasPreview = [...previews.values()].some(p => p.session === sid)
     const differs = hasPreview ? [...unmatched].sort().join(' ') : ''
-    let changed = (mismatches.get(sid) ?? '') !== differs
+    changed = changed || (mismatches.get(sid) ?? '') !== differs
 
     if (differs) mismatches.set(sid, differs)
     else mismatches.delete(sid)
@@ -608,9 +615,26 @@ export function createStore({ request, routes = async () => [], activeRoute = ()
       return false
     }
 
+    const rid = event?.payload?.request_id ?? event?.payload?.prompt_id
+
+    if (isRequestId(rid) && !answered.has(rid)) {
+      provisional.set(`${sid}\u0000${rid}`, now() + GRACE_MS)
+      bump()
+      later(() => { if (!disposed) bump() }, GRACE_MS + 50) // the hider looks again once the grace is over: an undrawn request gets its native card back
+    }
+
     watch(sid)
 
     return true
+  }
+
+  /** The provisional hides still in force (an answered or expired one is dropped). */
+  function live() {
+    for (const [key, until] of provisional) {
+      if (until <= now() || answered.has(key.split('\u0000')[1])) provisional.delete(key)
+    }
+
+    return [...provisional.keys()]
   }
 
   return {
@@ -722,11 +746,14 @@ export function createStore({ request, routes = async () => [], activeRoute = ()
       }
     },
 
-    claimed: () => [...claims.keys()].map(key => {
+    claimed: () => [...new Set([...claims.keys(), ...live()])].map(key => {
       const [sessionId, requestId] = key.split('\u0000')
 
       return { requestId, sessionId }
     }),
+
+    /** QuickBooks write requests of this chat whose card is being prepared (asked, not drawn yet, inside GRACE_MS): the composer shows a placeholder. */
+    preparing: sid => live().filter(key => key.startsWith(`${sid}\u0000`) && !claims.has(key)).map(key => key.split('\u0000')[1]),
 
     /** The plugin was unloaded or reloaded: this store never asks or answers again. */
     dispose() {
@@ -734,6 +761,7 @@ export function createStore({ request, routes = async () => [], activeRoute = ()
       stopTimer()
       listeners.clear()
       claims.clear()
+      provisional.clear()
     },
 
     subscribe: fn => (listeners.add(fn), () => listeners.delete(fn)),

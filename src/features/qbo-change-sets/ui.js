@@ -1341,6 +1341,10 @@ export function composerTopView(store, useComposerSession, reviewFor = null) {
       'div',
       { 'data-estmere-composer-top': '' },
       mismatch ? h(MismatchNote, { key: 'mismatch' }) : null,
+      // a QuickBooks write just asked, its card not drawn yet: the native card is hidden for a few seconds (store GRACE_MS) and this says why
+      ...(sessionId && typeof store.preparing === 'function' ? store.preparing(sessionId) : [])
+        .filter(rid => !items.some(item => item.requestId === rid))
+        .map(rid => h(Note, { attr: 'data-estmere-preparing', key: `prep-${rid}` }, 'Preparing the QuickBooks card…')),
       items.map(item => {
         const set = cardOf(store.wire(item.previewId))
         const verdict = assess(set)

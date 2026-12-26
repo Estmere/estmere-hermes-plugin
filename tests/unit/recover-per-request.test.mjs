@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 
-import { createStore, RECOVER_TRIES } from '../../src/features/qbo-change-sets/store.js'
+import { createStore, GRACE_MS, RECOVER_TRIES } from '../../src/features/qbo-change-sets/store.js'
 import { fakeConnection, filtered, fixture, nativeCommand, realEvent, wire } from './helpers.mjs'
 
 const noTimer = { clearTimer: () => {}, setTimer: () => 1 }
@@ -238,5 +238,42 @@ describe('fewer round trips before the card', () => {
     await new Promise(resolve => setTimeout(resolve, 5))
     assert.deepEqual(store.cardsFor('s').map(c => c.requestId), ['req-1'])
     release()
+  })
+
+  it('the native card of a QuickBooks write is hidden from its approval.request for at most GRACE_MS, with a placeholder, and comes back if nothing draws (RJ, Dec 26)', () => {
+    const conn = fakeConnection('a', { s: [] }) // not pending yet and no preview known: nothing can draw it
+    let clock = 1_000_000
+    const laters = []
+    const store = createStore({ ...wire(conn), clearTimer: () => {}, now: () => clock, setTimer: () => 1, later: (fn, ms) => laters.push([fn, ms]) })
+    let bumps = 0
+
+    store.subscribe(() => { bumps += 1 })
+    store.asked({ payload: { command: 'rm -rf /tmp/x', prompt_id: 'p1' }, session_id: 's', type: 'approval.request' })
+    assert.deepEqual(store.claimed(), [], 'any other approval: nothing hidden')
+    store.asked({ payload: { command: row('je-edit', 'x').command, prompt_id: 'req-9' }, session_id: 's', type: 'approval.request' })
+    assert.deepEqual(store.claimed(), [{ requestId: 'req-9', sessionId: 's' }], 'hidden at once, before any round trip')
+    assert.deepEqual(store.preparing('s'), ['req-9'])
+    assert.deepEqual(store.preparing('other'), [])
+    assert.ok(bumps >= 1 && laters.some(([, ms]) => ms > GRACE_MS), 'a look is scheduled for when the grace ends')
+    clock += GRACE_MS + 1
+    laters.forEach(([fn]) => fn())
+    assert.deepEqual(store.claimed(), [], 'not drawn in time: the native card is back')
+    assert.deepEqual(store.preparing('s'), [])
+    store.dispose()
+  })
+
+  it('a drawn card keeps the native card hidden after the grace; an answered request is never hidden provisionally', () => {
+    const conn = fakeConnection('a', { s: [] })
+    let clock = 1_000_000
+    const store = createStore({ ...wire(conn), clearTimer: () => {}, now: () => clock, setTimer: () => 1, later: () => {} })
+
+    store.asked({ payload: { command: row('je-edit', 'x').command, prompt_id: 'req-7' }, session_id: 's', type: 'approval.request' })
+    const releaseClaim = store.claim('s', 'req-7') // the card was drawn and mounted
+    assert.deepEqual(store.preparing('s'), [], 'drawn: no placeholder')
+    clock += GRACE_MS + 1
+    assert.deepEqual(store.claimed(), [{ requestId: 'req-7', sessionId: 's' }], 'still hidden by the real claim')
+    releaseClaim()
+    assert.deepEqual(store.claimed(), [])
+    store.dispose()
   })
 })
