@@ -57,6 +57,10 @@ const ExactFold = ({ count, children }) =>
 // `CashBack.Amount`, ...) and `Active` stay open: each can be the change itself. Quantities, prices, ids and the like fold.
 export const linksTo = path => /LinkedTxn|\.Entity\./.test(path) || /(^|[.\]])[A-Za-z]*Ref(\.|$)/.test(path) || /(^|[.\]])[A-Za-z]*(Amount|Amt)$/.test(path) || /(^|\.)Active$/.test(path)
 // `foldable(row)`: only rows read from the ALSO ... (exact fields) section may fold (the item card tags them; every journal-card exact row is one)
+// RJ, Dec 26: "Recorded total" (QuickBooks recomputes it) and, on a delete or void, the field list of the entry already drawn above are noise on the card.
+// They stay in the gateway's text (folded under "Exact text" on a journal card) and in the review files; only the drawing leaves them out.
+const RECORDED = /^Recorded total\b/
+const shownFields = card => (isDestructive(card) ? [] : card.fields.filter(f => !RECORDED.test(f.path)))
 const splitExact = (rows, pathOf, foldable = () => true) => [rows.filter(r => !foldable(r) || linksTo(pathOf(r))), rows.filter(r => foldable(r) && !linksTo(pathOf(r)))]
 const num = { ...cell, fontVariantNumeric: 'tabular-nums', textAlign: 'right', whiteSpace: 'nowrap' }
 
@@ -294,7 +298,7 @@ function ItemBody({ card, c, set }) {
     h(Lines, { c, card: drawn, lines: drawn.lines, name: 'after', title: destructive ? 'Entry that will be removed (as it is now)' : edit ? afterTitle(card, drawn) : 'Entry to create', totals: card.hasSides || card.strict }),
     edit && drawn.beforeLines.length ? h(Lines, { c, card: drawn, lines: drawn.beforeLines, name: 'before', title: 'Lines this edit changes or removes (as they are now)', totals: false }) : null,
     ...(() => {
-      const [open, folded] = splitExact(card.fields, f => f.path, f => f.exact === true)
+      const [open, folded] = splitExact(shownFields(card), f => f.path, f => f.exact === true)
 
       return [
         open.length ? h(Fields, { c, card, fields: open, attr: 'open', key: 'exact-open' }) : null,
@@ -1038,23 +1042,24 @@ function JournalBody({ card, c, set, review }) {
     review && review.files ? h(ReviewBar, { c, fingerprint: set.fingerprint, review }) : null,
     card.summaries.map((s, i) => (s.entry ? h(EntryTable, { fingerprint: card.fingerprint, key: i, s }) : h(JournalTable, { c, fingerprint: card.fingerprint, key: i, s }))),
     card.meta ? h('div', { 'data-journal-meta': '', style: { ...muted, fontSize: '0.75rem' } }, card.meta) : null,
-    card.totalBefore ? h(Field, { label: 'Recorded total' }, `QuickBooks' recorded total before this change: ${card.totalBefore} (QuickBooks recomputes it).`) : null,
     card.entrySummary ? h('div', { 'data-entry-files-note': '', style: { ...muted, fontSize: '0.75rem' } }, 'The review PDF and CSV show the individual lines.') : null,
     ...(() => {
       const title = card.operation === 'update' ? 'Also changes (exact fields, before → after)' : card.operation === 'create' ? 'Also sets (exact fields)' : 'Also in the entry (as it is now)'
-      const [open, folded] = splitExact(card.exact, ([k]) => k)
+      const [open, folded] = splitExact(isDestructive(card) ? [] : card.exact, ([k]) => k)
 
       return [
         open.length ? h('div', { 'data-journal-exact-open': '', key: 'exact-open' }, section(title, kv(open, 'data-journal-exact'))) : null,
         folded.length ? h(ExactFold, { count: folded.length, key: 'exact-fold' }, section(title, kv(folded, 'data-journal-exact'))) : null
       ]
     })(),
-    card.exactLines.length
+    card.exactLines.length && !isDestructive(card)
       ? section(card.operation === 'update' ? 'Also changes on lines' : card.operation === 'create' ? 'Also sets on lines' : 'Also on lines', h('ul', { 'data-journal-exact-lines': '', style: { fontSize: '0.75rem', margin: 0, paddingLeft: 18 } }, card.exactLines.map((entry, i) => h('li', { key: i, style: pre }, entry))))
       : null,
     card.layout === 'full'
-      ? section(
-          'This change, exactly as QuickBooks will receive it',
+      ? h(
+          'details',
+          { 'data-journal-text-fold': '', style: { minWidth: 0 } },
+          h('summary', { style: { ...muted, cursor: 'pointer', fontSize: '0.6875rem' } }, 'Exact text QuickBooks will receive'),
           h('pre', { 'data-journal-text': '', style: { background: 'var(--ui-bg-secondary, transparent)', border: '1px solid var(--ui-stroke-tertiary)', borderRadius: 4, fontFamily: mono, fontSize: '0.6875rem', margin: 0, overflowX: 'auto', padding: 8, whiteSpace: 'pre' } }, card.body.join('\n'))
         )
       : null,
@@ -1266,7 +1271,9 @@ function ChangeSetView({ previewId, sessionId, set, store, review = null }) {
           )
         )
       : null,
-    h('div', { style: { minHeight: 0, overflowY: 'auto' } }, compact ? h(COMPACT_BODY[set.kind], { c, set }) : set.kind === 'journal' ? h(JournalBody, { c, card, review, set }) : h(ItemBody, { c, card, set })),
+    h('div', { style: { minHeight: 0, overflowY: 'auto' } },
+      set.kind !== 'journal' && review && review.files ? h('div', { 'data-review-top': set.kind, style: { padding: '8px 10px 0' } }, h(ReviewBar, { c, fingerprint: set.fingerprint, review })) : null,
+      compact ? h(COMPACT_BODY[set.kind], { c, set }) : set.kind === 'journal' ? h(JournalBody, { c, card, review, set }) : h(ItemBody, { c, card, set })),
     h(
       'footer',
       { 'data-change-set-actions': '', style: { alignItems: 'center', borderTop: '1px solid var(--ui-stroke-tertiary)', display: 'flex', flexWrap: 'wrap', gap: 8, padding: '8px 10px' } },

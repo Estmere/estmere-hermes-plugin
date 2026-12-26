@@ -10,6 +10,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { agreesWithText, parseChangeSetCard, previewFromEvent } from '../../src/features/qbo-change-sets/model.js'
 import { fixture, previewEvent } from './helpers.mjs'
+import { reviewFilesOf } from '../../src/features/qbo-change-sets/review-files.js'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const src = join(here, '../../src/features/qbo-change-sets')
@@ -317,3 +318,24 @@ describe('bundle: several sets under one approval, a page per set', () => {
 })
 
 const textOf = node => walk(node).text.join('')
+
+describe('review files on bundles and row cards (RJ, Dec 26: a 3-set Brookens bundle had files but no buttons)', () => {
+  const files = fp => ({
+    pdf: { fetch_id: 'pdf-aaaaaaaa', name: `qbo-preview-${fp}.pdf`, size: 2048, sha256: 'a'.repeat(64), mime_type: 'application/pdf', pages: 3 },
+    csv: { fetch_id: 'csv-bbbbbbbb', name: `qbo-preview-${fp}.csv`, size: 1024, sha256: 'b'.repeat(64), mime_type: 'text/csv', rows: 9 },
+    expires_in_seconds: 1800
+  })
+  for (const name of ['bundle-10', 'er-invoice-amounts-60']) {
+    it(`${name}: the Preview PDF / Download CSV bar sits above the card's body`, () => {
+      const f = fx(name)
+      const set = parseChangeSetCard(wireOf(f))
+      const review = { files: reviewFilesOf(files(f.fingerprint), f.fingerprint), open: async () => ({ note: '', ok: true }), saved: [] }
+      assert.ok(review.files.pdf && review.files.csv)
+      const tree = walk(ui.__view({ previewId: f.preview_id, review, sessionId: 's1', set, store: store(f) }))
+      assert.equal(attr(tree, 'data-review-top', set.kind).length, 1)
+      assert.equal(attr(tree, 'data-review-files', f.fingerprint).length, 1)
+      assert.match(tree.text.join(' '), /Preview PDF \(2 KB · 3 pages\)/)
+      assert.equal(attr(view(f).tree, 'data-review-files').length, 0, 'no review files: no bar')
+    })
+  }
+})

@@ -205,13 +205,13 @@ describe('entry-summary: the card', () => {
     assert.doesNotMatch(drawn, /QUICKBOOKS CHANGE SET/)
   })
 
-  it('an update: AFTER and BEFORE tables, the recorded total; a delete asks once more; the rollover row; a subtotal note; a mixed set pages', () => {
+  it('an update: AFTER and BEFORE tables, no recorded total; a delete asks once more; the rollover row; a subtotal note; a mixed set pages', () => {
     const up = view(fx('es-invoice-update'))
 
     assert.equal(attr(up.tree, 'data-entry-table').length, 2)
     assert.match(up.text, /After this change/)
     assert.match(up.text, /Before this change/)
-    assert.match(up.text, /recorded total before this change: 120\.00/)
+    assert.doesNotMatch(up.text, /recorded total/i) // RJ, Dec 26: QuickBooks recomputes it; not drawn (it stays in the gateway's text)
     assert.match(view(fx('es-invoice-delete'), [0, true]).text, /Approve this delete\? This cannot be undone from here\./)
     assert.match(view(fx('es-invoice-void'), [0, true]).text, /Approve this void\?/)
     assert.match(view(fx('es-rollover-130')).text, /… and 10 other groups 10 12\.50/)
