@@ -279,6 +279,33 @@ describe('review files (0.1.19): what the gateway staged, what the agent saved, 
     assert.equal(opened.path, undefined, 'no workspace path that a reload could read again')
   })
 
+  it('not fetched by the agent: a click fetches it through the seat route, then the same SHA-256 check opens it (RJ, Dec 26)', async () => {
+    const f = fx('es-bill-create')
+    const files = reviewFilesOf(f.review_files, f.fingerprint)
+    const calls = []
+    const io = {
+      fetch: async file => (calls.push(['fetch', file.fetchId, file.name]), { outcome: 'success', path: '/w/fetched/new.csv', name: file.name, size: file.size, sha256: file.sha256 }),
+      read: async path => (calls.push(['read', path]), dataUrlOf(CSV, 'application/octet-stream')),
+      saveCsv: async a => (calls.push(['save', Buffer.from(a.bytes).equals(CSV)]), true),
+      openPdf: async () => assert.fail('not a pdf')
+    }
+    const done = await openReviewFile({ file: files.csv, io, kind: 'csv', saved: async () => [] })
+
+    assert.equal(done.ok, true, JSON.stringify(done))
+    assert.deepEqual(calls, [['fetch', files.csv.fetchId, files.csv.name], ['read', '/w/fetched/new.csv'], ['save', true]])
+    // what the route saved is still hashed: bytes that are not the preview's are never opened
+    const tampered = { ...io, read: async () => dataUrlOf(Buffer.concat([CSV, Buffer.from('x')])), saveCsv: async () => assert.fail('saved') }
+    assert.deepEqual(await openReviewFile({ file: files.csv, io: tampered, kind: 'csv', saved: async () => [] }), { note: NOTES.mismatch('csv'), ok: false })
+    // the route refused, or the seat has no route yet (older template): say so, open nothing
+    const refused = { ...io, fetch: async () => ({ outcome: 'connector_unavailable', message: 'The file did not arrive.' }) }
+    assert.deepEqual(await openReviewFile({ file: files.csv, io: refused, kind: 'csv', saved: async () => [] }), { note: NOTES.fetchFailed('csv', 'The file did not arrive.'), ok: false })
+    const noRoute = { ...io, fetch: async () => { throw new Error('404 Not Found') } }
+    assert.deepEqual(await openReviewFile({ file: files.csv, io: noRoute, kind: 'csv', saved: async () => [] }), { note: NOTES.fetchFailed('csv', '404 Not Found'), ok: false })
+    // a route answer naming another file is not used
+    const other = { ...io, fetch: async file => ({ outcome: 'success', path: '/w/fetched/x.csv', name: file.name, size: 1, sha256: 'b'.repeat(64) }) }
+    assert.deepEqual(await openReviewFile({ file: files.csv, io: other, kind: 'csv', saved: async () => [] }), { note: NOTES.missing('csv'), ok: false })
+  })
+
   it('refuses a file whose bytes are not the preview\'s, a saved file with another SHA-256, and says what to do when nothing was fetched', async () => {
     const f = fx('es-bill-create')
     const files = reviewFilesOf(f.review_files, f.fingerprint)
@@ -361,7 +388,7 @@ describe('review files (0.1.19): what the gateway staged, what the agent saved, 
     assert.equal(attr(waiting.tree, 'data-review-fingerprint')[0].props['data-review-fingerprint'], f.fingerprint)
     assert.match(waiting.text, /Preview PDF \(112 KB · 4 pages\)/)
     assert.match(waiting.text, /Download full CSV \(25 KB\)/)
-    assert.match(waiting.text, /ask the agent to fetch the review PDF and CSV first/)
+    assert.match(waiting.text, /a click fetches the review PDF and CSV and checks it first/)
     assert.deepEqual(attr(waiting.tree, 'data-review-status').map(n => n.props['data-review-status']), ['missing', 'missing'])
     const ready = view(f, [0, false, undefined], { files, open: async () => ({ note: '', ok: true }), saved: [{ name: files.csv.name, path: '/w/x.csv', sha256: files.csv.sha256, size: 1 }, { name: files.pdf.name, path: '/w/x.pdf', sha256: 'c'.repeat(64), size: 1 }] })
 

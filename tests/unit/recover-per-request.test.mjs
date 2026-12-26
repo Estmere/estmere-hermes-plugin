@@ -259,6 +259,13 @@ describe('fewer round trips before the card', () => {
     laters.forEach(([fn]) => fn())
     assert.deepEqual(store.claimed(), [], 'not drawn in time: the native card is back')
     assert.deepEqual(store.preparing('s'), [])
+    assert.equal(GRACE_MS, 15000)
+    // "Show the plain card" ends a provisional hide at once
+    clock += 1
+    store.asked({ payload: { command: row('je-edit', 'x').command, prompt_id: 'req-10' }, session_id: 's', type: 'approval.request' })
+    assert.deepEqual(store.claimed(), [{ requestId: 'req-10', sessionId: 's' }])
+    store.showNative('s', 'req-10')
+    assert.deepEqual(store.claimed(), [])
     store.dispose()
   })
 

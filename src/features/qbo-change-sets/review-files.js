@@ -141,6 +141,7 @@ export async function sha256Hex(bytes, subtle = globalThis.crypto?.subtle) {
 export const NOTES = Object.freeze({
   mismatch: kind => `The saved review ${kind.toUpperCase()} does not match this preview's fingerprint (SHA-256), so it was not opened. Ask the agent to fetch it again.`,
   missing: kind => `The review ${kind.toUpperCase()} is not in this chat's workspace yet. Ask the agent to fetch the review ${kind.toUpperCase()} first.`,
+  fetchFailed: (kind, message) => `The review ${kind.toUpperCase()} could not be fetched from here${message ? ` (${message})` : ''}. Ask the agent to fetch it.`,
   noCrypto: 'This Desktop cannot check the file\'s SHA-256, so it was not opened.',
   noDesktop: 'This Desktop cannot open the file from here: ask the agent for it.',
   noRoute: 'This chat is not reachable from here right now.',
@@ -171,8 +172,22 @@ export async function openReviewFile({ kind, file, saved, io }) {
     list = []
   }
 
-  const match = list.filter(f => f.sha256 === file.sha256)
+  let match = list.filter(f => f.sha256 === file.sha256)
   const named = list.filter(f => f.name === file.name)
+
+  // RJ, Dec 26: not fetched by the agent yet: fetch it now through the seat's own route (member template 0.9.61), the same estie_fetch.py the agent runs.
+  // Whatever it saves is checked below exactly like a file the agent saved: its bytes are read back and hashed against the preview's SHA-256.
+  if (!match.length && typeof io.fetch === 'function') {
+    let got = null
+
+    try {
+      got = await io.fetch(file)
+    } catch (error) {
+      return { note: NOTES.fetchFailed(kind, typeof error?.message === 'string' ? error.message.slice(0, 160) : ''), ok: false }
+    }
+    if (got && got.outcome === 'success' && typeof got.path === 'string' && got.sha256 === file.sha256 && got.name === file.name) match = [got]
+    else if (got && got.outcome !== 'success') return { note: NOTES.fetchFailed(kind, typeof got.message === 'string' ? got.message.slice(0, 160) : ''), ok: false }
+  }
 
   if (!match.length) return { note: named.length ? NOTES.mismatch(kind) : NOTES.missing(kind), ok: false }
 
@@ -290,6 +305,13 @@ export function reviewIo(store, sdk, sid, desk = typeof window !== 'undefined' ?
 
       return download(bytes, name, 'application/pdf')
     },
-    saveCsv: async ({ bytes, name }) => download(bytes, name, 'text/csv')
+    saveCsv: async ({ bytes, name }) => download(bytes, name, 'text/csv'),
+    // the seat's own route (member template 0.9.61): fetch one review file into this chat's workspace; answers {outcome, path, name, size, sha256}
+    fetch: async file => {
+      const query = `fetch_id=${encodeURIComponent(file.fetchId)}&name=${encodeURIComponent(file.name)}&sha256=${encodeURIComponent(file.sha256)}`
+      const result = await desk.api({ ...where, path: `/api/plugins/estmere-member-context/review-file?${query}` })
+
+      return typeof result === 'string' ? JSON.parse(result) : result
+    }
   }
 }
