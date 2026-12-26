@@ -11,7 +11,7 @@
 // buttons send) and the read-only `session.events.since`. One approval is answered at most once, only when its text is the very text the gateway made for that
 // preview, only after the person pressed Approve or Reject on the card for it, and only through the route that answered `approval.pending` for that chat.
 
-import { isApprovalFor, previewFromEvent, previewIdNamed, WRITE_TOOL_LINE } from './model.js'
+import { isApprovalByFingerprint, isApprovalFor, previewFromEvent, previewIdNamed, WRITE_TOOL_LINE } from './model.js'
 
 /** A bundle's approval text: its first line, as the gateway writes it (qbo_bundle.render), on a line of its own. */
 const bundleApproval = command => typeof command === 'string' && /^QUICKBOOKS CHANGE BUNDLE /m.test(command)
@@ -178,7 +178,9 @@ export function createStore({ request, routes = async () => [], activeRoute = ()
 
   // Previews of this chat whose text the approval holds. Two with the same text (the agent re-previewed the same change) are narrowed to the one whose
   // preview_id the write call names in its Arguments; if it names none or several of them, the native card stays.
-  const candidatesFor = (sid, command) => [...previews].filter(([, p]) => p.session === sid && isApprovalFor(command, p.wire.text))
+  // the approval holds this preview's text, or (a long set, gateway option 1) names exactly this preview's id and fingerprint and nothing else
+  const approves = (command, previewId, p) => isApprovalFor(command, p.wire.text) || isApprovalByFingerprint(command, previewId, p.wire)
+  const candidatesFor = (sid, command) => [...previews].filter(([id, p]) => p.session === sid && approves(command, id, p))
   // Review of c141258 (P1-2): a bundle's text holds each set's card text verbatim, so a bundle's approval also "contains" a single set's preview. When the call
   // names a preview_id, only that preview may be drawn, even when it is the only match; a named preview not seen here leaves the native card (and recovery
   // reads the chat's replay for it).
@@ -561,10 +563,10 @@ export function createStore({ request, routes = async () => [], activeRoute = ()
 
       // Fresh look on the same route, immediately before answering: the very request the card shows must still be pending, with the gateway's exact text.
       const fresh = await request(route, 'approval.pending', { session_id: card.sessionId })
-      const text = previews.get(previewId)?.wire.text
+      const held = previews.get(previewId)
       // ... and a call that names a preview_id must name this card's (review of c141258: a bundle's approval holds each set's text too)
-      const still = (Array.isArray(fresh?.approvals) ? fresh.approvals : []).some(r => r?.request_id === card.requestId && text !== undefined && isApprovalFor(r.command, text)
-        && mayAnswer(r.command, previewId, previews.get(previewId)))
+      const still = (Array.isArray(fresh?.approvals) ? fresh.approvals : []).some(r => r?.request_id === card.requestId && held !== undefined && approves(r.command, previewId, held)
+        && mayAnswer(r.command, previewId, held))
 
       if (!still) {
         card.status = 'failed'
