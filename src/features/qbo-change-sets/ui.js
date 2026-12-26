@@ -916,7 +916,7 @@ function ReviewBar({ review, fingerprint, c }) {
       () => setState({ busy: '', note: 'The file could not be opened.', ok: false })
     )
   }
-  const tip = kind => (status[kind] === 'ready' ? 'SHA-256 is checked before it opens' : status[kind] === 'mismatch' ? 'The saved file does not match this preview' : `Ask the agent to fetch the review ${kind.toUpperCase()} first`)
+  const tip = kind => (status[kind] === 'ready' ? 'SHA-256 is checked before it opens' : status[kind] === 'mismatch' ? 'The saved file does not match this preview' : `Fetched and checked (SHA-256) when you click`)
 
   return h(
     'div',
@@ -937,7 +937,7 @@ function ReviewBar({ review, fingerprint, c }) {
     ),
     ['pdf', 'csv'].filter(kind => files[kind]?.unavailable).map(kind => h('div', { 'data-review-unavailable': kind, key: kind, style: { ...muted, fontSize: '0.6875rem' } }, files[kind].message || `The review ${kind.toUpperCase()} is not available for this preview.`)),
     waiting.length && !state.note
-      ? h('div', { 'data-review-waiting': waiting.join(' '), style: { ...muted, fontSize: '0.6875rem' } }, `Not in this chat's workspace yet: ask the agent to fetch the review ${waiting.map(k => k.toUpperCase()).join(' and ')} first.`)
+      ? h('div', { 'data-review-waiting': waiting.join(' '), style: { ...muted, fontSize: '0.6875rem' } }, `Not in this chat's workspace yet: a click fetches the review ${waiting.map(k => k.toUpperCase()).join(' and ')} and checks it first.`)
       : null,
     state.note ? h('div', { 'data-review-note': state.ok ? 'ok' : 'refused', role: state.ok ? undefined : 'alert', style: { color: state.ok ? c.green : c.red, fontSize: '0.6875rem', fontWeight: 500 } }, state.note) : null
   )
@@ -1344,7 +1344,11 @@ export function composerTopView(store, useComposerSession, reviewFor = null) {
       // a QuickBooks write just asked, its card not drawn yet: the native card is hidden for a few seconds (store GRACE_MS) and this says why
       ...(sessionId && typeof store.preparing === 'function' ? store.preparing(sessionId) : [])
         .filter(rid => !items.some(item => item.requestId === rid))
-        .map(rid => h(Note, { attr: 'data-estmere-preparing', key: `prep-${rid}` }, 'Preparing the QuickBooks card…')),
+        .map(rid => h(Note, { attr: 'data-estmere-preparing', key: `prep-${rid}` },
+          'Preparing the QuickBooks card… ',
+          typeof store.showNative === 'function'
+            ? h('button', { 'data-action': 'show-native', onClick: () => store.showNative(sessionId, rid), style: { background: 'none', border: 'none', color: 'inherit', cursor: 'pointer', font: 'inherit', padding: 0, textDecoration: 'underline' }, type: 'button' }, 'Show the plain card')
+            : null)),
       items.map(item => {
         const set = cardOf(store.wire(item.previewId))
         const verdict = assess(set)

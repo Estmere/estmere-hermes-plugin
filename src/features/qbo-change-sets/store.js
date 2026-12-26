@@ -28,7 +28,7 @@ const RECOVER_KEPT = 64 // request ids whose recovery tries are remembered per c
 const NO_ROUTE_BACKOFF_MS = [4000, 15000, 60000]
 // RJ, Dec 26: the native card flashed before the Estmere card replaced it. A QuickBooks write's native card is hidden from its approval.request for at most
 // this long while the Estmere card is matched and drawn (a placeholder says so); if no card takes the request over in that time, the native card is back.
-export const GRACE_MS = 5000
+export const GRACE_MS = 15000 // RJ, Dec 26: 5 s felt short; the placeholder's "Show the plain card" ends it at once
 
 /** The route `host.request` uses: the app's active gateway. Any other route is a descriptor from `host.profileRoutes()`. */
 export const ACTIVE = Object.freeze({ active: true })
@@ -751,6 +751,11 @@ export function createStore({ request, routes = async () => [], activeRoute = ()
 
       return { requestId, sessionId }
     }),
+
+    /** The person asked for the plain card now: the provisional hide of that request ends at once (a drawn card's own claim is untouched). */
+    showNative(sid, rid) {
+      if (provisional.delete(`${sid}\u0000${rid}`)) bump()
+    },
 
     /** QuickBooks write requests of this chat whose card is being prepared (asked, not drawn yet, inside GRACE_MS): the composer shows a placeholder. */
     preparing: sid => live().filter(key => key.startsWith(`${sid}\u0000`) && !claims.has(key)).map(key => key.split('\u0000')[1]),
