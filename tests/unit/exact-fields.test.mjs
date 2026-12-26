@@ -53,8 +53,9 @@ describe('exact-field rows are folded: closed by default, the same rows inside (
   // (exact fields) rows are, and of those not a ...Ref, an amount or Active
   const OPEN = {
     'ef-invoice-create': ['CustomerRef', 'DueDate'],
-    'ef-invoice-update': ['Recorded total (QuickBooks recomputes it)'],
-    'ef-invoice-delete': ['Balance', 'CustomerRef', 'TotalAmt'],
+    // RJ, Dec 26: the recorded total is not drawn, and a delete or void draws no field list (the entry is drawn above it)
+    'ef-invoice-update': [],
+    'ef-invoice-delete': [],
     'ef-deposit-create': ['DepositToAccountRef', 'Line[#0].LinkedTxn[#0].TxnId', 'Line[#0].LinkedTxn[#0].TxnLineId', 'Line[#0].LinkedTxn[#0].TxnType',
       'Line[#1].DepositLineDetail.Entity.type', 'Line[#1].DepositLineDetail.Entity.value']
   }
@@ -71,8 +72,11 @@ describe('exact-field rows are folded: closed by default, the same rows inside (
       assert.ok(card.fields.length >= 3, `${name}: the fixture carries exact rows`)
 
       const asRow = f => (op === 'update' ? [f.path, f.was || '(none)', f.now || '(none)'] : [f.path, f.now || '(none)'])
-      const wantOpen = card.fields.filter(f => OPEN[name].includes(f.path)).map(asRow)
-      const wantFolded = card.fields.filter(f => !OPEN[name].includes(f.path)).map(asRow)
+      const shown = op === 'delete' ? [] : card.fields.filter(f => !/^Recorded total\b/.test(f.path))
+      const wantOpen = shown.filter(f => OPEN[name].includes(f.path)).map(asRow)
+      const wantFolded = shown.filter(f => !OPEN[name].includes(f.path)).map(asRow)
+      assert.ok(!walk(all.nodes[0]).text.join(' ').includes('Recorded total'), `${name}: no recorded total drawn`)
+      if (op === 'delete') assert.ok(!all.nodes.some(n => n.props && n.props['data-change-set-fields'] !== undefined), `${name}: no field list on a delete`)
       assert.equal(wantOpen.length, OPEN[name].length, `${name}: every expected open row is in the card`)
 
       // the open rows: drawn as today, outside any fold, above it, in the gateway's order
@@ -85,7 +89,8 @@ describe('exact-field rows are folded: closed by default, the same rows inside (
       } else assert.equal(openTable, undefined, `${name}: no open table`)
 
       // the folded rows: closed by default, N counts only them, the same rows when opened
-      assert.equal(folds.length, 1, `${name}: one fold`)
+      assert.equal(folds.length, wantFolded.length ? 1 : 0, `${name}: one fold when there are rows to fold`)
+      if (!wantFolded.length) return
       const fold = folds[0]
       assert.ok(!fold.props.open, `${name}: closed by default`)
       assert.equal(textOf(fold.props.children.find(n => n && n.type === 'summary')), `Exact fields (${wantFolded.length})`)

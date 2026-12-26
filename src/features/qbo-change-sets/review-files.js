@@ -219,9 +219,10 @@ const rfRouteScope = route => ({
   ...(route && !route.active && typeof route.profile === 'string' && route.profile ? { profile: route.profile } : {})
 })
 
-/** The review files of a summarized set drawn on a card, and what its buttons do; null for any other set or a preview without review files. */
+/** The review files of a set drawn on a card (any kind), and what its buttons do; null for a preview without review files. */
 export function reviewFor(store, ioFor, sessionId, previewId, set) {
-  const files = set && set.kind === 'journal' ? reviewFilesOf(store.wire(previewId)?.reviewFiles, set.fingerprint) : null
+  // every kind of set (Dec 26): a bundle's and a row card's files are named by the set's (or bundle's) own fingerprint too
+  const files = set ? reviewFilesOf(store.wire(previewId)?.reviewFiles, set.fingerprint) : null
 
   if (!files) return null
 
