@@ -8440,7 +8440,7 @@ function openViewer({ doc, download, load, name, onClose }) {
   root.append(win)
   doc.body.appendChild(root)
 
-  const st = { book: null, closed: false, current: -1, gen: 0, hits: [], page: 0, revision: null, sel: null, sheet: null, sheetIndex: 0, zoom: 100, loadedAt: null }
+  const st = { book: null, closed: false, current: -1, readGen: 0, sheetGen: 0, hits: [], page: 0, revision: null, sel: null, sheet: null, sheetIndex: 0, zoom: 100, loadedAt: null }
 
   const message = text => {
     scroll.replaceChildren(xvEl(doc, 'div', { class: 'xv-msg', 'data-xv': 'message' }, text))
@@ -8691,11 +8691,12 @@ function openViewer({ doc, download, load, name, onClose }) {
   }
 
   async function showSheet(i, { keepView = false } = {}) {
-    // a later tab click or refresh wins: a slower load that finishes after it is dropped
-    const gen = ++st.gen
+    // the latest tab click (or a new revision's first draw) wins: a slower sheet load that finishes after it is dropped
+    const gen = ++st.sheetGen
     const book = st.book
 
     st.sheetIndex = i
+    st.sheet = null // nothing of the previous sheet is drawn under the new tab while it loads
     drawTabs()
 
     if (!keepView) {
@@ -8715,7 +8716,7 @@ function openViewer({ doc, download, load, name, onClose }) {
       sheet = { empty: error?.message || 'This sheet could not be read.' }
     }
 
-    if (st.closed || gen !== st.gen || book !== st.book) return
+    if (st.closed || gen !== st.sheetGen || book !== st.book) return
 
     st.sheet = sheet
 
@@ -8756,7 +8757,8 @@ function openViewer({ doc, download, load, name, onClose }) {
   }
 
   async function read(refresh) {
-    const gen = ++st.gen
+    // reads have their own generation: a tab click never cancels a refresh, and an unchanged refresh never cancels a tab's load
+    const gen = ++st.readGen
 
     btnRefresh.disabled = true
     rev.textContent = refresh ? 'Reading again…' : 'Reading…'
@@ -8766,7 +8768,7 @@ function openViewer({ doc, download, load, name, onClose }) {
     try {
       got = await load()
     } catch (error) {
-      if (st.closed) return
+      if (st.closed || gen !== st.readGen) return
 
       btnRefresh.disabled = false
 
@@ -8783,7 +8785,7 @@ function openViewer({ doc, download, load, name, onClose }) {
       return
     }
 
-    if (st.closed || gen !== st.gen) return
+    if (st.closed || gen !== st.readGen) return
 
     btnRefresh.disabled = false
 
