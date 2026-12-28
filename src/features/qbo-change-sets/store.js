@@ -706,6 +706,8 @@ export function createStore({ request, routes = async () => [], activeRoute = ()
 
       // Fresh look on the same route, immediately before answering: the very request the card shows must still be pending, with the gateway's exact text.
       const fresh = await request(route, 'approval.pending', { session_id: card.sessionId })
+      // review of 9c7bb41 (P2): a reload during that look disposes this store; the new copy has the card now, so this one answers nothing
+      if (disposed) throw new Error('The plugin was reloaded: answer on the approval card.')
       const held = previews.get(previewId)
       // ... and a call that names a preview_id must name this card's (review of c141258: a bundle's approval holds each set's text too)
       const still = (Array.isArray(fresh?.approvals) ? fresh.approvals : []).some(r => r?.request_id === card.requestId && held !== undefined && approves(r.command, previewId, held)

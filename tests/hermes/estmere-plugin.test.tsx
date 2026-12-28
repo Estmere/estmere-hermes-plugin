@@ -518,6 +518,35 @@ describe('estmere plugin: a hot reload (plugin update) while a QuickBooks card i
     expect(conn.responds()).toEqual([{ all: false, choice: 'once', request_id: 'req-1', session_id: 's1' }])
   }, 30000)
 
+  // review of 9c7bb41 (P2): the agent asks again for the SAME preview (a new request id) while the card is on change 3 with the delete/void step open;
+  // the card must start over for the new request (change 1, no confirmation), not keep the old request's place or click.
+  it('a new request for the same preview starts on change 1 with no confirmation carried over', async () => {
+    const live = previewEvent('s1', 'set-mixed')
+    const rows = [{ command: filtered(native('set-mixed')), request_id: 'req-1' }]
+    const conn = connection('member', { s1: rows }, { events: { s1: replayOf(live) } })
+
+    wireConnections(conn)
+    $activeSessionId.set('s1')
+    const { container } = renderUi(chat('s1'))
+
+    emitGatewayEvent(live as never)
+    park('s1', 'set-mixed', 'req-1')
+    await waitFor(() => expect(container.querySelector('[data-carousel-position]')?.textContent).toBe('1 of 4'))
+    click(container, '[data-carousel-next]')
+    click(container, '[data-carousel-next]')
+    click(container, '[data-action="approve"]')
+    expect(container.querySelector('[data-action="approve-all-confirm"]')).not.toBeNull()
+
+    rows.splice(0, 1, { command: filtered(native('set-mixed')), request_id: 'req-2' })
+    act(() => {
+      clearAllPrompts()
+    })
+    park('s1', 'set-mixed', 'req-2')
+    await waitFor(() => expect(container.querySelector('[data-estmere-request="req-2"] [data-carousel-position]')?.textContent).toBe('1 of 4'), { timeout: 8000 })
+    expect(container.querySelector('[data-action="approve-all-confirm"]')).toBeNull()
+    expect(conn.responds()).toEqual([])
+  }, 30000)
+
   it('a bundle paged to set 3 reopens on set 3; a stored page for another request is ignored', async () => {
     const fx = fixture('rows-bundles/bundle-10')
     const live = { payload: { args: {}, name: PREVIEW_TOOL, result: { result: JSON.stringify(fx) }, tool_id: 'call-bundle' }, session_id: 's1', type: 'tool.complete' }

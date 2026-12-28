@@ -135,6 +135,31 @@ describe('reload guard: the hidden native cards are handed to the next incarnati
     assert.deepEqual(next.claimed(), [])
   })
 
+  // review of 9c7bb41 (P2): an Approve clicked just before the reload is waiting on its fresh approval.pending look when the old store is disposed;
+  // the new copy owns the card from then on, so the old one must not answer when the look comes back.
+  it('a click waiting on its fresh look when the store is disposed sends nothing', async () => {
+    const holder = {}
+    const ev = realEvent('je-edit')
+    const conn = fakeConnection('a', { s1: [{ command: filtered(nativeCommand('je-edit')), request_id: 'req-1' }] }, { events: { s1: [{ payload: ev.payload, seq: 1, type: 'tool.complete' }] } })
+    let hold = null
+    const request = (_r, m, p) => (m === 'approval.pending' && hold ? hold.then(() => conn.request(m, p)) : conn.request(m, p))
+    const old = createStore({ holder, now: () => 30_000_000, request, ...timers() })
+    const release = old.retain('s1')
+
+    old.ingest(ev)
+    await old.sweep('s1')
+    const [card] = old.cardsFor('s1')
+    let open
+    hold = new Promise(resolve => { open = resolve })
+    const clicked = old.decide(card.previewId, 'once', card.requestId)
+
+    release()
+    old.dispose()
+    open()
+    await clicked
+    assert.equal(conn.calls.filter(c => c.method === 'approval.respond').length, 0)
+  })
+
   it('a store disposed with nothing hidden hands over nothing', () => {
     const holder = {}
     const s = createStore({ holder, request: async () => ({ approvals: [] }), ...timers() })

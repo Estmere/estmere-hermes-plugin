@@ -4134,6 +4134,8 @@ function createStore({ request, routes = async () => [], activeRoute = () => ACT
 
       // Fresh look on the same route, immediately before answering: the very request the card shows must still be pending, with the gateway's exact text.
       const fresh = await request(route, 'approval.pending', { session_id: card.sessionId })
+      // review of 9c7bb41 (P2): a reload during that look disposes this store; the new copy has the card now, so this one answers nothing
+      if (disposed) throw new Error('The plugin was reloaded: answer on the approval card.')
       const held = previews.get(previewId)
       // ... and a call that names a preview_id must name this card's (review of c141258: a bundle's approval holds each set's text too)
       const still = (Array.isArray(fresh?.approvals) ? fresh.approvals : []).some(r => r?.request_id === card.requestId && held !== undefined && approves(r.command, previewId, held)
@@ -5932,8 +5934,8 @@ function composerTopView(store, useComposerSession, reviewFor = null) {
 
         // (the feature's store never draws such a preview: canDraw is assess; this is the same fail-safe panel if one ever got here)
         return verdict.ok
-          ? h(ChangeSetView, { key: item.previewId, previewId: item.previewId, review: typeof reviewFor === 'function' ? reviewFor(sessionId, item.previewId, set) : null, sessionId, set, store })
-          : h(FailSafePanel, { entry: { phase: 'blocked', requestId: item.requestId, status: item.status === 'sending' ? 'sending' : item.status === 'failed' ? 'failed' : 'idle', error: item.error }, key: item.previewId, onReject: () => void store.decide(item.previewId, 'deny', item.requestId) })
+          ? h(ChangeSetView, { key: `${sessionId}\u0000${item.requestId}\u0000${item.previewId}`, previewId: item.previewId, review: typeof reviewFor === 'function' ? reviewFor(sessionId, item.previewId, set) : null, sessionId, set, store })
+          : h(FailSafePanel, { entry: { phase: 'blocked', requestId: item.requestId, status: item.status === 'sending' ? 'sending' : item.status === 'failed' ? 'failed' : 'idle', error: item.error }, key: `${sessionId}\u0000${item.requestId}\u0000${item.previewId}`, onReject: () => void store.decide(item.previewId, 'deny', item.requestId) })
       })
     )
   }
