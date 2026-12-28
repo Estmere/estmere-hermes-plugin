@@ -51,6 +51,10 @@ function registerQboChangeSets({ ctx, sdk }) {
 
   // A hot reload or an unload must stop this store: an old one still holding a decision would answer an approval after the new one took over.
   ctx.onDispose(() => store.dispose())
+  // A hot reload (the signed updater installing a new plugin.js, Dec 28): Desktop disposes the old incarnation and registers this one in the same task, so
+  // the QuickBooks write cards the old one was hiding are hidden and inert again before anything is painted, and their chats are read again now (the card
+  // comes back by itself from approval.pending + the chat's replay, on the page the person was viewing). Nothing is answered by a reload.
+  store.adoptReloadGuard()
   ctx.onDispose(installNativeHider({ store }))
 
   ctx.onEvent('tool.complete', event => {
