@@ -8666,13 +8666,20 @@ function openViewer({ doc, download, load, name, onClose }) {
 
       prev.disabled = st.page === 0
       next.disabled = st.page >= pages - 1
+      const pageSel = () => {
+        st.sel = { c: st.sel?.c ?? 1, r: st.page * XV_PAGE_ROWS + 1 }
+        describe(st.sel.r, st.sel.c)
+      }
+
       prev.onclick = () => {
         st.page -= 1
+        pageSel()
         render()
         scroll.scrollTop = 0
       }
       next.onclick = () => {
         st.page += 1
+        pageSel()
         render()
         scroll.scrollTop = 0
       }
@@ -8841,36 +8848,46 @@ function openViewer({ doc, download, load, name, onClose }) {
     const maxCol = Math.max(1, Math.min(sh.maxCol, XV_MAX_COLS))
     const hiddenRow = r => !!sh.rows.get(r)?.hidden
     const hiddenCol = c => !!sh.cols.find(k => c >= k.min && c <= k.max)?.hidden
+    const mergeAt = (r, c) => sh.merges.find(g => r >= g.r1 && r <= g.r2 && c >= g.c1 && c <= g.c2) ?? null
     let { c, r } = st.sel ?? { c: 1, r: 1 }
 
     if (abs) ({ c = c, r = r } = abs)
     else if (st.sel) {
-      r = Math.min(maxRow, Math.max(1, r + dr))
-      c = Math.min(maxCol, Math.max(1, c + dc))
+      // a move leaves a merged range from its far edge in the direction of travel
+      const m = mergeAt(r, c)
+      const fromR = m ? (dr > 0 ? m.r2 : dr < 0 ? m.r1 : r) : r
+      const fromC = m ? (dc > 0 ? m.c2 : dc < 0 ? m.c1 : c) : c
+
+      r = Math.min(maxRow, Math.max(1, fromR + dr))
+      c = Math.min(maxCol, Math.max(1, fromC + dc))
     }
 
-    // step past hidden rows/columns in the direction of travel (back the other way at an edge)
+    // step past hidden rows/columns in the direction of travel (back the other way at an edge); bounded, so an all-hidden sheet cannot loop
     const step = (v, d, max, hidden) => {
       let k = v
 
-      while (hidden(k) && k + (d || 1) >= 1 && k + (d || 1) <= max) k += d || 1
-      while (hidden(k) && k - (d || 1) >= 1 && k - (d || 1) <= max) k -= d || 1
+      for (let n = 0; hidden(k) && n <= max; n++) {
+        if (k + (d || 1) >= 1 && k + (d || 1) <= max) k += d || 1
+        else break
+      }
+
+      for (let n = 0; hidden(k) && n <= max; n++) {
+        if (k - (d || 1) >= 1 && k - (d || 1) <= max) k -= d || 1
+        else break
+      }
 
       return k
     }
 
     r = step(r, Math.sign(dr), maxRow, hiddenRow)
     c = step(c, Math.sign(dc), maxCol, hiddenCol)
-    // a cell inside a merged range selects the range's top-left cell
-    const m = sh.merges.find(g => r >= g.r1 && r <= g.r2 && c >= g.c1 && c <= g.c2)
 
-    if (m && (dr || dc)) {
-      if (dr > 0 && r > m.r1) r = Math.min(maxRow, m.r2 + 1)
-      else if (dc > 0 && c > m.c1) c = Math.min(maxCol, m.c2 + 1)
-      else {
-        r = m.r1
-        c = m.c1
-      }
+    // every destination is a drawn cell: a cell covered by a merged range selects the range's top-left cell
+    const m = mergeAt(r, c)
+
+    if (m) {
+      r = m.r1
+      c = m.c1
     }
 
     st.sel = { c, r }
@@ -9510,6 +9527,15 @@ function installCardButtons({ doc, MutationObserverImpl, onOpen, log = () => {} 
 /** Open one card's workbook in the viewer, scoped to the card's chat. The chat, its route and the card's file are checked again before every read and save
  *  (Refresh, Download): if focus moved to another chat, or the card now shows another file, nothing is read. */
 function openCard({ card, path, doc, host, desk, notify = () => {} }) {
+  // Pinned at the click: the chat whose marker the card had, or (marker not drawn yet) the chat that was focused. Every later read is held to it, so a card
+  // Desktop reuses for the same path in another chat, or a focus change while waiting, can never turn into a read of another chat's file.
+  const get = atom => (atom && typeof atom.get === 'function' ? atom.get() : undefined)
+  const st0 = host?.state ?? {}
+  const clickChat = sessionOfCard(card, doc.body)
+  const clickFocus = [get(st0.focusedStoredSessionId), get(st0.focusedSessionId), get(st0.activeSessionId)].filter(Boolean)
+  let pinned = clickChat?.sid ?? null
+  let closed = false
+
   const resolve = () => {
     const now = currentCard(card)
 
@@ -9518,10 +9544,15 @@ function openCard({ card, path, doc, host, desk, notify = () => {} }) {
     const chat = sessionOfCard(card, doc.body)
 
     if (!chat) throw new XlsxError('no-chat', 'Which chat this file belongs to is not clear here, so it was not opened. Click into that chat and try again.')
+    if (pinned ? chat.sid !== pinned : !clickFocus.some(id => id === chat.sid || id === chat.runtime)) {
+      throw new XlsxError('moved', 'This card is now in a different chat. Close this and click View on it again.')
+    }
 
     const route = routeForSession(host, chat)
 
     if (!route) throw new XlsxError('no-route', 'Click inside that chat first, then View again (it is not the focused chat, or its server is not known yet).')
+
+    pinned = chat.sid
 
     return { route, sid: chat.sid }
   }
@@ -9529,10 +9560,12 @@ function openCard({ card, path, doc, host, desk, notify = () => {} }) {
   // Right after a chat opens, Desktop can draw the file card before the chat's composer (and its marker) settles. Ask again for a moment before refusing.
   const resolveSoon = async () => {
     for (let waited = 0; ; waited += XP_SETTLE_STEP_MS) {
+      if (closed) throw new XlsxError('closed', 'Closed.')
+
       try {
         return resolve()
       } catch (error) {
-        if (waited >= XP_SETTLE_MS || error?.code === 'changed') throw error
+        if (waited >= XP_SETTLE_MS || error?.code === 'changed' || error?.code === 'moved') throw error
         await new Promise(r => setTimeout(r, XP_SETTLE_STEP_MS))
       }
     }
@@ -9559,7 +9592,10 @@ function openCard({ card, path, doc, host, desk, notify = () => {} }) {
 
       return got
     },
-    name: xpBase(path)
+    name: xpBase(path),
+    onClose: () => {
+      closed = true
+    }
   })
 
   viewer.ready.catch(error => notify(error))

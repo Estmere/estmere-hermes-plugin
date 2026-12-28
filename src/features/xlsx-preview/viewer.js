@@ -432,13 +432,20 @@ export function openViewer({ doc, download, load, name, onClose }) {
 
       prev.disabled = st.page === 0
       next.disabled = st.page >= pages - 1
+      const pageSel = () => {
+        st.sel = { c: st.sel?.c ?? 1, r: st.page * XV_PAGE_ROWS + 1 }
+        describe(st.sel.r, st.sel.c)
+      }
+
       prev.onclick = () => {
         st.page -= 1
+        pageSel()
         render()
         scroll.scrollTop = 0
       }
       next.onclick = () => {
         st.page += 1
+        pageSel()
         render()
         scroll.scrollTop = 0
       }
@@ -607,36 +614,46 @@ export function openViewer({ doc, download, load, name, onClose }) {
     const maxCol = Math.max(1, Math.min(sh.maxCol, XV_MAX_COLS))
     const hiddenRow = r => !!sh.rows.get(r)?.hidden
     const hiddenCol = c => !!sh.cols.find(k => c >= k.min && c <= k.max)?.hidden
+    const mergeAt = (r, c) => sh.merges.find(g => r >= g.r1 && r <= g.r2 && c >= g.c1 && c <= g.c2) ?? null
     let { c, r } = st.sel ?? { c: 1, r: 1 }
 
     if (abs) ({ c = c, r = r } = abs)
     else if (st.sel) {
-      r = Math.min(maxRow, Math.max(1, r + dr))
-      c = Math.min(maxCol, Math.max(1, c + dc))
+      // a move leaves a merged range from its far edge in the direction of travel
+      const m = mergeAt(r, c)
+      const fromR = m ? (dr > 0 ? m.r2 : dr < 0 ? m.r1 : r) : r
+      const fromC = m ? (dc > 0 ? m.c2 : dc < 0 ? m.c1 : c) : c
+
+      r = Math.min(maxRow, Math.max(1, fromR + dr))
+      c = Math.min(maxCol, Math.max(1, fromC + dc))
     }
 
-    // step past hidden rows/columns in the direction of travel (back the other way at an edge)
+    // step past hidden rows/columns in the direction of travel (back the other way at an edge); bounded, so an all-hidden sheet cannot loop
     const step = (v, d, max, hidden) => {
       let k = v
 
-      while (hidden(k) && k + (d || 1) >= 1 && k + (d || 1) <= max) k += d || 1
-      while (hidden(k) && k - (d || 1) >= 1 && k - (d || 1) <= max) k -= d || 1
+      for (let n = 0; hidden(k) && n <= max; n++) {
+        if (k + (d || 1) >= 1 && k + (d || 1) <= max) k += d || 1
+        else break
+      }
+
+      for (let n = 0; hidden(k) && n <= max; n++) {
+        if (k - (d || 1) >= 1 && k - (d || 1) <= max) k -= d || 1
+        else break
+      }
 
       return k
     }
 
     r = step(r, Math.sign(dr), maxRow, hiddenRow)
     c = step(c, Math.sign(dc), maxCol, hiddenCol)
-    // a cell inside a merged range selects the range's top-left cell
-    const m = sh.merges.find(g => r >= g.r1 && r <= g.r2 && c >= g.c1 && c <= g.c2)
 
-    if (m && (dr || dc)) {
-      if (dr > 0 && r > m.r1) r = Math.min(maxRow, m.r2 + 1)
-      else if (dc > 0 && c > m.c1) c = Math.min(maxCol, m.c2 + 1)
-      else {
-        r = m.r1
-        c = m.c1
-      }
+    // every destination is a drawn cell: a cell covered by a merged range selects the range's top-left cell
+    const m = mergeAt(r, c)
+
+    if (m) {
+      r = m.r1
+      c = m.c1
     }
 
     st.sel = { c, r }

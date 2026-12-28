@@ -298,11 +298,20 @@ describe('xlsx preview in the real Desktop pieces', () => {
     expect(sel()).toBe('F2')
     expect(q('[data-xv="fx"]')).toBeTruthy()
 
+    // merged A1:D1: moving right from it leaves from its far edge; a jump onto a covered cell selects the range's top-left
+    key('Home', { ctrlKey: true })
+    key('ArrowRight')
+    expect(sel()).toBe('E1')
+    fireEvent.click(q('td[data-cell="C2"]')!)
+    key('ArrowUp', { ctrlKey: true })
+    expect(sel()).toBe('A1')
+    expect(q('td.xv-sel')?.getAttribute('data-cell')).toBe('A1')
+
     const search = q('[data-xv="search"]') as HTMLInputElement
 
     search.focus()
     fireEvent.keyDown(search, { key: 'ArrowDown' })
-    expect(sel()).toBe('F2')
+    expect(sel()).toBe('A1')
   })
 
   it('a chat whose marker appears a moment after the click still opens (no "which chat" refusal)', async () => {
@@ -313,6 +322,32 @@ describe('xlsx preview in the real Desktop pieces', () => {
     view.rerender(<Chat id="sess-A" />)
     await waitFor(() => expect(q('td[data-cell="B7"]')?.textContent).toBe('76,749.50'), { timeout: 5000 })
     expect(calls.length).toBe(1)
+  })
+
+  it('after the row pager turns the page, arrows continue from that page', async () => {
+    const WIDE = '/workspace/out/wide.xlsx'
+
+    files['sess-A'][WIDE] = fx('synthetic-wide.xlsx')
+
+    const { getByTestId } = render(<Chat id="sess-A" path={WIDE} />)
+
+    fireEvent.click(await viewButton(getByTestId('chat-sess-A')))
+    await waitFor(() => expect(q('[data-xv="page-next"]')).toBeTruthy())
+    fireEvent.click(q('[data-xv="page-next"]')!)
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: 'ArrowDown' })
+    expect(q('[data-xv="addr"]')?.textContent).toBe('A502')
+    expect(q('[data-xv="rows"]')?.textContent).toMatch(/^Rows 501/)
+  })
+
+  it('a card reused for the same path in another chat while the viewer waits is refused, never read through the other chat', async () => {
+    const view = render(<Chat composer={false} id="sess-A" />)
+
+    fireEvent.click(await viewButton(view.getByTestId('chat-sess-A')))
+    await new Promise(r => setTimeout(r, 300))
+    act(() => focus('sess-B'))
+    view.rerender(<Chat id="sess-B" />)
+    await waitFor(() => expect(q('[data-xv="message"]')?.textContent).toMatch(/now in a different chat/), { timeout: 5000 })
+    expect(calls).toEqual([])
   })
 
   it('leaves every other file card alone', async () => {
