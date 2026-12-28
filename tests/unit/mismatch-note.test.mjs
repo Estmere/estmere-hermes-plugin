@@ -48,7 +48,7 @@ const render = (store, sessionId) => {
 }
 
 describe('a QuickBooks approval whose text is not the preview\'s (0.1.16)', () => {
-  it('shows the red note, draws no card, claims nothing (the native card stays) and answers nothing', async () => {
+  it('shows the red note, draws no card, hides the native card behind the Reject-only fail-safe panel and answers nothing', async () => {
     assert.notEqual(dropped, exact, 'the fixture really drops a word')
 
     const { conn, store } = setup(dropped)
@@ -63,7 +63,13 @@ describe('a QuickBooks approval whose text is not the preview\'s (0.1.16)', () =
     assert.ok(text.includes(NOTE))
     assert.ok(tree.nodes.some(n => 'data-estmere-changeset-mismatch' in n.props && n.props.role === 'alert' && /#b91c1c|#fca5a5/.test(n.props.style.color)), 'red, like the fingerprint warning')
     assert.ok(!tree.nodes.some(n => 'data-estmere-changeset' in n.props), 'no approvable card')
-    assert.deepEqual(store.claimed(), [], 'the native card is not hidden')
+    // Changed for the fail safe (Dec 28): this used to be [] ("the native card is not hidden"). The native card of a QuickBooks write is never the approval
+    // now: it stays hidden and the Reject-only panel stands in.
+    assert.deepEqual(store.claimed(), [{ requestId: 'req-1', sessionId: 's' }], 'the native card is hidden')
+    assert.deepEqual(store.failSafeFor('s').map(e => [e.requestId, e.phase]), [['req-1', 'blocked']])
+    assert.ok(text.includes('can’t be approved here'), 'the fail-safe panel')
+    assert.ok(!tree.nodes.some(n => n.props['data-action'] === 'approve' || n.props['data-action'] === 'show-native'), 'no Approve, no way to the plain card')
+    assert.ok(tree.nodes.some(n => n.props['data-action'] === 'fail-safe-reject'), 'Reject only')
     assert.equal(conn.calls.filter(c => c.method === 'approval.respond').length, 0)
   })
 

@@ -1,14 +1,17 @@
-// Hides the native approval card for the exact requests a mounted Estmere card has taken over, and nothing else.
+// Hides the native approval card for the exact requests a mounted Estmere card has taken over, and for every QuickBooks write approval the store guards
+// (fail safe: such a write is approved with only {preview_id, fingerprint}, so its native card never shows the change and must never be the approval).
+// Nothing else: never a non-QuickBooks approval.
 //
 // How: one <style> element in the document head holds one rule per taken-over request,
 //     [data-approval-stack][data-session-id="<chat>"] [data-slot="tool-approval-card"][data-request-id="<id>"] { display: none !important }
 // plus a small observer that hides the empty frame the app's card stack leaves behind (marked `data-estmere-replaced`, so one `[data-estmere-replaced]` rule
 // does it). Both come from attributes the Desktop puts on its own approval card (`data-slot`, `data-request-id`, and on its stack `data-approval-stack`, `data-session-id`). A rule for a request
-// that is not on screen matches nothing; the moment the Estmere card releases the request (a failed answer, the card unmounted, the plugin unloaded) the rule
-// goes and the native card is back. It never clicks, answers or removes the native card: only `display`.
+// that is not on screen matches nothing. A drawn card's claim goes when it unmounts; a QuickBooks write stays hidden by the store's fail safe until it is
+// answered here or leaves the pending list. It never clicks, answers or removes the native card: only `display`.
 //
-// If a Desktop update renames those attributes, the rules stop matching and the native card simply stays visible beside the Estmere card (two cards that
-// both work), until this file is updated. It cannot hide more than the requests it was given, and it never hides an approval it has no card for.
+// If a Desktop update renames those attributes, the rules stop matching and the native card simply stays visible beside the Estmere card or fail-safe panel
+// until this file is updated (it fails open: a native limitation, not fixable from a plugin). The same holds after the plugin is unloaded. It cannot hide
+// more than the requests it was given, and it never hides a non-QuickBooks approval.
 import { isRequestId, isSessionId } from './store.js'
 
 const CARD = '[data-slot="tool-approval-card"]'

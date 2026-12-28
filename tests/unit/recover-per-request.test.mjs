@@ -240,7 +240,9 @@ describe('fewer round trips before the card', () => {
     release()
   })
 
-  it('the native card of a QuickBooks write is hidden from its approval.request for at most GRACE_MS, with a placeholder, and comes back if nothing draws (RJ, Dec 26)', () => {
+  // Changed for the fail safe (Dec 28): the native card used to come back after GRACE_MS ("not drawn in time: the native card is back") and "Show the plain
+  // card" (store.showNative) ended the hide at once. Now it stays hidden past the grace, the placeholder becomes the Reject-only panel, and showNative is gone.
+  it('the native card of a QuickBooks write is hidden from its approval.request, with a placeholder for GRACE_MS, and does NOT come back if nothing draws', () => {
     const conn = fakeConnection('a', { s: [] }) // not pending yet and no preview known: nothing can draw it
     let clock = 1_000_000
     const laters = []
@@ -257,19 +259,17 @@ describe('fewer round trips before the card', () => {
     assert.ok(bumps >= 1 && laters.some(([, ms]) => ms > GRACE_MS), 'a look is scheduled for when the grace ends')
     clock += GRACE_MS + 1
     laters.forEach(([fn]) => fn())
-    assert.deepEqual(store.claimed(), [], 'not drawn in time: the native card is back')
+    assert.deepEqual(store.claimed(), [{ requestId: 'req-9', sessionId: 's' }], 'not drawn in time: the native card stays hidden (fail safe)')
     assert.deepEqual(store.preparing('s'), [])
+    assert.deepEqual(store.failSafeFor('s').map(e => [e.requestId, e.phase]), [['req-9', 'blocked']], 'the Reject-only panel instead')
     assert.equal(GRACE_MS, 15000)
-    // "Show the plain card" ends a provisional hide at once
-    clock += 1
-    store.asked({ payload: { command: row('je-edit', 'x').command, prompt_id: 'req-10' }, session_id: 's', type: 'approval.request' })
-    assert.deepEqual(store.claimed(), [{ requestId: 'req-10', sessionId: 's' }])
-    store.showNative('s', 'req-10')
-    assert.deepEqual(store.claimed(), [])
+    assert.equal(store.showNative, undefined, 'no way to bring the plain card back')
     store.dispose()
   })
 
-  it('a drawn card keeps the native card hidden after the grace; an answered request is never hidden provisionally', () => {
+  // Changed for the fail safe (Dec 28): releasing the claim past the grace used to bring the native card back at once; now the asked request stays hidden
+  // until a pass that started after it no longer lists it (it was answered or withdrawn elsewhere).
+  it('a drawn card keeps the native card hidden after the grace; a request no pass lists any more is no longer hidden', async () => {
     const conn = fakeConnection('a', { s: [] })
     let clock = 1_000_000
     const store = createStore({ ...wire(conn), clearTimer: () => {}, now: () => clock, setTimer: () => 1, later: () => {} })
@@ -280,6 +280,8 @@ describe('fewer round trips before the card', () => {
     clock += GRACE_MS + 1
     assert.deepEqual(store.claimed(), [{ requestId: 'req-7', sessionId: 's' }], 'still hidden by the real claim')
     releaseClaim()
+    assert.deepEqual(store.claimed(), [{ requestId: 'req-7', sessionId: 's' }], 'no pass has answered since the ask: still hidden')
+    await store.sweep('s') // the chat lists no such approval any more
     assert.deepEqual(store.claimed(), [])
     store.dispose()
   })

@@ -247,7 +247,7 @@ const OPERATION = {
 
 // -- one item's body ---------------------------------------------------------------------------------------------------------
 const cards = new WeakMap()
-const cardOf = wire => {
+export const cardOf = wire => {
   if (!wire) return null
   if (!cards.has(wire)) cards.set(wire, parseChangeSetCard(wire))
   return cards.get(wire)
@@ -1157,7 +1157,7 @@ function ChangeSetView({ previewId, sessionId, set, store, review = null }) {
   const status = store.statusOf(previewId)
   const card0 = store.cardsFor(sessionId).find(item => item.previewId === previewId)
   const requestId = card0 ? card0.requestId : ''
-  // The native card goes away only while this card can answer, and comes back at once when it cannot (a failed answer).
+  // The card's own claim (the native card for a QuickBooks write stays hidden by the store's fail safe in any case, even when this card fails).
   const takesOver = status.kind !== 'failed' && Boolean(store.routeOf(sessionId))
 
   useEffect(() => (takesOver && requestId ? store.claim(sessionId, requestId) : undefined), [store, takesOver, requestId, sessionId])
@@ -1303,6 +1303,29 @@ function Note({ children, attr }) {
 
 export const MISMATCH_NOTE = 'This QuickBooks approval does not match the preview the agent made, so QuickBooks will refuse it. Reject it and ask the agent to resend the preview exactly.'
 
+/** Fail safe (Dec 28): a QuickBooks write no Estmere card vouches for. The native card stays hidden (it shows only preview_id and fingerprint); Reject only. */
+export const FAIL_SAFE_TEXT = 'Estie can\u2019t show this QuickBooks change here, so it can\u2019t be approved here. Nothing has been changed. Reject it, then ask Estie to preview the change again.'
+export const UNREACHABLE_TEXT = 'Estie can\u2019t reach this chat from here right now, so this QuickBooks change can\u2019t be answered here. Nothing has been approved. Reject it on this chat\u2019s approval card once it reconnects, or ask Estie to preview the change again.'
+
+/** `entry` is a store.failSafeFor row; `onReject` sends 'deny' for exactly its request (after a fresh look). There is no Approve and no way to the native card. */
+function FailSafePanel({ entry, onReject }) {
+  const c = palette(useDark())
+
+  if (entry.phase === 'preparing') return h(Note, { attr: 'data-estmere-preparing' }, 'Preparing the QuickBooks card…')
+  if (entry.phase === 'settled') return h(Note, { attr: 'data-estmere-fail-safe-done' }, 'Rejected. Nothing was changed.')
+
+  const unreachable = entry.phase === 'unreachable'
+  const sending = entry.status === 'sending'
+
+  return h(
+    'div',
+    { 'data-estmere-fail-safe': entry.phase, 'data-estmere-request': entry.requestId, role: 'alert', style: { alignItems: 'center', border: `1px solid ${c.red}`, borderRadius: 8, display: 'flex', flexWrap: 'wrap', fontSize: '0.75rem', gap: 8, margin: '0 0 8px', maxWidth: 760, padding: '6px 10px' } },
+    h('div', { style: { color: c.red, flex: '1 1 300px' } }, unreachable ? UNREACHABLE_TEXT : FAIL_SAFE_TEXT,
+      entry.status === 'failed' && entry.error ? h('div', { 'data-fail-safe-error': '', style: { marginTop: 4 } }, entry.error) : null),
+    unreachable ? null : h(Button, { c, 'data-action': 'fail-safe-reject', disabled: sending, onClick: onReject }, sending ? 'Rejecting…' : 'Reject')
+  )
+}
+
 /** Red, like the fingerprint warning: the plain approval card below is for a text that is not the preview's. It answers nothing and hides nothing. */
 function MismatchNote() {
   const c = palette(useDark())
@@ -1312,8 +1335,9 @@ function MismatchNote() {
 
 /**
  * What the feature registers above every composer. It asks the store for THIS composer's chat (the id the app hands the composer), never for the focused or
- * active chat, so with two chats or two connections open each card belongs to its own chat and answers on its own connection. Nothing is drawn unless Hermes
- * is asking a QuickBooks approval in this chat that the gateway's preview matches; otherwise this renders null and the native card is the whole story.
+ * active chat, so with two chats or two connections open each card belongs to its own chat and answers on its own connection. A QuickBooks write approval of
+ * this chat is either drawn as the card (when the gateway's preview matches and can be drawn) or gets the fail-safe panel (Reject only); its native card,
+ * which shows only preview_id and fingerprint, is never the approval. Any other approval: this renders nothing for it and the native card is the whole story.
  */
 /** `reviewFor(sessionId, previewId, set)`: the review PDF/CSV of a summarized set and what its buttons do (index.js, 0.1.19), or null. */
 export function composerTopView(store, useComposerSession, reviewFor = null) {
@@ -1341,21 +1365,18 @@ export function composerTopView(store, useComposerSession, reviewFor = null) {
       'div',
       { 'data-estmere-composer-top': '' },
       mismatch ? h(MismatchNote, { key: 'mismatch' }) : null,
-      // a QuickBooks write just asked, its card not drawn yet: the native card is hidden for a few seconds (store GRACE_MS) and this says why
-      ...(sessionId && typeof store.preparing === 'function' ? store.preparing(sessionId) : [])
-        .filter(rid => !items.some(item => item.requestId === rid))
-        .map(rid => h(Note, { attr: 'data-estmere-preparing', key: `prep-${rid}` },
-          'Preparing the QuickBooks card… ',
-          typeof store.showNative === 'function'
-            ? h('button', { 'data-action': 'show-native', onClick: () => store.showNative(sessionId, rid), style: { background: 'none', border: 'none', color: 'inherit', cursor: 'pointer', font: 'inherit', padding: 0, textDecoration: 'underline' }, type: 'button' }, 'Show the plain card')
-            : null)),
+      // QuickBooks writes no card vouches for: "preparing" while the card may still be drawn, then the fail-safe panel (Reject only). Never the native card.
+      ...(sessionId && typeof store.failSafeFor === 'function' ? store.failSafeFor(sessionId) : [])
+        .filter(entry => !items.some(item => item.requestId === entry.requestId))
+        .map(entry => h(FailSafePanel, { entry, key: `fs-${entry.phase}-${entry.requestId}`, onReject: () => void store.rejectUnvouched(sessionId, entry.requestId) })),
       items.map(item => {
         const set = cardOf(store.wire(item.previewId))
         const verdict = assess(set)
 
+        // (the feature's store never draws such a preview: canDraw is assess; this is the same fail-safe panel if one ever got here)
         return verdict.ok
           ? h(ChangeSetView, { key: item.previewId, previewId: item.previewId, review: typeof reviewFor === 'function' ? reviewFor(sessionId, item.previewId, set) : null, sessionId, set, store })
-          : h(Note, { attr: 'data-estmere-changeset-declined', key: item.previewId }, `This QuickBooks approval is not drawn here (${verdict.reasons.join('; ')}). Decide on the approval card: it shows the whole text.`)
+          : h(FailSafePanel, { entry: { phase: 'blocked', requestId: item.requestId, status: item.status === 'sending' ? 'sending' : item.status === 'failed' ? 'failed' : 'idle', error: item.error }, key: item.previewId, onReject: () => void store.decide(item.previewId, 'deny', item.requestId) })
       })
     )
   }

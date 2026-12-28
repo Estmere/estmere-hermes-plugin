@@ -225,7 +225,9 @@ describe('estmere plugin: one card, drawn from the pending approval and the prev
     expect(line.container.querySelector('[data-estmere-changeset], [data-action]')).toBeNull()
   })
 
-  it('a drawing that disagrees with the gateway\'s text is NOT the approval: the native card stays on screen and a one-line note says why', async () => {
+  // Changed for the fail safe (Dec 28): the native card used to stay on screen with a one-line "declined" note. Now the drawing is never a card, the native
+  // card (which shows only preview_id and fingerprint) stays hidden, and the fail-safe panel offers Reject only.
+  it('a drawing that disagrees with the gateway\'s text is NOT the approval: the native card stays hidden and the fail-safe panel offers only Reject', async () => {
     const conn = connection('member', { s1: [{ command: filtered(native('je-edit')), request_id: 'req-1' }] })
     const ev = previewEvent('s1', 'je-edit')
     const inner = JSON.parse(ev.payload.result.result) as { data: { ledger_change_set: unknown } }
@@ -241,12 +243,14 @@ describe('estmere plugin: one card, drawn from the pending approval and the prev
 
     emitGatewayEvent(ev as never)
     park('s1', 'je-edit', 'req-1')
-    await waitFor(() => expect(container.querySelector('[data-estmere-changeset-declined]')).not.toBeNull())
-    expect(container.querySelector('[data-action]')).toBeNull()
-    expect(displayed(nativeCard(container, 'req-1'))).not.toBe('none')
+    await waitFor(() => expect(container.querySelector('[data-estmere-fail-safe="blocked"]')).not.toBeNull())
+    expect([...container.querySelectorAll('[data-estmere-composer-top] [data-action]')].map(el => el.getAttribute('data-action'))).toEqual(['fail-safe-reject'])
+    expect(cardOf(container)).toBeNull()
+    expect(displayed(nativeCard(container, 'req-1'))).toBe('none')
   })
 
-  it('a failed answer shows the reason and brings the native card back', async () => {
+  // Changed for the fail safe (Dec 28): a failed answer used to bring the native card back; now it stays hidden and the card's own buttons can try again.
+  it('a failed answer shows the reason and keeps the native card hidden', async () => {
     const conn = connection('member', { s1: [{ command: filtered(native('je-edit')), request_id: 'req-1' }] }, { failRespond: true })
 
     wireConnections(conn)
@@ -258,7 +262,8 @@ describe('estmere plugin: one card, drawn from the pending approval and the prev
     await waitFor(() => expect(displayed(nativeCard(container, 'req-1'))).toBe('none'))
     click(container, '[data-action="approve"]')
     await waitFor(() => expect(container.querySelector('[data-change-set-status="failed"]')?.textContent).toMatch(/socket closed/))
-    await waitFor(() => expect(displayed(nativeCard(container, 'req-1'))).not.toBe('none'))
+    await sleep(100)
+    expect(displayed(nativeCard(container, 'req-1'))).toBe('none')
   })
 
   it('without approval.pending on this build there is no card and the native card is the whole story', async () => {

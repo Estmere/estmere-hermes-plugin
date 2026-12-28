@@ -426,7 +426,7 @@ describe('estmere store: an answer goes only to the approval, chat and connectio
     assert.deepEqual([store.cardsFor('s1'), store.cardsFor('s2')], [[], []])
   })
 
-  it('when no connection answers for the chat any more, its cards are no longer actionable (so no native card stays hidden)', async () => {
+  it('when no connection answers for the chat any more, its cards are no longer actionable (its QuickBooks write stays hidden behind the fail-safe panel)', async () => {
     const a = fakeConnection('a', { s: [row('je-edit', 'req-1')] })
     let t = 0
     const store = mk(single(a), { now: () => t })

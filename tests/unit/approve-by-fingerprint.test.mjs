@@ -50,7 +50,9 @@ describe('approval by fingerprint (gateway option 1)', () => {
     store.dispose()
   })
 
-  it('a wrong fingerprint draws nothing (the plain card stays the approval)', async () => {
+  // Changed for the fail safe (Dec 28): this used to say "the plain card stays the approval". The plain card shows only preview_id and fingerprint, so it is
+  // hidden and the Reject-only panel stands in.
+  it('a wrong fingerprint draws nothing; the native card stays hidden and only Reject is offered', async () => {
     const row = { command: filtered(command({ preview_id: pid, fingerprint: '1'.repeat(12) })), request_id: 'req-bad' }
     const conn = fakeConnection('a', { s: [row] })
     const store = createStore({ ...wire(conn), clearTimer: () => {}, setTimer: () => 1 })
@@ -59,6 +61,9 @@ describe('approval by fingerprint (gateway option 1)', () => {
     store.ingest({ payload: realEvent(NAME).payload, session_id: 's', type: 'tool.complete' })
     await store.sweep('s')
     assert.deepEqual(store.cardsFor('s'), [])
+    assert.deepEqual(store.claimed(), [{ requestId: 'req-bad', sessionId: 's' }])
+    assert.deepEqual(store.failSafeFor('s').map(e => [e.requestId, e.phase]), [['req-bad', 'blocked']])
+    assert.equal(conn.calls.filter(c => c.method === 'approval.respond').length, 0)
     release()
     store.dispose()
   })
