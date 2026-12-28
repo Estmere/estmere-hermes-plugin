@@ -3325,8 +3325,8 @@ function reviewIo(store, sdk, sid, desk = typeof window !== 'undefined' ? window
 }
 
 // ---- src/features/qbo-change-sets/card-pages.js ----
-// What a QuickBooks card must not lose when the plugin is hot-reloaded (RJ, Dec 28: the signed updater installed a new plugin.js while he was paging a
-// change-set card; Desktop disposed the old incarnation, loaded the new one, and the card's place was gone).
+// What a QuickBooks card must not lose when the plugin is hot-reloaded (the signed updater can install a new plugin.js while a change-set card is
+// being paged; Desktop disposes the old incarnation and loads the new one, and without this the card's place is gone).
 //
 // Two small records, kept on the window object under names that do not change between plugin versions, so the next incarnation in the SAME window finds
 // them. Memory only: nothing is written to disk, localStorage or sessionStorage, and nothing survives closing or reloading the window.

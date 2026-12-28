@@ -448,8 +448,8 @@ describe('estmere plugin: two connections open in the same app', () => {
   })
 })
 
-// RJ, Dec 28: the signed updater installed a new plugin.js while he was paging a QuickBooks card; Desktop disposed the old incarnation and loaded the new one
-// (same-id reload), the card vanished and his place was lost. The approval stayed pending on the server. Here the update is the app's own
+// The signed updater can install a new plugin.js while a QuickBooks card is being paged; Desktop disposes the old incarnation and loads the new one
+// (same-id reload), and without the hand-over the card vanishes and the place is lost. The approval stayed pending on the server. Here the update is the app's own
 // unloadRuntimePlugin + loadRuntimePlugin, with the approval pending in a mounted chat whose replay (session.events.since) holds the preview.
 describe('estmere plugin: a hot reload (plugin update) while a QuickBooks card is open', () => {
   const PREVIEW_TOOL = 'mcp__estie__estmere_qbo_api_preview'

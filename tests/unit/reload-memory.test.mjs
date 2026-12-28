@@ -1,4 +1,4 @@
-// A plugin hot reload (the signed updater installing a new plugin.js while a QuickBooks card is open, RJ Dec 28) must not lose the person's place, must not
+// A plugin hot reload (the signed updater installing a new plugin.js while a QuickBooks card is open) must not lose the person's place, must not
 // let the native card become approvable, and must not answer anything. card-pages.js keeps the place and the hand-over on the window (memory only).
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
