@@ -222,13 +222,20 @@ function xwShift(formula, dr, dc) {
       continue
     }
 
-    const m = /^(\$?)([A-Z]{1,3})(\$?)(\d{1,7})(?![A-Za-z0-9_(])/.exec(formula.slice(i))
+    const m = /^(\$?)([A-Za-z]{1,3})(\$?)(\d{1,7})(?![A-Za-z0-9_(])/.exec(formula.slice(i))
     const prev = i > 0 ? formula[i - 1] : ''
 
     if (m && !/[A-Za-z0-9_.]/.test(prev)) {
       let c = 0
 
-      for (const k of m[2]) c = c * 26 + (k.charCodeAt(0) - 64)
+      for (const k of m[2].toUpperCase()) c = c * 26 + (k.charCodeAt(0) - 64)
+
+      // past Excel's grid it is a defined name, not a cell: left as written
+      if (c > 16384 || Number(m[4]) < 1 || Number(m[4]) > 1048576) {
+        out += m[0]
+        i += m[0].length
+        continue
+      }
 
       const col = m[1] ? c : c + dc
       const row = m[3] ? Number(m[4]) : Number(m[4]) + dr
@@ -313,6 +320,10 @@ export function parseSheet(xml, { shared = [], styles = { xfs: [] }, limits = XW
         const is = xkid(c, 'is')
 
         value = is ? xwRichText(is) : ''
+        kind = 's'
+      } else if (t === 'str' && vEl) {
+        // a formula whose saved result is text, possibly empty ("" is a real result, not a missing one)
+        value = raw ?? ''
         kind = 's'
       } else if (raw === null || raw === '') {
         if (fEl) {

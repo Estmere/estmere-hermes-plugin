@@ -418,3 +418,12 @@ test('csv review fixes: quote-aware delimiter choice, cap keeps parsed fields, s
   await openDelimited(new TextEncoder().encode('y'.repeat(4 * 1024 * 1024)), '/w/a.tsv').sheet(0)
   assert.ok(Date.now() - t < 1500, `took ${Date.now() - t} ms`)
 })
+
+test('parser: a cached empty-string formula result is kept; lowercase shared refs shift; an out-of-grid name is not shifted into a cell', () => {
+  const s = parseSheet('<worksheet><sheetData><row r="1"><c r="A1" t="str"><f>IF(B1,100,"")</f><v></v></c><c r="B1"><f t="shared" ref="B1:B2" si="0">a0+100</f></c></row>'
+    + '<row r="2"><c r="B2"><f t="shared" si="0"/></c><c r="C2"><f t="shared" ref="C2:C3" si="1">d2+1</f></c></row><row r="3"><c r="C3"><f t="shared" si="1"/></c></row></sheetData></worksheet>')
+
+  assert.deepEqual([s.cells.get('1,1').kind, s.cells.get('1,1').v], ['s', ''])
+  assert.equal(s.cells.get('2,2').f, '=a0+100')
+  assert.equal(s.cells.get('3,3').f, '=D3+1')
+})
