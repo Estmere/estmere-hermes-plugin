@@ -11,7 +11,7 @@
 import { installNativeHider } from './hide-native.js'
 import { createStore } from './store.js'
 import { reviewFor, reviewIo } from './review-files.js'
-import { composerTopView, directiveView } from './ui.js'
+import { assess, cardOf, composerTopView, directiveView } from './ui.js'
 
 const METHODS = new Set(['approval.pending', 'approval.respond', 'session.events.since'])
 
@@ -26,6 +26,8 @@ function registerQboChangeSets({ ctx, sdk }) {
   }
 
   const store = createStore({
+    // a preview the card cannot draw faithfully is never a card: its QuickBooks approval gets the fail-safe panel (Reject only), never the native card
+    canDraw: wire => assess(cardOf(wire)).ok,
     gatewayOpen: () => {
       const state = host?.state?.gateway?.get?.()
 

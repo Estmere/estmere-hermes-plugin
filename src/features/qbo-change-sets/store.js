@@ -6,6 +6,8 @@
 // previews   what the Estie gateway returned for estmere_qbo_api_preview, by preview_id (from the `tool.complete` event of the chat it ran in; memory only)
 // cards      the approvals Hermes is asking about right now, found with `approval.pending` for the chat and tied to a preview by the gateway's exact text
 // claims     the approval requests a mounted card has taken over (the native card for exactly those is hidden by the feature; see hide-native.js)
+// fail safe  every QuickBooks write approval of a chat (listed by approval.pending, or just asked) keeps its native card hidden: approved with only
+//            {preview_id, fingerprint}, the native card never shows the change. One no card vouches for gets a panel whose only answer is Reject.
 //
 // Answering uses only RPCs the Desktop already has: `approval.pending`, `approval.respond` {session_id, request_id, choice, all:false} (what the native card's
 // buttons send) and the read-only `session.events.since`. One approval is answered at most once, only when its text is the very text the gateway made for that
@@ -26,9 +28,11 @@ const POLL_MS = 1200
 const POLL_BUDGET_MS = 30 * 60 * 1000 // the gateway keeps a preview 30 minutes (PREVIEW_TTL_SECONDS)
 const RECOVER_KEPT = 64 // request ids whose recovery tries are remembered per chat
 const NO_ROUTE_BACKOFF_MS = [4000, 15000, 60000]
-// RJ, Dec 26: the native card flashed before the Estmere card replaced it. A QuickBooks write's native card is hidden from its approval.request for at most
-// this long while the Estmere card is matched and drawn (a placeholder says so); if no card takes the request over in that time, the native card is back.
-export const GRACE_MS = 15000 // RJ, Dec 26: 5 s felt short; the placeholder's "Show the plain card" ends it at once
+// RJ, Dec 26: the native card flashed before the Estmere card replaced it. A QuickBooks write's native card is hidden from its approval.request on; for
+// this long the composer says the card is being prepared (recovery may still find the preview). Fail safe (Dec 28): every QuickBooks write is approved with
+// {preview_id, fingerprint} only, so the native card never shows the change and is never the approval. A write approval no Estmere card vouches for keeps
+// its native card hidden after the grace too, and the composer shows a panel whose only button is Reject (failSafeFor / rejectUnvouched).
+export const GRACE_MS = 15000
 
 /** The route `host.request` uses: the app's active gateway. Any other route is a descriptor from `host.profileRoutes()`. */
 export const ACTIVE = Object.freeze({ active: true })
@@ -66,13 +70,22 @@ const sameRoute = (a, b) => a === b || Boolean(a && b && a.active && b.active &&
  * @param {typeof clearInterval} [deps.clearTimer]
  * @param {() => number} [deps.now]
  */
-export function createStore({ request, routes = async () => [], activeRoute = () => ACTIVE, gatewayOpen = () => true, setTimer = setInterval, clearTimer = clearInterval, now = Date.now, later = setTimeout }) {
+export function createStore({ request, routes = async () => [], activeRoute = () => ACTIVE, gatewayOpen = () => true, setTimer = setInterval, clearTimer = clearInterval, now = Date.now, later = setTimeout, canDraw = () => true }) {
+  // canDraw(wire): whether the card can be drawn from this preview and trusted (the feature passes ui.js `assess`). A preview it cannot draw never becomes a
+  // card, and its approval gets the fail-safe panel.
   const previews = new Map() // preview_id -> {wire, session: string | null}
   const cards = new Map() // preview_id -> {sessionId, requestId, status, choice, error, settledAt}
   const sessions = new Map() // session id -> {route, misses, retryAt, refs, until, recoverByRequest, recoverAt, lookedAt, cursor}
-  const answered = new Set() // request_ids already answered by this store
+  const answered = new Set() // request_ids being answered or answered by this store (never answered twice)
+  const done = new Set() // request_ids this store answered and the gateway resolved: their native card is gone
   const claims = new Map() // request_id -> number of mounted cards holding it
-  const provisional = new Map() // `${sid}\u0000${request_id}` -> until (ms): a QuickBooks write just asked, its card not drawn yet (GRACE_MS)
+  // Fail safe. Keys are `${sid}\u0000${request_id}`.
+  const asks = new Map() // key -> {at, seq}: a QuickBooks write's approval.request (at: ms; seq: the passes of that chat started before it)
+  const writes = new Map() // session id -> Set of the QuickBooks write request ids pending at its last pass that a route answered
+  const unreachable = new Set() // session ids whose last pass found no route
+  const firstSeen = new Map() // key -> ms a pass first listed it
+  const checked = new Set() // keys a whole pass (recovery included) listed and could not draw: no longer "preparing"
+  const rejects = new Map() // key -> {status: 'sending' | 'rejected' | 'failed', error, settledAt}: the fail-safe panel's Reject
   const listeners = new Set()
   let version = 0
   let timer = null
@@ -90,7 +103,8 @@ export function createStore({ request, routes = async () => [], activeRoute = ()
     if (!sessions.has(sid)) {
       // recoverByRequest: unmatched request_id -> recovery tries (each new approval gets its own RECOVER_TRIES). cursor: this chat's replay position on
       // s.route ({key, epoch, lastSeen, open}), so a later replay asks only for the events after it.
-      sessions.set(sid, { cursor: null, lookedAt: -Infinity, misses: 0, recoverAt: 0, recoverByRequest: new Map(), refs: 0, retryAt: 0, route: null, until: 0 })
+      // started / okSeq: passes started, and the latest started pass a route answered (an ask is dropped only once a pass after it no longer lists it).
+      sessions.set(sid, { cursor: null, lookedAt: -Infinity, misses: 0, okSeq: 0, recoverAt: 0, recoverByRequest: new Map(), refs: 0, retryAt: 0, route: null, started: 0, until: 0 })
     }
 
     return sessions.get(sid)
@@ -179,7 +193,24 @@ export function createStore({ request, routes = async () => [], activeRoute = ()
   // Previews of this chat whose text the approval holds. Two with the same text (the agent re-previewed the same change) are narrowed to the one whose
   // preview_id the write call names in its Arguments; if it names none or several of them, the native card stays.
   // the approval holds this preview's text, or (a long set, gateway option 1) names exactly this preview's id and fingerprint and nothing else
+  // Matching never depends on the text's length: the text form holds the preview's text, the fingerprint form names exactly its id and fingerprint.
   const approves = (command, previewId, p) => isApprovalFor(command, p.wire.text) || isApprovalByFingerprint(command, previewId, p.wire)
+  const drawable = new WeakMap() // wire -> canDraw(wire), asked once per preview
+  const mayDraw = wire => {
+    if (!drawable.has(wire)) {
+      let ok = false
+
+      try {
+        ok = canDraw(wire) === true
+      } catch {
+        ok = false
+      }
+
+      drawable.set(wire, ok)
+    }
+
+    return drawable.get(wire)
+  }
   const candidatesFor = (sid, command) => [...previews].filter(([id, p]) => p.session === sid && approves(command, id, p))
   // Review of c141258 (P1-2): a bundle's text holds each set's card text verbatim, so a bundle's approval also "contains" a single set's preview. When the call
   // names a preview_id, only that preview may be drawn, even when it is the only match; a named preview not seen here leaves the native card (and recovery
@@ -210,6 +241,7 @@ export function createStore({ request, routes = async () => [], activeRoute = ()
 
   /** One pass for one chat: read its pending approvals, tie each to exactly one preview, note the ones answered elsewhere. */
   async function pass(sid, mayRecover) {
+    const seq = ++session(sid).started
     const rows = await pendingRows(sid)
 
     if (disposed) {
@@ -217,8 +249,14 @@ export function createStore({ request, routes = async () => [], activeRoute = ()
     }
 
     if (rows === null) {
-      // No connection answers for this chat any more: nothing here can be answered, so no card stays actionable and no native card stays hidden.
+      // No connection answers for this chat any more: nothing here can be answered, so no card stays actionable. Its QuickBooks writes keep their native
+      // card hidden (it shows only preview_id and fingerprint) and the fail-safe panel says this chat cannot be answered from here.
       let lost = false
+
+      if (!unreachable.has(sid)) {
+        unreachable.add(sid)
+        lost = true
+      }
 
       for (const card of cards.values()) {
         if (card.sessionId === sid && (card.status === 'pending' || card.status === 'failed')) {
@@ -234,6 +272,12 @@ export function createStore({ request, routes = async () => [], activeRoute = ()
       return
     }
 
+    const s0 = session(sid)
+
+    s0.okSeq = Math.max(s0.okSeq, seq)
+    if (unreachable.delete(sid)) bump()
+    noteWrites(sid, rows)
+
     const unmatched = match(sid, rows)
 
     // A write approval matching no preview seen here: read the chat's replay for its preview, then match again against the rows already read (no second
@@ -247,6 +291,97 @@ export function createStore({ request, routes = async () => [], activeRoute = ()
       s.until = Math.max(s.until, now() + POLL_BUDGET_MS)
       ensureTimer()
     }
+
+    // The pass (and its first recovery) is over: a write it listed that no card vouches for is no longer "preparing", it is blocked.
+    let blocked = false
+
+    for (const rid of writes.get(sid) ?? []) {
+      const key = `${sid}\u0000${rid}`
+
+      if (!checked.has(key) && !vouched(sid, rid)) {
+        checked.add(key)
+        blocked = true
+      }
+    }
+
+    if (blocked) bump()
+  }
+
+  /** The QuickBooks write approvals this pass listed for the chat (any text form, being answered by us or not). */
+  function noteWrites(sid, rows) {
+    const next = new Set(rows.filter(row => isRequestId(row?.request_id) && typeof row.command === 'string' && WRITE_TOOL_LINE.test(row.command)).map(row => row.request_id))
+    const prev = writes.get(sid) ?? new Set()
+    const changed = next.size !== prev.size || [...next].some(rid => !prev.has(rid))
+
+    for (const rid of next) {
+      const key = `${sid}\u0000${rid}`
+
+      if (!firstSeen.has(key)) firstSeen.set(key, now())
+    }
+
+    for (const rid of prev) {
+      if (!next.has(rid)) {
+        const key = `${sid}\u0000${rid}`
+
+        firstSeen.delete(key)
+        checked.delete(key)
+        if (rejects.get(key)?.status !== 'rejected') rejects.delete(key)
+      }
+    }
+
+    if (next.size) writes.set(sid, next)
+    else writes.delete(sid)
+    if (changed) bump()
+  }
+
+  /** An Estmere card answers this request: drawn, matched, not gone stale. */
+  const vouched = (sid, rid) => [...cards.values()].some(card => card.sessionId === sid && card.requestId === rid && !card.gone && (card.status === 'pending' || card.status === 'sending' || card.status === 'failed'))
+
+  /** An approval.request is kept until GRACE_MS is over AND a pass started after it answered without listing it (then it was answered elsewhere). */
+  const askHolds = (sid, a) => now() < a.at + POLL_BUDGET_MS && (now() < a.at + GRACE_MS || (sessions.get(sid)?.okSeq ?? 0) <= a.seq)
+
+  /** The QuickBooks write requests of a chat whose native card stays hidden: listed by its last pass or just asked, and not resolved by this store. */
+  function guarded(sid) {
+    const out = new Set(writes.get(sid) ?? [])
+
+    for (const [key, a] of asks) {
+      const [askSid, rid] = key.split('\u0000')
+
+      if (done.has(rid) || !askHolds(askSid, a)) asks.delete(key)
+      else if (askSid === sid) out.add(rid)
+    }
+
+    for (const rid of out) if (done.has(rid)) out.delete(rid)
+
+    return out
+  }
+
+  /** The fail-safe entries of a chat: its QuickBooks writes no card vouches for (and a just-rejected one, for SETTLE_MS). */
+  function failSafeFor(sid) {
+    if (!sid) return []
+
+    const out = []
+
+    for (const rid of guarded(sid)) {
+      if (vouched(sid, rid)) continue
+
+      const key = `${sid}\u0000${rid}`
+      const first = Math.min(asks.get(key)?.at ?? Infinity, firstSeen.get(key) ?? Infinity)
+      const r = rejects.get(key)
+      const phase = unreachable.has(sid) ? 'unreachable' : !checked.has(key) && now() < first + GRACE_MS ? 'preparing' : 'blocked'
+
+      out.push({ error: r?.error, phase, requestId: rid, status: r?.status ?? 'idle' })
+    }
+
+    for (const [key, r] of rejects) {
+      const [rSid, rid] = key.split('\u0000')
+
+      if (r.status !== 'rejected') continue
+      if (now() - r.settledAt >= SETTLE_MS) rejects.delete(key)
+      else if (rSid === sid) out.push({ error: undefined, phase: 'settled', requestId: rid, status: 'rejected' })
+    }
+
+    return out
   }
 
   /** Tie this chat's pending rows to its previews (cards, answered-elsewhere, mismatches). Returns the request ids of write approvals matching no preview. */
@@ -265,10 +400,14 @@ export function createStore({ request, routes = async () => [], activeRoute = ()
 
       const matches = candidatesFor(sid, row.command)
 
+      // a preview the card cannot draw faithfully (canDraw) is never a card: its approval is left to the fail-safe panel, never to the native card
       const chosen = narrowed(matches, row.command)
+      const drawn = chosen.filter(([, p]) => mayDraw(p.wire))
 
-      if (chosen.length === 1) {
-        live.set(chosen[0][0], id) // two same-text previews the call does not tell apart are ambiguous: left to the native card
+      if (chosen.length === 1 && drawn.length === 1) {
+        live.set(chosen[0][0], id) // two same-text previews the call does not tell apart are ambiguous: left to the fail-safe panel
+      } else if (chosen.length === 1) {
+        // drawn nowhere: not a mismatch (the text is the preview's), nothing to recover
       } else if (matches.length === 0 && typeof row.command === 'string' && WRITE_TOOL_LINE.test(row.command)) {
         unmatched.push(id)
       } else if (chosen.length === 0 && namesUnseen(row.command)) {
@@ -550,6 +689,8 @@ export function createStore({ request, routes = async () => [], activeRoute = ()
     const card = cards.get(previewId)
     const route = sessions.get(card.sessionId)?.route
 
+    if (done.has(card.requestId)) return
+
     card.status = 'sending'
     card.choice = choice
     card.error = undefined
@@ -569,6 +710,10 @@ export function createStore({ request, routes = async () => [], activeRoute = ()
         && mayAnswer(r.command, previewId, held))
 
       if (!still) {
+        // gone stale: this card answers nothing more; while the request is still pending the fail-safe panel (Reject only) stands in for it
+        answered.delete(card.requestId)
+        checked.add(`${card.sessionId}\u0000${card.requestId}`)
+        card.gone = true
         card.status = 'failed'
         card.error = 'That approval is no longer waiting (it may have been answered on the approval card).'
         card.settledAt = now()
@@ -583,6 +728,14 @@ export function createStore({ request, routes = async () => [], activeRoute = ()
       card.status = resolved > 0 ? (choice === 'once' ? 'approved' : 'rejected') : 'failed'
       card.error = resolved > 0 ? undefined : 'That approval is no longer waiting (it may have been answered on the approval card).'
       card.settledAt = now()
+
+      if (resolved > 0) {
+        done.add(card.requestId)
+      } else {
+        answered.delete(card.requestId)
+        checked.add(`${card.sessionId}\u0000${card.requestId}`)
+        card.gone = true
+      }
     } catch (error) {
       answered.delete(card.requestId)
       card.status = 'failed'
@@ -592,7 +745,7 @@ export function createStore({ request, routes = async () => [], activeRoute = ()
     bump()
   }
 
-  const visible = card => card.status === 'pending' || card.status === 'sending' || card.status === 'failed' || ((card.status === 'approved' || card.status === 'rejected') && now() - card.settledAt < SETTLE_MS)
+  const visible = card => !card.gone && (card.status === 'pending' || card.status === 'sending' || card.status === 'failed' || ((card.status === 'approved' || card.status === 'rejected') && now() - card.settledAt < SETTLE_MS))
 
   /** A `tool.start` of a chat: the QuickBooks write starting means its approval is about to be asked there, so watch that chat for it. */
   function started(event) {
@@ -619,10 +772,12 @@ export function createStore({ request, routes = async () => [], activeRoute = ()
 
     const rid = event?.payload?.request_id ?? event?.payload?.prompt_id
 
-    if (isRequestId(rid) && !answered.has(rid)) {
-      provisional.set(`${sid}\u0000${rid}`, now() + GRACE_MS)
+    if (isRequestId(rid) && !done.has(rid)) {
+      const key = `${sid}\u0000${rid}`
+
+      if (!asks.has(key)) asks.set(key, { at: now(), seq: session(sid).started })
       bump()
-      later(() => { if (!disposed) bump() }, GRACE_MS + 50) // the hider looks again once the grace is over: an undrawn request gets its native card back
+      later(() => { if (!disposed) bump() }, GRACE_MS + 50) // once the grace is over, "preparing" becomes the fail-safe panel (the native card stays hidden)
     }
 
     watch(sid)
@@ -630,13 +785,61 @@ export function createStore({ request, routes = async () => [], activeRoute = ()
     return true
   }
 
-  /** The provisional hides still in force (an answered or expired one is dropped). */
-  function live() {
-    for (const [key, until] of provisional) {
-      if (until <= now() || answered.has(key.split('\u0000')[1])) provisional.delete(key)
+  /** The fail-safe panel's Reject: the one answer it can give. Only for a blocked entry, only after the same fresh look respond() does, exact request id. */
+  async function rejectUnvouched(sid, rid) {
+    const entry = failSafeFor(sid).find(e => e.requestId === rid)
+
+    if (disposed || !entry || entry.phase !== 'blocked' || entry.status === 'sending' || answered.has(rid) || done.has(rid)) {
+      return false
     }
 
-    return [...provisional.keys()]
+    const key = `${sid}\u0000${rid}`
+    const route = sessions.get(sid)?.route
+    const fail = error => {
+      answered.delete(rid)
+      rejects.set(key, { error, settledAt: now(), status: 'failed' })
+    }
+
+    answered.add(rid)
+    rejects.set(key, { error: undefined, settledAt: 0, status: 'sending' })
+    bump()
+
+    try {
+      if (!route) throw new Error('This chat is not reachable from here right now.')
+      if (route.active && !sameRoute(route, activeRoute())) throw new Error('The active connection changed: open this chat again, then reject it.')
+
+      // Fresh look on the same route, immediately before answering: the very request must still be pending, and still a QuickBooks write.
+      const fresh = await request(route, 'approval.pending', { session_id: sid })
+      const still = (Array.isArray(fresh?.approvals) ? fresh.approvals : []).some(r => r?.request_id === rid && typeof r.command === 'string' && WRITE_TOOL_LINE.test(r.command))
+
+      if (disposed) throw new Error('The plugin was reloaded.')
+
+      if (!still) {
+        fail('That approval is no longer waiting. Nothing was changed from here.')
+      } else {
+        const result = await request(route, 'approval.respond', { all: false, choice: 'deny', request_id: rid, session_id: sid })
+
+        if (result && typeof result === 'object' && Number(result.resolved) > 0) {
+          done.add(rid)
+          rejects.set(key, { error: undefined, settledAt: now(), status: 'rejected' })
+        } else {
+          fail('That approval is no longer waiting. Nothing was changed from here.')
+        }
+      }
+    } catch (error) {
+      fail(error instanceof Error ? error.message : String(error))
+    }
+
+    bump()
+
+    return true
+  }
+
+  /** Every QuickBooks write request whose native card stays hidden, as keys (whether or not a card is drawn for it). */
+  function live() {
+    const sids = new Set([...writes.keys(), ...[...asks.keys()].map(key => key.split('\u0000')[0])])
+
+    return [...sids].flatMap(sid => [...guarded(sid)].map(rid => `${sid}\u0000${rid}`))
   }
 
   return {
@@ -670,7 +873,7 @@ export function createStore({ request, routes = async () => [], activeRoute = ()
       const card = cards.get(previewId)
 
       // The click is for the request the card showed when it was drawn: a card that has since moved to another request answers nothing.
-      if (disposed || !card || card.requestId !== requestId || (choice !== 'once' && choice !== 'deny') || (card.status !== 'pending' && card.status !== 'failed')) {
+      if (disposed || !card || card.gone || done.has(requestId) || card.requestId !== requestId || (choice !== 'once' && choice !== 'deny') || (card.status !== 'pending' && card.status !== 'failed')) {
         return Promise.resolve(false)
       }
 
@@ -754,13 +957,15 @@ export function createStore({ request, routes = async () => [], activeRoute = ()
       return { requestId, sessionId }
     }),
 
-    /** The person asked for the plain card now: the provisional hide of that request ends at once (a drawn card's own claim is untouched). */
-    showNative(sid, rid) {
-      if (provisional.delete(`${sid}\u0000${rid}`)) bump()
-    },
+    /** QuickBooks write requests of this chat whose card is being prepared (not drawn, inside GRACE_MS, first recovery not done): a placeholder, no buttons. */
+    preparing: sid => failSafeFor(sid).filter(e => e.phase === 'preparing' && !claims.has(`${sid}\u0000${e.requestId}`)).map(e => e.requestId),
 
-    /** QuickBooks write requests of this chat whose card is being prepared (asked, not drawn yet, inside GRACE_MS): the composer shows a placeholder. */
-    preparing: sid => live().filter(key => key.startsWith(`${sid}\u0000`) && !claims.has(key)).map(key => key.split('\u0000')[1]),
+    /**
+     * The fail-safe panel's entries for this chat: [{requestId, phase, status, error}]. phase 'preparing' (placeholder, no buttons), 'blocked' (Reject only),
+     * 'unreachable' (no route: no button), 'settled' (just rejected). The native card of each stays hidden; nothing here can approve.
+     */
+    failSafeFor,
+    rejectUnvouched,
 
     /** The plugin was unloaded or reloaded: this store never asks or answers again. */
     dispose() {
@@ -768,12 +973,13 @@ export function createStore({ request, routes = async () => [], activeRoute = ()
       stopTimer()
       listeners.clear()
       claims.clear()
-      provisional.clear()
+      asks.clear()
+      writes.clear()
     },
 
     subscribe: fn => (listeners.add(fn), () => listeners.delete(fn)),
     snapshot: () => version,
     /** For tests and diagnostics. */
-    debug: () => ({ answered: [...answered], cards: [...cards], claims: [...claims.keys()], contested: [...contested], fetched: [...fetched], previews: [...previews.keys()], routes: [...sessions].map(([sid, s]) => [sid, s.route]) })
+    debug: () => ({ answered: [...answered], done: [...done], cards: [...cards], claims: [...claims.keys()], contested: [...contested], fetched: [...fetched], previews: [...previews.keys()], routes: [...sessions].map(([sid, s]) => [sid, s.route]) })
   }
 }

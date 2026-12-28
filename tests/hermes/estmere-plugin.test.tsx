@@ -225,7 +225,9 @@ describe('estmere plugin: one card, drawn from the pending approval and the prev
     expect(line.container.querySelector('[data-estmere-changeset], [data-action]')).toBeNull()
   })
 
-  it('a drawing that disagrees with the gateway\'s text is NOT the approval: the native card stays on screen and a one-line note says why', async () => {
+  // Changed for the fail safe (Dec 28): the native card used to stay on screen with a one-line "declined" note. Now the drawing is never a card, the native
+  // card (which shows only preview_id and fingerprint) stays hidden, and the fail-safe panel offers Reject only.
+  it('a drawing that disagrees with the gateway\'s text is NOT the approval: the native card stays hidden and the fail-safe panel offers only Reject', async () => {
     const conn = connection('member', { s1: [{ command: filtered(native('je-edit')), request_id: 'req-1' }] })
     const ev = previewEvent('s1', 'je-edit')
     const inner = JSON.parse(ev.payload.result.result) as { data: { ledger_change_set: unknown } }
@@ -241,12 +243,81 @@ describe('estmere plugin: one card, drawn from the pending approval and the prev
 
     emitGatewayEvent(ev as never)
     park('s1', 'je-edit', 'req-1')
-    await waitFor(() => expect(container.querySelector('[data-estmere-changeset-declined]')).not.toBeNull())
-    expect(container.querySelector('[data-action]')).toBeNull()
-    expect(displayed(nativeCard(container, 'req-1'))).not.toBe('none')
+    await waitFor(() => expect(container.querySelector('[data-estmere-fail-safe="blocked"]')).not.toBeNull())
+    expect([...container.querySelectorAll('[data-estmere-composer-top] [data-action]')].map(el => el.getAttribute('data-action'))).toEqual(['fail-safe-reject'])
+    expect(cardOf(container)).toBeNull()
+    expect(displayed(nativeCard(container, 'req-1'))).toBe('none')
   })
 
-  it('a failed answer shows the reason and brings the native card back', async () => {
+  // Review of 01bc115 (P1): the Desktop's global Enter key (lib/keybinds/approval-keys.ts) clicks the first `[data-approval-run]` of the active stack that is
+  // not inside `[inert]`; `display: none` alone does not stop it. A hidden QuickBooks write card is inert, so Enter approves nothing: with the fail-safe panel up,
+  // and with a drawn Ledger card (whose Approve, and its delete/void confirmation, stay the only way to say yes).
+  it('Enter cannot approve a hidden native card: not behind the fail-safe panel, not behind a drawn card', async () => {
+    const { handleApprovalKey, releaseApprovalKey } = await import('@/lib/keybinds/approval-keys')
+    const enter = () => act(() => {
+      releaseApprovalKey()
+      handleApprovalKey(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: 'Enter' }))
+    })
+    const conn = connection('member', { s1: [{ command: filtered(native('je-edit')), request_id: 'req-1' }], s2: [{ command: filtered(native('je-edit')), request_id: 'req-2' }] })
+
+    wireConnections(conn)
+    $activeSessionId.set('s1')
+    const blocked = renderUi(chat('s1'))
+
+    park('s1', 'je-edit', 'req-1') // no preview in this chat: nothing can be drawn
+    await waitFor(() => expect(blocked.container.querySelector('[data-estmere-fail-safe="blocked"]')).not.toBeNull(), { timeout: 20000 })
+    enter()
+    enter()
+    await sleep(50)
+    expect(conn.responds()).toEqual([])
+    expect(nativeCard(blocked.container, 'req-1')?.hasAttribute('inert')).toBe(true)
+    cleanup()
+
+    $activeSessionId.set('s2')
+    const drawn = renderUi(chat('s2'))
+
+    emitGatewayEvent(previewEvent('s2', 'je-edit') as never)
+    park('s2', 'je-edit', 'req-2')
+    await waitFor(() => expect(cardOf(drawn.container)).not.toBeNull())
+    await waitFor(() => expect(displayed(nativeCard(drawn.container, 'req-2'))).toBe('none'))
+    enter()
+    await sleep(50)
+    expect(conn.responds()).toEqual([])
+    expect(nativeCard(drawn.container, 'req-2')?.hasAttribute('inert')).toBe(true)
+    expect(drawn.container.querySelector('[data-change-set-status="pending"]')).not.toBeNull()
+    click(drawn.container, '[data-action="approve"]')
+    await waitFor(() => expect(conn.responds()).toEqual([{ all: false, choice: 'once', request_id: 'req-2', session_id: 's2' }]))
+  }, 30000)
+
+  // Round-2 review of e927479 (P1): the same request removed and parked again before its exit animation ends makes React reuse the card element and clear the
+  // `inert` it had set; the hider must put it back, or Enter reaches the hidden Run (and Escape the hidden Reject).
+  it('a request removed and parked again keeps its hidden native card inert', async () => {
+    const { handleApprovalKey, releaseApprovalKey } = await import('@/lib/keybinds/approval-keys')
+    const { clearApprovalRequest } = await import('@/store/prompts')
+    const key = (k: string) => act(() => {
+      releaseApprovalKey()
+      handleApprovalKey(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: k }))
+    })
+    const conn = connection('member', { s1: [{ command: filtered(native('je-edit')), request_id: 'req-1' }] })
+
+    wireConnections(conn)
+    $activeSessionId.set('s1')
+    const { container } = renderUi(chat('s1'))
+
+    park('s1', 'je-edit', 'req-1')
+    await waitFor(() => expect(container.querySelector('[data-estmere-fail-safe="blocked"]')).not.toBeNull(), { timeout: 20000 })
+    act(() => void clearApprovalRequest('s1', 'req-1'))
+    park('s1', 'je-edit', 'req-1')
+    await sleep(100)
+    key('Enter')
+    key('Escape')
+    await sleep(50)
+    expect(conn.responds()).toEqual([])
+    expect(nativeCard(container, 'req-1')?.hasAttribute('inert')).toBe(true)
+  }, 30000)
+
+  // Changed for the fail safe (Dec 28): a failed answer used to bring the native card back; now it stays hidden and the card's own buttons can try again.
+  it('a failed answer shows the reason and keeps the native card hidden', async () => {
     const conn = connection('member', { s1: [{ command: filtered(native('je-edit')), request_id: 'req-1' }] }, { failRespond: true })
 
     wireConnections(conn)
@@ -258,7 +329,8 @@ describe('estmere plugin: one card, drawn from the pending approval and the prev
     await waitFor(() => expect(displayed(nativeCard(container, 'req-1'))).toBe('none'))
     click(container, '[data-action="approve"]')
     await waitFor(() => expect(container.querySelector('[data-change-set-status="failed"]')?.textContent).toMatch(/socket closed/))
-    await waitFor(() => expect(displayed(nativeCard(container, 'req-1'))).not.toBe('none'))
+    await sleep(100)
+    expect(displayed(nativeCard(container, 'req-1'))).toBe('none')
   })
 
   it('without approval.pending on this build there is no card and the native card is the whole story', async () => {
