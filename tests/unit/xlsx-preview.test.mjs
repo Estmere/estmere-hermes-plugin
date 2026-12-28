@@ -529,3 +529,55 @@ test('calc: a huge range or a long chain stops instead of hanging', async () => 
   assert.ok(Date.now() - t < 3000)
   assert.equal(typeof v('B10'), 'number')
 })
+
+test('calc: COUNT skips error cells, SUM propagates them; IF takes the texts TRUE/FALSE; a truncated sheet is not calculated', async () => {
+  const v = await calcSheet({ A1: 1, A2: { kind: 'e', v: '#N/A' }, A3: 3, B1: '=COUNT(A1:A3)', B2: '=SUM(A1:A3)', B3: '=IF("true",1,2)', B4: '=IF("yes",1,2)' })
+
+  assert.equal(v('B1'), 2)
+  assert.equal(v('B2'), '#N/A')
+  assert.equal(v('B3'), 1)
+  assert.equal(v('B4'), '#VALUE!')
+
+  const cut = await calcSheet({ A1: 1, B1: '=A1+1' }, { truncated: true })
+
+  assert.equal(cut('B1'), 'FORMULA')
+})
+
+test('calc review fixes: grid bounds, strict number text, COUNT direct args, 15-digit text and comparisons, power domain, text limit, cached "" kept, lowercase shared refs', async () => {
+  const big = 'x'.repeat(20000)
+  const v = await calcSheet({
+    A1: 7, A2: { kind: 'e', v: '#N/A' }, T1: big, T2: big,
+    B1: '=XFE1+100', B2: '=A0+50', B3: '=A1048577+30', B4: '="0x10"+1', B5: '="20%"+1', B6: '=COUNT(A1:A2)', B7: '=COUNT("text",4,TRUE,"5")',
+    C1: '=1/3&""', C2: '=IF(1/3&""="0.333333333333333",10,20)', C3: '=IF(0.1+0.2=0.3,100,0)', C4: '=0^0', C5: '=0^-1', C6: '=IF(1E308*10>0,100,0)', C7: '=(-8)^(1/3)',
+    D1: '=T1&T2', D2: '=IF(LEN1,1,2)'
+  })
+
+  assert.equal(v('B1'), 'FORMULA')
+  assert.equal(v('B2'), 'FORMULA')
+  assert.equal(v('B3'), 'FORMULA')
+  assert.equal(v('B4'), 'FORMULA') // number-like text is declined, never read the JavaScript way
+  assert.equal(v('B5'), 'FORMULA')
+  assert.equal(v('B6'), 1)
+  assert.equal(v('B7'), 3)
+  assert.equal(v('C1'), '0.333333333333333')
+  assert.equal(v('C2'), 10)
+  assert.equal(v('C3'), 100)
+  assert.equal(v('C4'), '#NUM!')
+  assert.equal(v('C5'), '#DIV/0!')
+  assert.equal(v('C6'), '#NUM!')
+  assert.equal(v('C7'), '#NUM!')
+  assert.equal(v('D1'), '#VALUE!')
+  assert.equal(v('D2'), 2) // LEN1 is a real cell (column LEN), empty
+
+  // through the real parser: a cached empty-string result stays; a lowercase shared formula shifts to its own row
+  const xml = '<worksheet><sheetData><row r="1"><c r="A1" t="str"><f>IF(B1,100,"")</f><v></v></c><c r="B1"><v>1</v></c></row>'
+    + '<row r="2"><c r="C2"><f t="shared" ref="C2:C3" si="0">d2+1</f></c><c r="D2"><v>10</v></c></row>'
+    + '<row r="3"><c r="C3"><f t="shared" si="0"/></c><c r="D3"><v>20</v></c></row></sheetData></worksheet>'
+  const { calculateMissing } = await import('../../src/features/xlsx-preview/calc.js')
+  const s = parseSheet(xml)
+
+  calculateMissing(s)
+  assert.deepEqual([s.cells.get('1,1').kind, s.cells.get('1,1').v, s.cells.get('1,1').calc], ['s', '', undefined])
+  assert.equal(s.cells.get('2,3').v, 11)
+  assert.equal(s.cells.get('3,3').v, 21)
+})

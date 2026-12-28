@@ -7766,7 +7766,6 @@ function isDateFormat(code) {
 //   SUM, AVERAGE, MIN, MAX, COUNT, ROUND, ABS, IF.
 // Anything else (another sheet, a name, a whole column, any other function, an array formula, a circular reference, too much work) is not calculated: the
 // cell keeps showing its formula. A calculated cell is marked `calc: true`; the file is never changed.
-
 class CalcUnsupported extends Error {}
 class CalcError extends Error {
   constructor(code) {
@@ -7779,6 +7778,8 @@ const CALC_FUNCS = new Set(['SUM', 'AVERAGE', 'MIN', 'MAX', 'COUNT', 'ROUND', 'A
 const CALC_RANGE_CELLS = 200_000
 const CALC_BUDGET = 2_000_000
 const CALC_DEPTH = 400
+const CALC_TEXT_MAX = 32_767
+const CALC_PLAIN_NUMBER = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/
 const unsupported = () => {
   throw new CalcUnsupported()
 }
@@ -7802,7 +7803,12 @@ function calcTokens(src) {
       let c = 0
 
       for (const ch of ref[1].toUpperCase()) c = c * 26 + (ch.charCodeAt(0) - 64)
-      out.push({ c, r: Number(ref[2]), t: 'ref' })
+
+      const r = Number(ref[2])
+
+      // past Excel's grid (XFD1048576) it is a defined name, not a cell
+      if (c < 1 || c > 16384 || r < 1 || r > 1048576) unsupported()
+      out.push({ c, r, t: 'ref' })
     } else if (m[4] !== undefined) out.push({ t: 'fn', v: m[4].toUpperCase() })
     else if (m[5] !== undefined) out.push({ t: 'bool', v: m[5].toUpperCase() === 'TRUE' })
     else if (m[6] !== undefined) out.push({ t: 'op', v: m[6] })
@@ -7920,10 +7926,27 @@ const calcNum = v => {
 
   const s = String(v).trim()
 
-  if (s !== '' && Number.isFinite(Number(s))) return Number(s)
+  if (CALC_PLAIN_NUMBER.test(s)) return Number(s)
+  // text Excel might read as a number in some locale or format (20%, $5, 1,000, a date): not guessed
+  if (/\d/.test(s)) unsupported()
   throw new CalcError('#VALUE!')
 }
-const calcText = v => (v === null ? '' : typeof v === 'boolean' ? (v ? 'TRUE' : 'FALSE') : typeof v === 'number' ? generalNumber(v) : String(v))
+const calcIsNumberText = v => typeof v === 'string' && CALC_PLAIN_NUMBER.test(v.trim())
+// a number turned into text by a formula: up to 15 significant digits, as Excel does; a size that Excel would write in E notation is not guessed
+function calcNumText(n) {
+  if (n === 0) return '0'
+  if (Math.abs(n) >= 1e15 || Math.abs(n) < 1e-9) unsupported()
+
+  let t = n.toPrecision(15)
+
+  if (/e/i.test(t)) unsupported()
+  if (t.includes('.')) t = t.replace(/0+$/, '').replace(/\.$/, '')
+
+  return t
+}
+const calcText = v => (v === null ? '' : typeof v === 'boolean' ? (v ? 'TRUE' : 'FALSE') : typeof v === 'number' ? calcNumText(v) : String(v))
+// Excel compares numbers at 15 significant digits (0.1+0.2 equals 0.3)
+const calc15 = n => (n === 0 ? 0 : Number(n.toPrecision(15)))
 const calcRank = v => (typeof v === 'number' ? 1 : typeof v === 'string' ? 2 : 3)
 
 function calcCompare(a, b, op) {
@@ -7939,7 +7962,7 @@ function calcCompare(a, b, op) {
     const y = b.toLowerCase()
 
     d = x < y ? -1 : x > y ? 1 : 0
-  } else d = Number(a) - Number(b)
+  } else d = calc15(Number(a)) - calc15(Number(b))
 
   return { '<': d < 0, '<=': d <= 0, '<>': d !== 0, '=': d === 0, '>': d > 0, '>=': d >= 0 }[op]
 }
@@ -7960,7 +7983,8 @@ function calcRound(x, d) {
 function calculateMissing(sheet) {
   const cells = sheet?.cells
 
-  if (!cells || !sheet.missing) return { calculated: 0, left: sheet?.missing ?? 0 }
+  // a sheet cut at the cell cap: a reference past the cut would read as empty, so nothing is calculated
+  if (!cells || !sheet.missing || sheet.truncated) return { calculated: 0, left: sheet?.missing ?? 0 }
 
   const done = new Map() // key -> {kind, v} | null (cannot calculate)
   const active = new Set()
@@ -7985,7 +8009,18 @@ function calculateMissing(sheet) {
     return got.v
   }
 
-  const each = (node, depth, fn) => {
+  const each = (node, depth, fn, skipErrors = false) => {
+    const at = (r, c) => {
+      if (!skipErrors) return valueAt(r, c, depth)
+
+      try {
+        return valueAt(r, c, depth)
+      } catch (error) {
+        if (error instanceof CalcError) return null
+        throw error
+      }
+    }
+
     // the values a function argument contributes: a range gives its cells (numbers only count, as in Excel), a scalar gives itself
     if (node.t === 'range') {
       const area = (node.r2 - node.r1 + 1) * (node.c2 - node.c1 + 1)
@@ -7993,7 +8028,7 @@ function calculateMissing(sheet) {
       if (area > CALC_RANGE_CELLS) unsupported()
 
       for (let r = node.r1; r <= node.r2; r++) for (let c = node.c1; c <= node.c2; c++) {
-        const v = valueAt(r, c, depth)
+        const v = at(r, c)
 
         if (typeof v === 'number') fn(v)
       }
@@ -8002,17 +8037,33 @@ function calculateMissing(sheet) {
     }
 
     if (node.t === 'ref') {
-      const v = valueAt(node.r, node.c, depth)
+      const v = at(node.r, node.c)
 
       if (typeof v === 'number') fn(v)
 
       return
     }
 
-    const v = ev(node, depth)
-
     if (node.t === 'empty') return
-    fn(calcNum(v))
+
+    if (skipErrors) {
+      // COUNT: a direct number, logical or number-text counts; other text and errors are skipped
+      let v
+
+      try {
+        v = ev(node, depth)
+      } catch (error) {
+        if (error instanceof CalcError) return
+        throw error
+      }
+
+      if (typeof v === 'number' || typeof v === 'boolean' || calcIsNumberText(v)) fn(1)
+      else if (typeof v === 'string' && /\d/.test(v)) unsupported()
+
+      return
+    }
+
+    fn(calcNum(ev(node, depth)))
   }
 
   const ev = (node, depth) => {
@@ -8028,7 +8079,7 @@ function calculateMissing(sheet) {
       case 'range':
         return unsupported() // a range outside a function (implicit intersection)
       case 'pct':
-        return calcNum(ev(node.e, depth)) / 100
+        return calcNum(ev(node.e, depth)) / 100 // (finite in, finite out)
       case 'un': {
         const v = calcNum(ev(node.e, depth))
 
@@ -8038,26 +8089,36 @@ function calculateMissing(sheet) {
         const a = ev(node.a, depth)
         const b = ev(node.b, depth)
 
-        if (node.op === '&') return calcText(a) + calcText(b)
+        if (node.op === '&') {
+          const out = calcText(a) + calcText(b)
+
+          budget -= out.length
+          if (out.length > CALC_TEXT_MAX) throw new CalcError('#VALUE!')
+
+          return out
+        }
         if (['=', '<>', '<', '>', '<=', '>='].includes(node.op)) return calcCompare(a, b, node.op)
 
         const x = calcNum(a)
         const y = calcNum(b)
 
-        if (node.op === '+') return x + y
-        if (node.op === '-') return x - y
-        if (node.op === '*') return x * y
-        if (node.op === '/') {
-          if (y === 0) throw new CalcError('#DIV/0!')
+        let out
 
-          return x / y
+        if (node.op === '+') out = x + y
+        else if (node.op === '-') out = x - y
+        else if (node.op === '*') out = x * y
+        else if (node.op === '/') {
+          if (y === 0) throw new CalcError('#DIV/0!')
+          out = x / y
+        } else {
+          if (x === 0 && y === 0) throw new CalcError('#NUM!')
+          if (x === 0 && y < 0) throw new CalcError('#DIV/0!')
+          out = x ** y
         }
 
-        const pow = x ** y
+        if (!Number.isFinite(out)) throw new CalcError('#NUM!')
 
-        if (!Number.isFinite(pow)) throw new CalcError('#NUM!')
-
-        return pow
+        return out
       }
       case 'call': {
         const { args, fn } = node
@@ -8067,9 +8128,14 @@ function calculateMissing(sheet) {
 
           const cond = ev(args[0], depth)
 
-          if (typeof cond === 'string') throw new CalcError('#VALUE!')
+          let truth
 
-          const pick = calcNum(cond) !== 0 ? args[1] : args[2]
+          if (typeof cond === 'string') {
+            if (!/^(true|false)$/i.test(cond.trim())) throw new CalcError('#VALUE!')
+            truth = cond.trim().toLowerCase() === 'true'
+          } else truth = calcNum(cond) !== 0
+
+          const pick = truth ? args[1] : args[2]
 
           if (!pick) return false
 
@@ -8094,7 +8160,7 @@ function calculateMissing(sheet) {
 
         const nums = []
 
-        for (const a of args) each(a, depth, v => nums.push(v))
+        for (const a of args) each(a, depth, v => nums.push(v), fn === 'COUNT')
         if (fn === 'SUM') return nums.reduce((s, v) => s + v, 0)
         if (fn === 'COUNT') return nums.length
         if (fn === 'AVERAGE') {
@@ -8392,13 +8458,13 @@ function xwShift(formula, dr, dc) {
       continue
     }
 
-    const m = /^(\$?)([A-Z]{1,3})(\$?)(\d{1,7})(?![A-Za-z0-9_(])/.exec(formula.slice(i))
+    const m = /^(\$?)([A-Za-z]{1,3})(\$?)(\d{1,7})(?![A-Za-z0-9_(])/.exec(formula.slice(i))
     const prev = i > 0 ? formula[i - 1] : ''
 
     if (m && !/[A-Za-z0-9_.]/.test(prev)) {
       let c = 0
 
-      for (const k of m[2]) c = c * 26 + (k.charCodeAt(0) - 64)
+      for (const k of m[2].toUpperCase()) c = c * 26 + (k.charCodeAt(0) - 64)
 
       const col = m[1] ? c : c + dc
       const row = m[3] ? Number(m[4]) : Number(m[4]) + dr
@@ -8483,6 +8549,10 @@ function parseSheet(xml, { shared = [], styles = { xfs: [] }, limits = XW_LIMITS
         const is = xkid(c, 'is')
 
         value = is ? xwRichText(is) : ''
+        kind = 's'
+      } else if (t === 'str' && vEl) {
+        // a formula whose saved result is text, possibly empty ("" is a real result, not a missing one)
+        value = raw ?? ''
         kind = 's'
       } else if (raw === null || raw === '') {
         if (fEl) {
@@ -8877,7 +8947,7 @@ function openViewer({ doc, download, load, name, onClose }) {
     const lines = [...(st.book?.notes ?? []), ...extra]
 
     if (s && !s.empty) {
-      if (s.calculated) lines.push(`${s.calculated} formula cell${s.calculated === 1 ? ' was' : 's were'} saved without a result, so the preview calculated ${s.calculated === 1 ? 'it' : 'them'} (tinted blue). Excel will show the same when it opens the file.`)
+      if (s.calculated) lines.push(`${s.calculated} formula cell${s.calculated === 1 ? ' was' : 's were'} saved without a result, so the preview calculated ${s.calculated === 1 ? 'it' : 'them'} (tinted blue). These are preview calculations, not saved values: check them in Excel before relying on them. The file is not changed.`)
       if (s.missing) lines.push(`${s.missing} formula cell${s.missing === 1 ? ' has' : 's have'} no saved result and ${s.missing === 1 ? 'uses' : 'use'} something the preview does not calculate, so the striped cells show their formula. Open the file in Excel (or have the agent recalculate it) to see the numbers.`)
       if (s.truncated) lines.push(`This sheet is very large: only its first ${s.cellCount.toLocaleString()} cells are shown. Download it for the rest.`)
       if (s.maxCol > XV_MAX_COLS) lines.push(`Only the first ${XV_MAX_COLS} columns are shown.`)

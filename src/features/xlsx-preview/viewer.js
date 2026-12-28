@@ -232,7 +232,7 @@ export function openViewer({ doc, download, load, name, onClose }) {
     const lines = [...(st.book?.notes ?? []), ...extra]
 
     if (s && !s.empty) {
-      if (s.calculated) lines.push(`${s.calculated} formula cell${s.calculated === 1 ? ' was' : 's were'} saved without a result, so the preview calculated ${s.calculated === 1 ? 'it' : 'them'} (tinted blue). Excel will show the same when it opens the file.`)
+      if (s.calculated) lines.push(`${s.calculated} formula cell${s.calculated === 1 ? ' was' : 's were'} saved without a result, so the preview calculated ${s.calculated === 1 ? 'it' : 'them'} (tinted blue). These are preview calculations, not saved values: check them in Excel before relying on them. The file is not changed.`)
       if (s.missing) lines.push(`${s.missing} formula cell${s.missing === 1 ? ' has' : 's have'} no saved result and ${s.missing === 1 ? 'uses' : 'use'} something the preview does not calculate, so the striped cells show their formula. Open the file in Excel (or have the agent recalculate it) to see the numbers.`)
       if (s.truncated) lines.push(`This sheet is very large: only its first ${s.cellCount.toLocaleString()} cells are shown. Download it for the rest.`)
       if (s.maxCol > XV_MAX_COLS) lines.push(`Only the first ${XV_MAX_COLS} columns are shown.`)
