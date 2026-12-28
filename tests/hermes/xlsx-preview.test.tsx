@@ -3,6 +3,7 @@
 // transcript); each chat's marker comes from the app's REAL `composer.top` slot (`ComposerTopSlot`, told its chat's session id). Only Electron's bridge
 // (`window.hermesDesktop.api` / `saveGatewayFile`) is a fake that serves the synthetic workbooks per session, the way the backend's read route answers.
 import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react'
+import type { ReactNode } from 'react'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
@@ -14,6 +15,10 @@ import { stubMenuDomApis, stubResizeObserver } from '@/test/jsdom'
 
 import { loadRuntimePlugin, unloadRuntimePlugin } from './runtime-loader'
 import { routeBlobImportsToDataUrls } from './runtime-loader.test-helpers'
+
+// Desktop's file-chip renderer (v1.1.1: directive-content.tsx; v0.23.4: directive-text.tsx)
+const directiveModules = import.meta.glob(['/src/components/assistant-ui/directive-*.tsx', '!/src/components/assistant-ui/*.test.tsx'], { eager: true }) as Record<string, { DirectiveContent?: (p: { text: string }) => ReactNode }>
+const DirectiveContent = Object.values(directiveModules).find(m => typeof m.DirectiveContent === 'function')!.DirectiveContent!
 
 const base = process.env.ESTMERE_PLUGIN_REPO
 
@@ -397,6 +402,74 @@ describe('xlsx preview in the real Desktop pieces', () => {
     expect(q('[data-xv="notes"]')?.textContent).toMatch(/recalculate its formulas when opened/)
     fireEvent.click(q('td[data-cell="B7"]')!)
     expect(q('[data-xv="fx"]')?.textContent).toMatch(/may be out of date/)
+  })
+
+  it('an uploaded workbook in a sent message gets View: same chat-scoped read, never inside the chip', async () => {
+    const UP = '/home/member/.hermes/attachments/upload-close.xlsx'
+
+    files['sess-A'][UP] = fx('synthetic-close.xlsx')
+
+    const { getByTestId } = render(
+      <div data-chat-surface="" data-testid="chat-sess-A">
+        <div data-slot="aui_user-message-attachments"><DirectiveContent text={`@file:${UP} @file:/home/member/.hermes/attachments/notes.pdf`} /></div>
+        <ComposerTopSlot sessionId="sess-A" />
+      </div>
+    )
+    const chat = getByTestId('chat-sess-A')
+    const btn = await viewButton(chat)
+
+    expect(chat.querySelectorAll('[data-estmere-xlsx-open]').length).toBe(1) // not on the PDF
+    expect(btn.closest('[data-slot="aui_directive-chip"]')).toBeNull()
+    expect(btn.previousElementSibling?.getAttribute('data-directive-id')).toBe(UP)
+    fireEvent.click(btn)
+    await waitFor(() => expect(q('td[data-cell="B7"]')?.textContent).toBe('76,749.50'))
+    expect(calls).toEqual([{ ...ROUTE, path: `/api/fs/read-data-url?path=${encodeURIComponent(UP)}&session_id=sess-A` }])
+  })
+
+  it('several uploads in one file-only message: one named View per file, in order; a removed chip takes its View with it', async () => {
+    const A = '/home/member/.hermes/attachments/a.xlsx'
+    const B = '/home/member/.hermes/attachments/b.csv'
+
+    files['sess-A'][A] = fx('synthetic-close.xlsx')
+    files['sess-A'][B] = fx('synthetic.csv')
+
+    const Msg = ({ refs }: { refs: string[] }) => (
+      <div data-chat-surface="" data-testid="chat-sess-A">
+        <button data-slot="edit" type="button"><DirectiveContent text={refs.map(r => `@file:${r}`).join(' ')} /></button>
+        <ComposerTopSlot sessionId="sess-A" />
+      </div>
+    )
+    const view = render(<Msg refs={[A, B]} />)
+    const chat = view.getByTestId('chat-sess-A')
+
+    await waitFor(() => expect(chat.querySelectorAll('[data-estmere-xlsx-open]').length).toBe(2))
+    expect([...chat.querySelectorAll('[data-estmere-xlsx-open]')].map(b => b.textContent)).toEqual(['View a.xlsx', 'View b.csv'])
+    expect(chat.querySelector('button[data-slot="edit"] [data-estmere-xlsx-open]')).toBeNull()
+
+    view.rerender(<Msg refs={[A]} />)
+    await waitFor(() => expect([...chat.querySelectorAll('[data-estmere-xlsx-open]')].map(b => b.textContent)).toEqual(['View a.xlsx']))
+  })
+
+  it('columns resize with a mouse drag (fallback path) and with Alt+arrow on the selected cell', async () => {
+    const { getByTestId } = render(<Chat id="sess-A" />)
+
+    fireEvent.click(await viewButton(getByTestId('chat-sess-A')))
+    await waitFor(() => expect(q('td[data-cell="B7"]')?.textContent).toBe('76,749.50'))
+
+    const colB = () => (q('col[data-col="2"]') as HTMLElement).style.width
+    const start = parseInt(colB(), 10)
+
+    fireEvent.mouseDown(q('[data-xv-grip="2"]')!, { button: 0, clientX: 300 })
+    fireEvent.mouseMove(document, { buttons: 1, clientX: 340 })
+    fireEvent.mouseUp(document, { clientX: 340 })
+    expect(parseInt(colB(), 10)).toBe(start + 40)
+
+    fireEvent.click(q('td[data-cell="B4"]')!)
+    fireEvent.keyDown(document.activeElement ?? document.body, { altKey: true, key: 'ArrowRight' })
+    expect(parseInt(colB(), 10)).toBe(start + 60)
+    fireEvent.keyDown(document.activeElement ?? document.body, { altKey: true, key: 'ArrowLeft' })
+    expect(parseInt(colB(), 10)).toBe(start + 40)
+    expect(q('[data-xv="addr"]')?.textContent).toBe('B4') // the selection did not move
   })
 
   it('leaves every other file card alone', async () => {
