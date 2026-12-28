@@ -329,6 +329,31 @@ function nfNumber(value, sec) {
     } else if (t.t === 'text') post += ''
   })
 
+  // literals between whole-number placeholders (zip+4 00000-0000, phone (000) 000-0000, 000-00-0000): the digits are laid into the pattern from the right,
+  // any extra leading digits going before the first placeholder (as Excel does)
+  const inner = first >= 0 ? sec.toks.slice(first, last + 1) : []
+
+  if (inner.some(t => t.t === 'lit') && !inner.some(t => t.t === 'num' && /[.E/%]/.test(t.v)) && !inner.some(t => t.t === 'fill' || t.t === 'date')) {
+    const digits = body.replace(/\D/g, '')
+    let d = digits.length - 1
+    let laid = ''
+
+    for (let k = inner.length - 1; k >= 0; k--) {
+      const t = inner[k]
+
+      if (t.t === 'lit') laid = t.v + laid
+      else if (t.t === 'num' && /[0#?]/.test(t.v)) {
+        const ch = d >= 0 ? digits[d--] : t.v === '0' ? '0' : t.v === '?' ? ' ' : ''
+
+        laid = ch + laid
+      }
+    }
+
+    if (d >= 0) laid = digits.slice(0, d + 1) + laid
+
+    return { body: laid, post, pre }
+  }
+
   return { body, post, pre }
 }
 
@@ -341,10 +366,20 @@ export function serialToParts(serial, date1904 = false) {
   let ms
 
   if (date1904) ms = Date.UTC(1904, 0, 1) + days * 86400000
-  else if (days === 60) return { d: 29, dow: 4, h: 0, m: 2, ms: 0, min: 0, s: 0, y: 1900, ...nfTime(frac) }
+  // serial 0 is Excel's "January 0, 1900" (a time on its own shows as that date)
+  else if (days === 0) return { d: 0, dow: 6, m: 1, y: 1900, ...nfTime(frac) }
+  else if (days === 60) return { d: 29, dow: 3, m: 2, y: 1900, ...nfTime(frac) }
   else {
+    const serialDays = days
+
     if (days > 60) days -= 1
     ms = Date.UTC(1899, 11, 31) + days * 86400000
+
+    const dt = new Date(ms)
+    // Excel counts 1900 as a leap year, so before March 1900 its weekdays are one off the real calendar (1/1/1900 is a Sunday in Excel)
+    const dow = serialDays < 61 ? (serialDays + 6) % 7 : dt.getUTCDay()
+
+    return { d: dt.getUTCDate(), dow, m: dt.getUTCMonth() + 1, y: dt.getUTCFullYear(), ...nfTime(frac) }
   }
 
   const dt = new Date(ms)
@@ -478,8 +513,8 @@ export function formatValue(value, code, opts = {}) {
     }
 
     const { body, post, pre } = nfNumber(Math.abs(value), sec)
-    // a value that rounds to zero shows no minus
-    const minus = showMinus && /[1-9]/.test(body.split('E')[0]) ? '-' : ''
+    // a negative value keeps its minus even when it rounds to zero (Excel shows -0.00 for -0.001)
+    const minus = showMinus ? '-' : ''
     const text = `${minus}${pre}${body}${post}`
     const fillAt = sec.toks.findIndex(t => t.t === 'fill')
     const firstNum = sec.toks.findIndex(t => t.t === 'num')
