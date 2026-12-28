@@ -11,6 +11,11 @@ Writes, deterministically:
   bad-not-zip.xlsx       plain text named .xlsx
   bad-truncated.xlsx     the first half of synthetic-close.xlsx
   bad-docx.xlsx          a Word-shaped zip named .xlsx
+  synthetic.csv          comma CSV with a BOM, quoted commas, doubled quotes, an embedded line break, leading zeros, a formula-looking value, accents
+  synthetic-semi.csv     semicolon-separated (European Excel export), CRLF
+  synthetic-1252.csv     Windows-1252 bytes (not UTF-8)
+  synthetic.tsv          tab-separated
+  zip-named.csv          a workbook named .csv
   bomb.xlsx              one sheet part that inflates past the preview's cap (64 MiB of zeros in ~64 KiB)
 """
 import os
@@ -136,6 +141,16 @@ def main():
     with open(p("bad-truncated.xlsx"), "wb") as f:
         f.write(data[: len(data) // 2])
     write(p("bad-docx.xlsx"), [("[Content_Types].xml", CT), ("word/document.xml", "<w:document/>")])
+    with open(p("synthetic.csv"), "wb") as f:
+        f.write("\ufeffAccount,Amount,Memo,Code\r\nRevenue,\"125,000.00\",\"Synthetic \"\"Co.\"\" Nov\",007\r\nCost of goods,-48250.5,\"two\nlines\",=SUM(A1:A2)\r\nCafé & Crème,(1234.50),,0042\r\n".encode("utf-8"))
+    with open(p("synthetic-semi.csv"), "wb") as f:
+        f.write("Konto;Betrag;Datum\r\nUmsatz;125.000,00;30.11.2024\r\nKosten;-48.250,50;01.12.2024\r\n".encode("utf-8"))
+    with open(p("synthetic-1252.csv"), "wb") as f:
+        f.write("Name,Amount\r\nCaf\u00e9 \u2013 Cr\u00e8me,10\r\n".encode("cp1252"))
+    with open(p("synthetic.tsv"), "wb") as f:
+        f.write("Account\tAmount\nRevenue\t125000\nRent, utilities\t-900\n".encode("utf-8"))
+    with open(p("zip-named.csv"), "wb") as f:
+        f.write(open(p("synthetic-close.xlsx"), "rb").read())
     bomb = base_parts()
     bomb[6] = ("xl/worksheets/sheet1.xml", b"\0" * (64 * 1024 * 1024 + 1))
     write(p("bomb.xlsx"), bomb)

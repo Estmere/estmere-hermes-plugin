@@ -1,0 +1,5 @@
+﻿Account,Amount,Memo,Code
+Revenue,"125,000.00","Synthetic ""Co."" Nov",007
+Cost of goods,-48250.5,"two
+lines",=SUM(A1:A2)
+Café & Crème,(1234.50),,0042

@@ -12,12 +12,14 @@
 //
 // Never: an upload, a network fetch other than that one read, a macro, a recalculation, an edit or a write. A file the viewer cannot read (not a workbook,
 // damaged, password-protected, too large) shows why, and Download still saves the original through Desktop's own save path.
+import { openDelimited } from './csv.js'
 import { openWorkbook } from './workbook.js'
 import { openViewer } from './viewer.js'
 import { XlsxError } from './zip.js'
 
 export const XP_MAX_BYTES = 25 * 1024 * 1024
-const XP_EXT = /\.(xlsx|xlsm)$/i
+const XP_EXT = /\.(xlsx|xlsm|csv|tsv)$/i
+const XP_TEXT = /\.(csv|tsv)$/i
 export const XP_MARK = 'data-estmere-xlsx-session'
 export const XP_RUNTIME = 'data-estmere-xlsx-runtime'
 const XP_DONE = 'data-estmere-xlsx-card'
@@ -151,7 +153,7 @@ export async function loadWorkbook({ desk, path, route, sid, now = Date.now }) {
   if (bytes.length > XP_MAX_BYTES) throw new XlsxError('too-large', `This workbook is larger than ${XP_MAX_BYTES / (1024 * 1024)} MB, too large to preview here.`)
 
   const sha256 = (await xpSha256(bytes)) ?? `size-${bytes.length}`
-  const workbook = await openWorkbook(bytes)
+  const workbook = XP_TEXT.test(path) ? openDelimited(bytes, path) : await openWorkbook(bytes)
 
   return { bytes, revision: { readAt: now(), sha256, size: bytes.length }, workbook }
 }
@@ -225,7 +227,7 @@ export function installCardButtons({ doc, MutationObserverImpl, onOpen, log = ()
 
       btn.type = 'button'
       btn.textContent = 'View'
-      btn.title = 'Open this workbook read-only'
+      btn.title = 'Open this file read-only'
       btn.setAttribute('data-estmere-xlsx-open', '')
       btn.className = hit.anchor.className
       btn.addEventListener('click', event => {
