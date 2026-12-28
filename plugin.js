@@ -4384,7 +4384,9 @@ function installNativeHider({ store, marker = 'data-estmere-replaced', document:
   const stop = store.subscribe(apply)
   const observer = MutationObserverImpl ? new MutationObserverImpl(frames) : null
 
-  observer?.observe(doc.body, { childList: true, subtree: true })
+  // childList: a re-render that replaces a card; attributes `inert`: React reusing a card it had made inert while it left the stack clears `inert` when the
+  // same request comes back (round-2 review: Enter then reached the hidden Run). Re-applying is idempotent, so its own mutation settles at once.
+  observer?.observe(doc.body, { attributeFilter: ['inert'], attributes: true, childList: true, subtree: true })
   apply()
 
   return () => {

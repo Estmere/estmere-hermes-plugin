@@ -289,6 +289,33 @@ describe('estmere plugin: one card, drawn from the pending approval and the prev
     await waitFor(() => expect(conn.responds()).toEqual([{ all: false, choice: 'once', request_id: 'req-2', session_id: 's2' }]))
   }, 30000)
 
+  // Round-2 review of e927479 (P1): the same request removed and parked again before its exit animation ends makes React reuse the card element and clear the
+  // `inert` it had set; the hider must put it back, or Enter reaches the hidden Run (and Escape the hidden Reject).
+  it('a request removed and parked again keeps its hidden native card inert', async () => {
+    const { handleApprovalKey, releaseApprovalKey } = await import('@/lib/keybinds/approval-keys')
+    const { clearApprovalRequest } = await import('@/store/prompts')
+    const key = (k: string) => act(() => {
+      releaseApprovalKey()
+      handleApprovalKey(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: k }))
+    })
+    const conn = connection('member', { s1: [{ command: filtered(native('je-edit')), request_id: 'req-1' }] })
+
+    wireConnections(conn)
+    $activeSessionId.set('s1')
+    const { container } = renderUi(chat('s1'))
+
+    park('s1', 'je-edit', 'req-1')
+    await waitFor(() => expect(container.querySelector('[data-estmere-fail-safe="blocked"]')).not.toBeNull(), { timeout: 20000 })
+    act(() => void clearApprovalRequest('s1', 'req-1'))
+    park('s1', 'je-edit', 'req-1')
+    await sleep(100)
+    key('Enter')
+    key('Escape')
+    await sleep(50)
+    expect(conn.responds()).toEqual([])
+    expect(nativeCard(container, 'req-1')?.hasAttribute('inert')).toBe(true)
+  }, 30000)
+
   // Changed for the fail safe (Dec 28): a failed answer used to bring the native card back; now it stays hidden and the card's own buttons can try again.
   it('a failed answer shows the reason and keeps the native card hidden', async () => {
     const conn = connection('member', { s1: [{ command: filtered(native('je-edit')), request_id: 'req-1' }] }, { failRespond: true })
