@@ -435,3 +435,9 @@ test('a file that asks Excel to recalculate on open (fullCalcOnLoad) is flagged:
   assert.match(stale.notes.join(' '), /recalculate its formulas when opened/)
   assert.equal((await openWorkbook(fx('synthetic-close.xlsx'))).staleCache, false)
 })
+
+test('parser: shared formulas never shift table column names inside brackets', () => {
+  const s = parseSheet('<worksheet><sheetData><row r="1"><c r="A1"><f t="shared" ref="A1:A2" si="0">SUM(Table1[q1])+b1+SUM(T[[#This Row],[a1]])</f></c></row><row r="2"><c r="A2"><f t="shared" si="0"/></c></row></sheetData></worksheet>')
+
+  assert.equal(s.cells.get('2,1').f, '=SUM(Table1[q1])+B2+SUM(T[[#This Row],[a1]])')
+})

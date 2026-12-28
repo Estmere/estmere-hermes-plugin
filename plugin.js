@@ -7975,6 +7975,21 @@ function xwShift(formula, dr, dc) {
   while (i < formula.length) {
     const ch = formula[i]
 
+    // a structured reference (Table1[q1], Table1[[#This Row],[Amount]]) names table columns, never cells: copied as written
+    if (ch === '[') {
+      let depth = 0
+      let k = i
+
+      for (; k < formula.length; k++) {
+        if (formula[k] === '[') depth++
+        else if (formula[k] === ']' && --depth === 0) break
+      }
+
+      out += formula.slice(i, k + 1)
+      i = k + 1
+      continue
+    }
+
     if (ch === '"' || ch === "'") {
       const end = formula.indexOf(ch, i + 1)
       const stop = end < 0 ? formula.length : end + 1
