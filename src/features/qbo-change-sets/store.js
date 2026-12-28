@@ -19,6 +19,7 @@ import { isApprovalByFingerprint, isApprovalFor, previewFromEvent, previewIdName
 const bundleApproval = command => typeof command === 'string' && /^QUICKBOOKS CHANGE BUNDLE /m.test(command)
 const isBundle = preview => preview?.wire?.ledger?.layout === 'bundle'
 import { fetchedFilesIn } from './review-files.js'
+import { createCardPages, leaveReloadGuard, takeReloadGuard } from './card-pages.js'
 
 export const MAX_KEPT = 48
 export const RECOVER_TRIES = 3
@@ -70,7 +71,8 @@ const sameRoute = (a, b) => a === b || Boolean(a && b && a.active && b.active &&
  * @param {typeof clearInterval} [deps.clearTimer]
  * @param {() => number} [deps.now]
  */
-export function createStore({ request, routes = async () => [], activeRoute = () => ACTIVE, gatewayOpen = () => true, setTimer = setInterval, clearTimer = clearInterval, now = Date.now, later = setTimeout, canDraw = () => true }) {
+export function createStore({ request, routes = async () => [], activeRoute = () => ACTIVE, gatewayOpen = () => true, setTimer = setInterval, clearTimer = clearInterval, now = Date.now, later = setTimeout, canDraw = () => true, holder = globalThis, pages = createCardPages({ holder, now }) }) {
+  // holder: where a reload hand-over is left and taken (the window; card-pages.js). pages: where the person was on each card (survives a plugin reload).
   // canDraw(wire): whether the card can be drawn from this preview and trusted (the feature passes ui.js `assess`). A preview it cannot draw never becomes a
   // card, and its approval gets the fail-safe panel.
   const previews = new Map() // preview_id -> {wire, session: string | null}
@@ -731,6 +733,7 @@ export function createStore({ request, routes = async () => [], activeRoute = ()
 
       if (resolved > 0) {
         done.add(card.requestId)
+        pages.forget(card.sessionId, card.requestId)
       } else {
         answered.delete(card.requestId)
         checked.add(`${card.sessionId}\u0000${card.requestId}`)
@@ -967,8 +970,49 @@ export function createStore({ request, routes = async () => [], activeRoute = ()
     failSafeFor,
     rejectUnvouched,
 
-    /** The plugin was unloaded or reloaded: this store never asks or answers again. */
+    /** Where the person was on this card ({item, page}) before a plugin reload, or null (another request or preview: never used). */
+    cardPage: (sid, rid, previewId) => pages.get(sid, rid, previewId),
+    rememberPage: (sid, rid, previewId, at) => pages.set(sid, rid, previewId, at),
+
+    /**
+     * The new incarnation after a hot reload (plugin update): the QuickBooks write requests the old one was hiding stay hidden and inert from the first
+     * paint (as if just asked: kept for GRACE_MS and until a pass started after this lists them no more), and their chats are looked at now, so the card
+     * is redrawn from approval.pending + the chat's replay without the person or the agent doing anything. Returns the adopted keys.
+     */
+    adoptReloadGuard() {
+      if (disposed) return []
+
+      const keys = takeReloadGuard({ holder, now })
+
+      for (const { sessionId: sid, requestId: rid } of keys) {
+        const key = `${sid}\u0000${rid}`
+
+        if (!done.has(rid) && !asks.has(key)) asks.set(key, { at: now(), seq: session(sid).started })
+      }
+
+      if (keys.length) {
+        bump()
+        later(() => { if (!disposed) bump() }, GRACE_MS + 50) // once the grace is over, a request no card vouches for gets the fail-safe panel
+        for (const sid of new Set(keys.map(k => k.sessionId))) watch(sid)
+      }
+
+      return keys
+    },
+
+    /** The plugin was unloaded or reloaded: this store never asks or answers again. What it was hiding is left for a next incarnation (adoptReloadGuard). */
     dispose() {
+      if (!disposed) {
+        try {
+          leaveReloadGuard([...new Set([...claims.keys(), ...live()])].map(key => {
+            const [sessionId, requestId] = key.split('\u0000')
+
+            return { requestId, sessionId }
+          }), { holder, now })
+        } catch {
+          // nothing handed over: the next incarnation hides them after its first pass
+        }
+      }
+
       disposed = true
       stopTimer()
       listeners.clear()

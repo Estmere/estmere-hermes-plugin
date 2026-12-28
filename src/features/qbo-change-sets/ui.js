@@ -801,8 +801,10 @@ function BundlePage({ page, c }) {
 }
 
 /** A bundle: the list of sets (jump to any), one page per set with previous / next. The card's own Approve / Reject answer the WHOLE bundle (v1). */
-function BundleBody({ set, c, start = 0 }) {
-  const [page, setPage] = useState(start)
+function BundleBody({ set, c, start = 0, onPage = null }) {
+  const [page, setPage0] = useState(start)
+  // (onPage: the card notes the page, so a plugin reload reopens the bundle on it; see card-pages.js)
+  const setPage = i => (setPage0(i), typeof onPage === 'function' ? onPage(i) : undefined)
   const at = Math.max(0, Math.min(page, set.pages.length - 1))
   const p = set.pages[at]
   const split = what => {
@@ -1152,11 +1154,16 @@ function ChangeSetView({ previewId, sessionId, set, store, review = null }) {
 
   useSyncExternalStore(store.subscribe, store.snapshot)
 
-  const [index, setIndex] = useState(0)
-  const [confirm, setConfirm] = useState(false)
   const status = store.statusOf(previewId)
   const card0 = store.cardsFor(sessionId).find(item => item.previewId === previewId)
   const requestId = card0 ? card0.requestId : ''
+  // Where the person was on this very card (same chat, request and preview) before a plugin reload (card-pages.js): the carousel item and the bundle page.
+  // Only the place comes back; a delete/void confirmation they had opened does not (confirm starts false: they click again).
+  const remembered = typeof store.cardPage === 'function' && requestId ? store.cardPage(sessionId, requestId, previewId) : null
+  const remember = at => (typeof store.rememberPage === 'function' && requestId ? store.rememberPage(sessionId, requestId, previewId, at) : undefined)
+  const [index, setIndex] = useState(() => (remembered ? remembered.item : 0))
+  const [confirm, setConfirm] = useState(false)
+  const show = i => (setIndex(i), remember({ item: i }))
   // The card's own claim (the native card for a QuickBooks write stays hidden by the store's fail safe in any case, even when this card fails).
   const takesOver = status.kind !== 'failed' && Boolean(store.routeOf(sessionId))
 
@@ -1173,7 +1180,7 @@ function ChangeSetView({ previewId, sessionId, set, store, review = null }) {
   const company = (set.head.find(([k]) => k === 'Company') || [])[1]
   const go = delta => {
     setConfirm(false)
-    setIndex(Math.max(0, Math.min(set.count - 1, at + delta)))
+    show(Math.max(0, Math.min(set.count - 1, at + delta)))
   }
   const bundle = set.kind === 'bundle'
   const approveLabel = bundle ? `Approve all ${set.sets} sets` : set.count > 1 ? `Approve all ${set.count}` : destructive ? `Approve ${set.items[0].operation}` : 'Approve'
@@ -1247,7 +1254,7 @@ function ChangeSetView({ previewId, sessionId, set, store, review = null }) {
                 'aria-label': `Change ${i + 1}: ${OPERATION[item.operation](item)[0]}`,
                 'data-carousel-dot': status.kind,
                 key: i,
-                onClick: () => (setConfirm(false), setIndex(i)),
+                onClick: () => (setConfirm(false), show(i)),
                 style: {
                   alignItems: 'center',
                   background: i === at ? `color-mix(in srgb, ${dotColour(item, status, c)} 22%, transparent)` : 'transparent',
@@ -1273,7 +1280,7 @@ function ChangeSetView({ previewId, sessionId, set, store, review = null }) {
       : null,
     h('div', { style: { minHeight: 0, overflowY: 'auto' } },
       set.kind !== 'journal' && review && review.files ? h('div', { 'data-review-top': set.kind, style: { padding: '8px 10px 0' } }, h(ReviewBar, { c, fingerprint: set.fingerprint, review })) : null,
-      compact ? h(COMPACT_BODY[set.kind], { c, set }) : set.kind === 'journal' ? h(JournalBody, { c, card, review, set }) : h(ItemBody, { c, card, set })),
+      compact ? h(COMPACT_BODY[set.kind], { c, onPage: p => remember({ page: p }), set, start: remembered ? remembered.page : 0 }) : set.kind === 'journal' ? h(JournalBody, { c, card, review, set }) : h(ItemBody, { c, card, set })),
     h(
       'footer',
       { 'data-change-set-actions': '', style: { alignItems: 'center', borderTop: '1px solid var(--ui-stroke-tertiary)', display: 'flex', flexWrap: 'wrap', gap: 8, padding: '8px 10px' } },

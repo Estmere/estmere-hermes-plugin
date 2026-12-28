@@ -66,7 +66,7 @@ function previewEvent(sessionId: string, name: string, id?: string) {
 }
 
 /** A fake gateway socket (one connection): holds chats by runtime id, refuses the rest the way the real one does. */
-function connection(name: string, chats: Record<string, Array<{ command: string; request_id: string }>>, opts: { failRespond?: boolean } = {}) {
+function connection(name: string, chats: Record<string, Array<{ command: string; request_id: string }>>, opts: { events?: Record<string, unknown[]>; failRespond?: boolean } = {}) {
   const calls: Array<{ method: string; params: Record<string, unknown> }> = []
 
   const request = async (method: string, params: Record<string, unknown>) => {
@@ -75,7 +75,7 @@ function connection(name: string, chats: Record<string, Array<{ command: string;
     const rows = chats[String(params.session_id)]
 
     if (!rows) throw new Error(`session-scoped RPC rejected: method=${method} session_id='${params.session_id}' not in memory (${name})`)
-    if (method === 'session.events.since') return { events: [], latest_seq: 0, truncated: false }
+    if (method === 'session.events.since') return { events: opts.events?.[String(params.session_id)] ?? [], latest_seq: 0, truncated: false }
     if (method === 'approval.pending') return { approvals: rows.map(r => ({ ...r })) }
 
     if (method === 'approval.respond') {
@@ -148,6 +148,9 @@ afterEach(() => {
   $gateway.set(null)
   $activeSessionId.set(null)
   delete (window as unknown as { hermesDesktop?: unknown }).hermesDesktop
+  // what a plugin reload hands to the next incarnation (card-pages.js): one test's unload must not reach the next test's load
+  delete (window as unknown as Record<string, unknown>).__estmereQboReloadGuard
+  delete (window as unknown as Record<string, unknown>).__estmereQboCardPages
 })
 
 describe('estmere plugin: one card, drawn from the pending approval and the preview, with no directive from the assistant', () => {
@@ -443,4 +446,115 @@ describe('estmere plugin: two connections open in the same app', () => {
     expect(member.responds()).toEqual([{ all: false, choice: 'once', request_id: 'req-m', session_id: 'm-chat' }])
     expect(personal.responds()).toEqual([{ all: false, choice: 'deny', request_id: 'req-p', session_id: 'p-chat' }])
   })
+})
+
+// RJ, Dec 28: the signed updater installed a new plugin.js while he was paging a QuickBooks card; Desktop disposed the old incarnation and loaded the new one
+// (same-id reload), the card vanished and his place was lost. The approval stayed pending on the server. Here the update is the app's own
+// unloadRuntimePlugin + loadRuntimePlugin, with the approval pending in a mounted chat whose replay (session.events.since) holds the preview.
+describe('estmere plugin: a hot reload (plugin update) while a QuickBooks card is open', () => {
+  const PREVIEW_TOOL = 'mcp__estie__estmere_qbo_api_preview'
+  const replayOf = (event: { payload: unknown }) => [{ payload: event.payload, seq: 1, type: 'tool.complete' }]
+  const enterKey = async () => {
+    const { handleApprovalKey, releaseApprovalKey } = await import('@/lib/keybinds/approval-keys')
+
+    act(() => {
+      releaseApprovalKey()
+      handleApprovalKey(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: 'Enter' }))
+    })
+  }
+  const update = async () => {
+    unloadRuntimePlugin('estmere')
+    expect(await loadRuntimePlugin(source, 'estmere update')).toBe('estmere')
+  }
+  /** Approve, plus the delete/void "are you sure" click when the card asks it. */
+  const approve = async (container: HTMLElement) => {
+    click(container, '[data-action="approve"]')
+    await sleep(20)
+    if (container.querySelector('[data-action="approve-all-confirm"]')) click(container, '[data-action="approve-all-confirm"]')
+  }
+
+  it('a set paged to change 3 comes back by itself on change 3, still waiting; the native card stays hidden and inert; nothing is answered until Approve', async () => {
+    const live = previewEvent('s1', 'set-mixed')
+    const conn = connection('member', { s1: [{ command: filtered(native('set-mixed')), request_id: 'req-1' }] }, { events: { s1: replayOf(live) } })
+
+    wireConnections(conn)
+    $activeSessionId.set('s1')
+    const { container } = renderUi(chat('s1'))
+
+    emitGatewayEvent(live as never)
+    park('s1', 'set-mixed', 'req-1')
+    await waitFor(() => expect(container.querySelector('[data-carousel-position]')?.textContent).toBe('1 of 4'))
+    click(container, '[data-carousel-next]')
+    click(container, '[data-carousel-next]')
+    expect(container.querySelector('[data-carousel-position]')?.textContent).toBe('3 of 4')
+    // the delete/void "are you sure" step was opened before the update: it must NOT survive it
+    click(container, '[data-action="approve"]')
+    expect(container.querySelector('[data-action="approve-all-confirm"]')).not.toBeNull()
+
+    await update()
+    // the new incarnation is up: the native card is hidden and inert from its first render, before any RPC of the new store has answered
+    expect(displayed(nativeCard(container, 'req-1'))).toBe('none')
+    expect(nativeCard(container, 'req-1')?.hasAttribute('inert')).toBe(true)
+
+    // by itself: no chat switch, no new event, no agent turn
+    await waitFor(() => expect(container.querySelector('[data-carousel-position]')?.textContent).toBe('3 of 4'), { timeout: 8000 })
+    expect(container.querySelector('[data-change-set-status="pending"]')?.textContent).toMatch(/Waiting for your decision/)
+    expect(container.querySelector('[data-action="approve-all-confirm"]')).toBeNull()
+    expect(container.querySelector('[data-action="approve"]')).not.toBeNull()
+    expect(conn.responds()).toEqual([])
+    expect(displayed(nativeCard(container, 'req-1'))).toBe('none')
+    expect(nativeCard(container, 'req-1')?.hasAttribute('inert')).toBe(true)
+
+    await enterKey()
+    await sleep(50)
+    expect(conn.responds()).toEqual([])
+
+    // one Approve asks again (delete/void), and only the confirmation answers: exactly once
+    click(container, '[data-action="approve"]')
+    await sleep(20)
+    expect(conn.responds()).toEqual([])
+    click(container, '[data-action="approve-all-confirm"]')
+    await waitFor(() => expect(container.querySelector('[data-change-set-status="approved"]')).not.toBeNull())
+    expect(conn.responds()).toEqual([{ all: false, choice: 'once', request_id: 'req-1', session_id: 's1' }])
+  }, 30000)
+
+  it('a bundle paged to set 3 reopens on set 3; a stored page for another request is ignored', async () => {
+    const fx = fixture('rows-bundles/bundle-10')
+    const live = { payload: { args: {}, name: PREVIEW_TOOL, result: { result: JSON.stringify(fx) }, tool_id: 'call-bundle' }, session_id: 's1', type: 'tool.complete' }
+    const rows = [{ command: filtered(native('bundle-10-preview-id-first')), request_id: 'req-b' }]
+    const conn = connection('member', { s1: rows }, { events: { s1: replayOf(live) } })
+
+    wireConnections(conn)
+    $activeSessionId.set('s1')
+    const { container } = renderUi(chat('s1'))
+
+    emitGatewayEvent(live as never)
+    park('s1', 'bundle-10-preview-id-first', 'req-b')
+    await waitFor(() => expect(container.querySelector('[data-bundle-position]')?.getAttribute('data-bundle-position')).toBe('1'))
+    click(container, '[data-bundle-next]')
+    click(container, '[data-bundle-next]')
+    expect(container.querySelector('[data-bundle-position]')?.getAttribute('data-bundle-position')).toBe('3')
+
+    await update()
+    expect(displayed(nativeCard(container, 'req-b'))).toBe('none')
+    expect(nativeCard(container, 'req-b')?.hasAttribute('inert')).toBe(true)
+    await waitFor(() => expect(container.querySelector('[data-bundle-position]')?.getAttribute('data-bundle-position')).toBe('3'), { timeout: 8000 })
+    expect(conn.responds()).toEqual([])
+    await enterKey()
+    await sleep(50)
+    expect(conn.responds()).toEqual([])
+
+    // Another update during which the agent asked again (a new request for the same bundle): the place stored for req-b is not used for req-c.
+    unloadRuntimePlugin('estmere')
+    act(() => {
+      clearAllPrompts()
+    })
+    rows.splice(0, 1, { command: filtered(native('bundle-10-preview-id-first')), request_id: 'req-c' })
+    park('s1', 'bundle-10-preview-id-first', 'req-c')
+    expect(await loadRuntimePlugin(source, 'estmere update 2')).toBe('estmere')
+    await waitFor(() => expect(container.querySelector('[data-estmere-request="req-c"] [data-bundle-position]')?.getAttribute('data-bundle-position')).toBe('1'), { timeout: 8000 })
+
+    await approve(container)
+    await waitFor(() => expect(conn.responds()).toEqual([{ all: false, choice: 'once', request_id: 'req-c', session_id: 's1' }]))
+  }, 30000)
 })
