@@ -187,8 +187,25 @@ export async function saveOriginal({ desk, doc, lastBytes, path, route, sid }) {
 }
 
 /** The card's file as it is NOW (Desktop may reuse a card's DOM for another file): {card, path} or null. */
+// An uploaded file in a sent message: Desktop's file chip (`[data-slot="aui_directive-chip"][data-ref="file"]`) carries the file's reference in
+// data-directive-id (absolute, or relative to the chat's folder: the backend resolves it against that chat's session).
+const XP_CHIP = '[data-slot="aui_directive-chip"][data-directive-id]'
+const xpChipPath = el => {
+  const id = el?.getAttribute?.('data-directive-id') || ''
+  const ref = el?.getAttribute?.('data-ref')
+
+  return id && (ref === null || ref === undefined || ref === 'file') && XP_EXT.test(id) && id.length <= 2000 && !/[\n\r\0]/.test(id) ? id : null
+}
+
+/** The card's file as it is NOW (Desktop may reuse a card's DOM for another file): {card, path} or null. */
 export function currentCard(card) {
   if (!card || card.isConnected === false) return null
+
+  if (card.matches?.(XP_CHIP)) {
+    const path = xpChipPath(card)
+
+    return path ? { card, path } : null
+  }
 
   for (const el of card.children ?? []) {
     if (el.tagName === 'SPAN' && el.hasAttribute?.('title')) {
@@ -201,18 +218,50 @@ export function currentCard(card) {
   return null
 }
 
-/** Watch the page for workbook cards and add the View button. Returns dispose. */
+/** Watch the page for workbook cards and uploaded-file chips and add the View button. Returns dispose. */
 export function installCardButtons({ doc, MutationObserverImpl, onOpen, log = () => {} }) {
   if (!doc?.body || !MutationObserverImpl) return () => {}
 
+  const buttons = new WeakMap() // card -> its View button
   let scheduled = null
+  const makeButton = (card, className, tag = 'button') => {
+    const btn = doc.createElement(tag)
+
+    if (tag === 'button') btn.type = 'button'
+    else {
+      btn.setAttribute('role', 'button')
+      btn.tabIndex = 0
+    }
+
+    btn.textContent = 'View'
+    btn.title = 'Open this file read-only'
+    btn.setAttribute('data-estmere-xlsx-open', '')
+    btn.className = className
+    const go = event => {
+      event.preventDefault()
+      event.stopPropagation()
+
+      // the file the card shows at the moment of the click, never the one it showed when the button was added
+      const now = currentCard(card)
+
+      if (now) onOpen(now)
+    }
+
+    btn.addEventListener('click', go)
+    btn.addEventListener('keydown', event => {
+      if (event.key === 'Enter' || event.key === ' ') go(event)
+    })
+    buttons.set(card, btn)
+
+    return btn
+  }
   const scan = () => {
     scheduled = null
 
-    // a card Desktop reused for a file that is not a workbook loses its button
+    // a card or chip Desktop reused for a file that is not a workbook loses its button
     for (const card of doc.querySelectorAll(`[${XP_DONE}]`)) {
       if (!currentCard(card)) {
-        card.querySelector(':scope > [data-estmere-xlsx-open]')?.remove()
+        buttons.get(card)?.remove()
         card.removeAttribute(XP_DONE)
       }
     }
@@ -223,25 +272,20 @@ export function installCardButtons({ doc, MutationObserverImpl, onOpen, log = ()
       if (!hit || hit.card.hasAttribute(XP_DONE)) continue
 
       hit.card.setAttribute(XP_DONE, '')
+      hit.card.insertBefore(makeButton(hit.card, hit.anchor.className), hit.anchor)
+    }
 
-      const btn = doc.createElement('button')
-      const card = hit.card
+    // uploaded files in sent messages; never inside the viewer itself
+    for (const chip of doc.querySelectorAll(XP_CHIP)) {
+      if (chip.hasAttribute(XP_DONE) || !xpChipPath(chip) || chip.closest?.('[data-estmere-xlsx-viewer]')) continue
 
-      btn.type = 'button'
-      btn.textContent = 'View'
-      btn.title = 'Open this file read-only'
-      btn.setAttribute('data-estmere-xlsx-open', '')
-      btn.className = hit.anchor.className
-      btn.addEventListener('click', event => {
-        event.preventDefault()
-        event.stopPropagation()
+      chip.setAttribute(XP_DONE, '')
 
-        // the file the card shows at the moment of the click, never the one it showed when the button was added
-        const now = currentCard(card)
+      // a chip can sit inside the message's edit button: put View after that button, never inside it (a click would open the editor)
+      const host = chip.parentElement?.closest?.('button,[role="button"]') ?? chip
+      const btn = makeButton(chip, 'estmere-xlsx-chip-view', 'span')
 
-        if (now) onOpen(now)
-      })
-      card.insertBefore(btn, hit.anchor)
+      host.insertAdjacentElement('afterend', btn)
     }
   }
   const schedule = () => {
@@ -249,9 +293,17 @@ export function installCardButtons({ doc, MutationObserverImpl, onOpen, log = ()
   }
   const obs = new MutationObserverImpl(schedule)
 
-  obs.observe(doc.body, { childList: true, subtree: true, attributeFilter: ['title'], attributes: true })
+  if (!doc.getElementById('estmere-xlsx-chip-css')) {
+    const style = doc.createElement('style')
+
+    style.id = 'estmere-xlsx-chip-css'
+    style.textContent = '.estmere-xlsx-chip-view{display:inline-flex;align-items:center;margin-left:4px;padding:1px 7px;border-radius:6px;font-size:11px;line-height:16px;border:1px solid var(--ui-stroke-tertiary,rgba(0,0,0,.2));cursor:pointer;color:inherit;vertical-align:middle}.estmere-xlsx-chip-view:hover{background:rgba(127,127,127,.14)}'
+    doc.head?.appendChild(style)
+  }
+
+  obs.observe(doc.body, { attributeFilter: ['title', 'data-directive-id'], attributes: true, childList: true, subtree: true })
   scan()
-  log('xlsx-preview: watching for workbook cards')
+  log('xlsx-preview: watching for workbook cards and uploaded files')
 
   return () => {
     obs.disconnect()

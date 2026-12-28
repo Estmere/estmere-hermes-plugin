@@ -39,8 +39,11 @@ const XV_CSS = `
 .estmere-xlsx td,.estmere-xlsx th{height:20px;padding:0 3px;border-right:1px solid #e1e1e1;border-bottom:1px solid #e1e1e1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom;background:#fff}
 .estmere-xlsx th{position:sticky}
 .estmere-xlsx thead th{overflow:visible}
-.estmere-xlsx .xv-grip{position:absolute;top:0;right:-4px;width:8px;height:100%;cursor:col-resize;z-index:5;touch-action:none}
-.estmere-xlsx .xv-grip:hover{background:rgba(26,115,232,.35)}
+.estmere-xlsx{-webkit-app-region:no-drag}
+.estmere-xlsx *{-webkit-app-region:no-drag}
+.estmere-xlsx .xv-grip{position:absolute;top:0;right:0;width:9px;height:100%;cursor:col-resize;z-index:5;touch-action:none;-webkit-user-select:none;user-select:none}
+.estmere-xlsx .xv-grip::after{content:'';position:absolute;top:3px;bottom:3px;right:2px;width:2px;border-radius:1px;background:rgba(0,0,0,.18)}
+.estmere-xlsx .xv-grip:hover::after,.estmere-xlsx .xv-grip.xv-dragging::after{background:#1a73e8}
 .estmere-xlsx table.xv-nogrid td{border-color:transparent}
 .estmere-xlsx th{position:sticky;background:#f3f3f3;color:#444;font-weight:400;font-size:11px;text-align:center;z-index:2;font-family:system-ui,sans-serif}
 .estmere-xlsx thead th{top:0}
@@ -329,10 +332,13 @@ export function openViewer({ doc, download, load, name, onClose }) {
       if (!widths[c]) continue
 
       const th = xvEl(doc, 'th', { 'data-col': c, scope: 'col' }, colName(c))
-      const grip = xvEl(doc, 'span', { 'aria-hidden': 'true', class: 'xv-grip', 'data-xv-grip': c, title: 'Drag to resize; double-click to fit the text' })
+      const grip = xvEl(doc, 'span', { 'aria-hidden': 'true', class: 'xv-grip', 'data-xv-grip': c, title: 'Drag to resize, double-click to fit (or select a cell and press Alt+→ / Alt+←)' })
 
       // drag the header's right edge to resize the column (as in Excel); double-click fits it to its longest text on this page
-      grip.addEventListener('pointerdown', e => {
+      // drag: pointer events with capture on the grip (moves keep coming even outside the window); mouse events as a fallback where pointer
+      // events do not reach a plugin overlay
+      const startDrag = (e, kind) => {
+        if (e.button !== undefined && e.button !== 0) return
         e.preventDefault()
         e.stopPropagation()
         st.endDrag?.()
@@ -341,29 +347,57 @@ export function openViewer({ doc, download, load, name, onClose }) {
         const startX = e.clientX
         const start = widths[c]
         const scale = st.zoom / 100
+        const moveType = kind === 'pointer' ? 'pointermove' : 'mousemove'
+        const upType = kind === 'pointer' ? 'pointerup' : 'mouseup'
         let moved = false
-        const mine = ev => ev.pointerId === undefined || id === undefined || ev.pointerId === id
+        const mine = ev => kind !== 'pointer' || ev.pointerId === undefined || id === undefined || ev.pointerId === id
         const move = ev => {
           if (!mine(ev)) return
           // a move with no button down means the drag ended outside the window
-          if (ev.buttons === 0 && ev.pointerType !== undefined && moved) return end()
+          if (ev.buttons === 0 && moved) return end()
           moved = true
           setWidth(c, start + (ev.clientX - startX) / scale)
         }
         const end = ev => {
           if (ev && !mine(ev)) return
-          doc.removeEventListener('pointermove', move, true)
-          doc.removeEventListener('pointerup', end, true)
-          doc.removeEventListener('pointercancel', end, true)
+          for (const t of [grip, doc]) {
+            t.removeEventListener(moveType, move, true)
+            t.removeEventListener(upType, end, true)
+            t.removeEventListener('pointercancel', end, true)
+          }
+          grip.classList.remove('xv-dragging')
+          try {
+            if (kind === 'pointer' && id !== undefined) grip.releasePointerCapture?.(id)
+          } catch {
+            // already released
+          }
           if (st.endDrag === end) st.endDrag = null
           // a frozen column's neighbours are pinned by offset: redraw so they follow its new width (only after a real drag, so a double-click still lands)
           if (moved && c <= frozenCols && !st.closed) render()
         }
 
         st.endDrag = end
-        doc.addEventListener('pointermove', move, true)
-        doc.addEventListener('pointerup', end, true)
-        doc.addEventListener('pointercancel', end, true)
+        grip.classList.add('xv-dragging')
+        try {
+          if (kind === 'pointer' && id !== undefined) grip.setPointerCapture?.(id)
+        } catch {
+          // capture refused: the document listeners still follow the drag
+        }
+        for (const t of [grip, doc]) {
+          t.addEventListener(moveType, move, true)
+          t.addEventListener(upType, end, true)
+          if (kind === 'pointer') t.addEventListener('pointercancel', end, true)
+        }
+      }
+
+      grip.addEventListener('pointerdown', e => startDrag(e, 'pointer'))
+      grip.addEventListener('mousedown', e => {
+        // a mousedown that follows a handled pointerdown is the same press
+        if (!st.endDrag) startDrag(e, 'mouse')
+        else {
+          e.preventDefault()
+          e.stopPropagation()
+        }
       })
       grip.addEventListener('dblclick', e => {
         e.preventDefault()
@@ -394,6 +428,12 @@ export function openViewer({ doc, download, load, name, onClose }) {
       })
       th.append(grip)
       hr.append(th)
+    }
+
+    st.resizeCol = (c, delta) => {
+      if (!widths[c]) return
+      setWidth(c, widths[c] + delta)
+      if (c <= frozenCols) render()
     }
 
     const setWidth = (c, px) => {
@@ -798,6 +838,15 @@ export function openViewer({ doc, download, load, name, onClose }) {
 
     // the viewer is modal: arrows drive the grid unless the person is typing in a text field
     const typing = inSearch || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName ?? '') || e.target?.isContentEditable === true
+
+    // Alt+Right / Alt+Left widen or narrow the selected cell's column (a keyboard way to resize)
+    if (!typing && e.altKey && (e.key === 'ArrowRight' || e.key === 'ArrowLeft') && st.sel && st.resizeCol) {
+      e.preventDefault()
+      e.stopPropagation()
+      st.resizeCol(st.sel.c, e.key === 'ArrowRight' ? 20 : -20)
+
+      return
+    }
 
     if (!typing && !e.altKey && Object.prototype.hasOwnProperty.call(XV_NAV, e.key)) {
       if (e.target?.tagName === 'BUTTON' && (e.key === 'Enter' || e.key === 'Tab')) return
