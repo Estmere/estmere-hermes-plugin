@@ -246,6 +246,25 @@ describe('xlsx preview in the real Desktop pieces', () => {
     expect(calls.length).toBe(1)
   })
 
+  it('a CSV card opens the same read-only viewer: values exactly as saved, chat-scoped read, Download', async () => {
+    const CSV = '/workspace/out/ledger.csv'
+
+    files['sess-A'][CSV] = fx('synthetic.csv')
+
+    const { getByTestId } = render(<Chat id="sess-A" path={CSV} />)
+
+    fireEvent.click(await viewButton(getByTestId('chat-sess-A')))
+    await waitFor(() => expect(q('td[data-cell="D2"]')?.textContent).toBe('007'))
+    expect(q('td[data-cell="B2"]')?.textContent).toBe('125,000.00')
+    expect(q('td[data-cell="D3"]')?.textContent).toBe('=SUM(A1:A2)')
+    expect(q('td[data-cell="B4"]')?.style.textAlign).toBe('right')
+    expect(q('[data-xv="notes"]')?.textContent).toMatch(/comma-separated/)
+    expect([...viewer()!.querySelectorAll('[role="tab"]')].map(t => t.textContent)).toEqual(['ledger.csv'])
+    expect(calls).toEqual([{ ...ROUTE, path: `/api/fs/read-data-url?path=${encodeURIComponent(CSV)}&session_id=sess-A` }])
+    fireEvent.click(q('[data-xv="download"]')!)
+    await waitFor(() => expect(saves).toEqual([{ ...ROUTE, path: CSV, sessionId: 'sess-A', suggestedName: 'ledger.csv' }]))
+  })
+
   it('leaves every other file card alone', async () => {
     const { getByTestId } = render(<Chat id="sess-A" path="/workspace/out/report.pdf" />)
 

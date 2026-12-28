@@ -184,12 +184,12 @@ const card = path => {
   return { card: el('div', {}, [el('span'), name, el('button'), el('button')]), name }
 }
 
-test('card finder: only Desktop file cards for .xlsx/.xlsm whose label is the file name', () => {
+test('card finder: only Desktop file cards for .xlsx/.xlsm/.csv/.tsv whose label is the file name', () => {
   const a = card('/workspace/out/synthetic-close.xlsx')
 
   assert.equal(workbookCardOf(a.name).path, '/workspace/out/synthetic-close.xlsx')
   assert.equal(workbookCardOf(card('/w/a.xlsm').name).path, '/w/a.xlsm')
-  assert.equal(workbookCardOf(card('/w/a.csv').name), null)
+  assert.equal(workbookCardOf(card('/w/a.pdf').name), null)
   assert.equal(workbookCardOf(el('span', { title: '/w/a.xlsx' }, [], 'something else')), null)
 })
 
@@ -325,4 +325,67 @@ test('download: Desktop\'s own save path for that chat\'s route and session', as
 
   assert.deepEqual(calls, [{ connectionId: 'conn-b', path: '/workspace/out/a.xlsx', profile: 'lead', sessionId: 'sess-2', suggestedName: 'a.xlsx' }])
   assert.equal(res.ok, true)
+})
+
+// -- CSV / TSV (0.1.27) -----------------------------------------------------------------------------------------------------------------------------------
+
+test('csv: quotes, doubled quotes, embedded line breaks, BOM; every value exactly as saved (no conversion)', async () => {
+  const { openDelimited } = await import('../../src/features/xlsx-preview/csv.js')
+  const book = openDelimited(fx('synthetic.csv'), '/w/synthetic.csv')
+  const s = await book.sheet(0)
+  const v = ref => s.cells.get(`${parseRef(ref).r},${parseRef(ref).c}`)?.v
+
+  assert.deepEqual(book.sheets, [{ kind: 'worksheet', name: 'synthetic.csv', state: 'visible' }])
+  assert.match(book.notes[0], /comma-separated/)
+  assert.equal(v('A1'), 'Account') // BOM stripped
+  assert.equal(v('B2'), '125,000.00')
+  assert.equal(v('C2'), 'Synthetic "Co." Nov')
+  assert.equal(v('D2'), '007')
+  assert.equal(v('C3'), 'two\nlines')
+  assert.equal(v('D3'), '=SUM(A1:A2)')
+  assert.equal(s.cells.get('3,4').f, null) // a formula-looking value is text, never a formula
+  assert.equal(v('A4'), 'Café & Crème')
+  assert.equal(v('B4'), '(1234.50)')
+  assert.equal(s.cells.get('4,2').align, 'right')
+  assert.equal(s.cells.get('2,1').align, null)
+  assert.equal(cellText(s.cells.get('2,4'), s).text, '007')
+  assert.equal(s.maxRow, 4)
+  assert.equal(s.maxCol, 4)
+  assert.deepEqual(searchSheet(s, 'crème'), [{ c: 1, r: 4 }])
+})
+
+test('csv: semicolon and tab files, Windows-1252 bytes, a workbook named .csv, a cell cap', async () => {
+  const { openDelimited, parseDelimited } = await import('../../src/features/xlsx-preview/csv.js')
+  const semi = await openDelimited(fx('synthetic-semi.csv'), '/w/a.csv').sheet(0)
+
+  assert.equal(semi.cells.get('2,2').v, '125.000,00')
+  assert.equal(semi.maxCol, 3)
+
+  const tsv = await openDelimited(fx('synthetic.tsv'), '/w/a.tsv').sheet(0)
+
+  assert.equal(tsv.cells.get('3,1').v, 'Rent, utilities')
+
+  const cp = await openDelimited(fx('synthetic-1252.csv'), '/w/a.csv').sheet(0)
+
+  assert.equal(cp.cells.get('2,1').v, 'Café – Crème')
+  assert.throws(() => openDelimited(fx('zip-named.csv'), '/w/a.csv'), e => e.code === 'not-csv')
+
+  const capped = parseDelimited('a,b\n'.repeat(1000), ',', 100)
+
+  assert.equal(capped.truncated, true)
+  assert.ok(capped.rows.flat().length <= 100)
+})
+
+test('csv: a .csv/.tsv card gets the button; the read goes through the same chat-scoped route', async () => {
+  assert.equal(workbookCardOf(card('/w/out/ledger.csv').name).path, '/w/out/ledger.csv')
+  assert.equal(workbookCardOf(card('/w/out/ledger.tsv').name).path, '/w/out/ledger.tsv')
+  assert.equal(workbookCardOf(card('/w/out/ledger.txt').name), null)
+
+  const bytes = fx('synthetic.csv')
+  const calls = []
+  const desk = { api: async req => (calls.push(req), { dataUrl: `data:text/csv;base64,${Buffer.from(bytes).toString('base64')}` }) }
+  const got = await loadWorkbook({ desk, path: '/w/out/ledger.csv', route: { connectionId: 'c', profile: 'lead' }, sid: 's-1' })
+
+  assert.deepEqual(calls, [{ connectionId: 'c', path: '/api/fs/read-data-url?path=%2Fw%2Fout%2Fledger.csv&session_id=s-1', profile: 'lead' }])
+  assert.equal((await got.workbook.sheet(0)).cells.get('1,1').v, 'Account')
 })

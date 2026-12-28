@@ -131,6 +131,7 @@ function xvCellStyle(td, xf, cell, shown) {
   const al = xf?.align ?? {}
   let h = al.h
 
+  if ((!h || h === 'general') && cell?.align) h = cell.align
   if (!h || h === 'general') h = cell && (cell.kind === 'n' || cell.kind === 'missing') ? 'right' : cell && (cell.kind === 'b' || cell.kind === 'e') ? 'center' : 'left'
   if (h === 'centerContinuous' || h === 'distributed') h = 'center'
   if (h === 'fill' || h === 'justify') h = 'left'
