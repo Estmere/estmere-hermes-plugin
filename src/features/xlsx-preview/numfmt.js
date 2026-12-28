@@ -444,6 +444,14 @@ function nfDate(value, sec, date1904) {
   return out
 }
 
+// a section draws its own sign when a "-" or "(" is written before its first digit placeholder ("-0.00", "(0.00)", "-$0.00"); a unit after the number
+// (0" (USD)", 0" post-tax") does not count
+const nfOwnSign = sec => {
+  const first = sec.toks.findIndex(t => t.t === 'num')
+
+  return first > 0 && /[-(]/.test(sec.toks.slice(0, first).map(t => (t.t === 'lit' ? t.v : '')).join(''))
+}
+
 const nfTest = (cond, v) => {
   if (!cond) return null
 
@@ -497,7 +505,7 @@ export function formatValue(value, code, opts = {}) {
       // a section for values below a bound ([<0], [<=-100]) draws its own sign; so does any section that writes its own - or ( (never a double sign).
       // Otherwise a negative keeps its minus, so a fallback section never hides that a number is negative.
       if (hit && /</.test(hit.cond.op)) showMinus = false
-      if (sec.toks.some(t => t.t === 'lit' && /[-(]/.test(t.v))) showMinus = false
+      if (nfOwnSign(sec)) showMinus = false
     } else if (value < 0 && secs.length >= 2) {
       sec = secs[1]
       showMinus = false

@@ -53,13 +53,38 @@ const tie15 = (f, v) => {
 
   return Math.abs(scaled - Math.floor(scaled) - 0.5) < 1e-7
 }
+// the digits Excel shows for a tie: the 15-digit value rounded half away from zero at the shown precision, computed here, not taken from either formatter
+const tieUp = (f, v) => {
+  const sec = f.split(';')[0]
+  let x = Math.abs(Number(v.toPrecision(15)))
+
+  if (/E\+/i.test(sec)) {
+    const intPh = Math.max(1, (/^[^.E]*/i.exec(sec)[0].match(/[0#?]/g) ?? []).length)
+    const e = Math.floor(Math.log10(x))
+
+    x /= 10 ** (intPh > 1 ? Math.floor(e / intPh) * intPh : e)
+  }
+
+  if (sec.includes('%')) x *= 100
+  x /= 1000 ** ((/[0#?](,+)(?![0#?])/.exec(sec) ?? [, ''])[1].length)
+
+  const d = shownDecimals(f)
+  const up = Math.floor(Number((x * 10 ** d).toPrecision(15)) + 0.5)
+
+  return String(up)
+}
+const digitsOf = s => {
+  const m = s.split('E')[0].replace(/\D/g, '').replace(/^0+(?=\d)/, '')
+
+  return m
+}
 const norm = s => String(s).replace(/\s+/g, ' ').trim()
 const isDate = f => /(^|[^"\\])[ymdhs]/i.test(f.replace(/"[^"]*"/g, '').replace(/\[[^\]]*\]/g, ''))
 // Excel shows these as below (checked against Excel); SSF differs, ours matches Excel.
 const KNOWN = [
   // Excel rounds what it shows from the value at 15 significant digits, half away from zero: 1.005 -> 1.01, 5.35 -> 5.4, -28.35 -> -28.4 (SSF rounds the
   // binary value: 1.00, 5.3, -28.3). Only an exact tie at the shown precision, and only when the two outputs differ by one in the last shown digit, ours up.
-  { why: '15-digit rounding', when: (f, v, ours, ssf) => tie15(f, v) && oneUp(ours, ssf) },
+  { why: '15-digit rounding', when: (f, v, ours, ssf) => !(f in MASKS) && tie15(f, v) && oneUp(ours, ssf) && digitsOf(ours) === tieUp(f, v) },
   // Excel fills a date or time it cannot show (negative, or past 31 Dec 9999) with #### (SSF: empty)
   { why: 'date out of range', when: (f, v, ours, ssf) => (v < 0 || v >= 2958466) && isDate(f) && ours === '#######' && ssf === '' },
   // Excel's engineering notation carries into the next group (SSF: 1000.E+0): the one case in the grid, pinned
@@ -111,6 +136,9 @@ test('the KNOWN rules reject wrong output (they excuse only the exact Excel beha
   assert.equal(accepts('(000) 000-0000', -1, '9999999999', '-(00) 000-0001'), false)
   assert.equal(accepts('00000-0000', 1e9, '999999-0000', '00000-0000'), false)
   assert.equal(accepts('m/d/yyyy', -1, '-', ''), false)
+  assert.equal(accepts('0', 1234.5, '1236', '1235'), false)
+  assert.equal(accepts('0.00', 2.675, '2.69', '2.68'), false)
+  assert.equal(accepts('00000-0000', 1234.5, '00000-1236', '00000-1235'), false)
   assert.equal(accepts('0.00', 1.005, '1.01', '1.00'), true)
   assert.equal(accepts('00000-0000', 1e9, '100000-0000', '00000-0000'), true)
 })
