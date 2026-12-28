@@ -128,6 +128,7 @@ describe('xlsx preview in the real Desktop pieces', () => {
     expect(q('td[data-cell="B8"]')?.textContent).toBe('(1,234.50)')
     expect(q('td[data-cell="B8"]')?.style.color).toBe('rgb(255, 0, 0)')
     expect(q('td[data-cell="C7"]')?.classList.contains('xv-missing')).toBe(true)
+    expect(q('td[data-cell="C7"]')?.textContent).toBe('=B7/B4') // a formula saved without a result shows its formula
     expect(q('[data-xv="notes"]')?.textContent).toMatch(/1 formula cell has no saved result/)
     expect(viewer()!.querySelector('tr[data-row="9"]')).toBeNull() // hidden row stays hidden
 
@@ -176,7 +177,7 @@ describe('xlsx preview in the real Desktop pieces', () => {
 
     // chat B is not focused: nothing is read
     fireEvent.click(await viewButton(getByTestId('chat-sess-B')))
-    await waitFor(() => expect(q('[data-xv="message"]')?.textContent).toMatch(/Click inside that chat first/))
+    await waitFor(() => expect(q('[data-xv="message"]')?.textContent).toMatch(/Click inside that chat first/), { timeout: 6000 })
     expect(calls).toEqual([])
     fireEvent.click(q('[data-xv="close"]')!)
 
@@ -225,12 +226,12 @@ describe('xlsx preview in the real Desktop pieces', () => {
     const { getByTestId } = render(<><Chat composer={false} id="sess-A" /><Chat id="sess-B" /><Chat id="sess-C" path="/workspace/out/synthetic-close.xlsx" /></>)
 
     fireEvent.click(await viewButton(getByTestId('chat-sess-A')))
-    await waitFor(() => expect(q('[data-xv="message"]')?.textContent).toMatch(/Which chat this file belongs to is not clear/))
+    await waitFor(() => expect(q('[data-xv="message"]')?.textContent).toMatch(/Which chat this file belongs to is not clear/), { timeout: 6000 })
     fireEvent.click(q('[data-xv="close"]')!)
 
     act(() => focus('sess-C')) // no owner hint for sess-C
     fireEvent.click(await viewButton(getByTestId('chat-sess-C')))
-    await waitFor(() => expect(q('[data-xv="message"]')?.textContent).toMatch(/its server is not known yet/))
+    await waitFor(() => expect(q('[data-xv="message"]')?.textContent).toMatch(/its server is not known yet/), { timeout: 6000 })
     expect(calls).toEqual([])
   })
 
@@ -241,7 +242,7 @@ describe('xlsx preview in the real Desktop pieces', () => {
     await waitFor(() => expect(q('td[data-cell="B7"]')?.textContent).toBe('76,749.50'))
     act(() => focus('sess-B'))
     fireEvent.click(q('[data-xv="refresh"]')!)
-    await waitFor(() => expect(q('[data-xv="revision"]')?.textContent).toMatch(/refresh failed/))
+    await waitFor(() => expect(q('[data-xv="revision"]')?.textContent).toMatch(/refresh failed/), { timeout: 6000 })
     expect(q('[data-xv="notes"]')?.textContent).toMatch(/Click inside that chat first/)
     expect(calls.length).toBe(1)
   })
@@ -263,6 +264,90 @@ describe('xlsx preview in the real Desktop pieces', () => {
     expect(calls).toEqual([{ ...ROUTE, path: `/api/fs/read-data-url?path=${encodeURIComponent(CSV)}&session_id=sess-A` }])
     fireEvent.click(q('[data-xv="download"]')!)
     await waitFor(() => expect(saves).toEqual([{ ...ROUTE, path: CSV, sessionId: 'sess-A', suggestedName: 'ledger.csv' }]))
+  })
+
+  it('arrow keys, Tab, Enter, Home/End and Ctrl+Home move the selected cell, skipping hidden rows; typing in search is left alone', async () => {
+    const { getByTestId } = render(<Chat id="sess-A" />)
+
+    fireEvent.click(await viewButton(getByTestId('chat-sess-A')))
+    await waitFor(() => expect(q('td[data-cell="B7"]')?.textContent).toBe('76,749.50'))
+    await new Promise(r => setTimeout(r, 20))
+    expect(document.activeElement).toBe(q('[data-xv="grid"]')) // the grid has focus when the viewer opens
+
+    const key = (k: string, extra: Record<string, unknown> = {}) => fireEvent.keyDown(document.activeElement ?? document.body, { key: k, ...extra })
+    const sel = () => q('[data-xv="addr"]')?.textContent
+
+    key('ArrowDown')
+    expect(sel()).toBe('A2')
+    key('ArrowRight')
+    key('ArrowRight')
+    expect(sel()).toBe('C2')
+    expect(q('td.xv-sel')?.getAttribute('data-cell')).toBe('C2')
+    key('Tab')
+    expect(sel()).toBe('D2')
+    key('Tab', { shiftKey: true })
+    expect(sel()).toBe('C2')
+    fireEvent.click(q('td[data-cell="A8"]')!)
+    key('ArrowDown') // row 9 is hidden
+    expect(sel()).toBe('A8')
+    key('Home', { ctrlKey: true })
+    expect(sel()).toBe('A1')
+    key('End')
+    expect(sel()).toBe('F1')
+    key('Enter')
+    expect(sel()).toBe('F2')
+    expect(q('[data-xv="fx"]')).toBeTruthy()
+
+    // merged A1:D1: moving right from it leaves from its far edge; a jump onto a covered cell selects the range's top-left
+    key('Home', { ctrlKey: true })
+    key('ArrowRight')
+    expect(sel()).toBe('E1')
+    fireEvent.click(q('td[data-cell="C2"]')!)
+    key('ArrowUp', { ctrlKey: true })
+    expect(sel()).toBe('A1')
+    expect(q('td.xv-sel')?.getAttribute('data-cell')).toBe('A1')
+
+    const search = q('[data-xv="search"]') as HTMLInputElement
+
+    search.focus()
+    fireEvent.keyDown(search, { key: 'ArrowDown' })
+    expect(sel()).toBe('A1')
+  })
+
+  it('a chat whose marker appears a moment after the click still opens (no "which chat" refusal)', async () => {
+    const view = render(<Chat composer={false} id="sess-A" />)
+
+    fireEvent.click(await viewButton(view.getByTestId('chat-sess-A')))
+    await new Promise(r => setTimeout(r, 400))
+    view.rerender(<Chat id="sess-A" />)
+    await waitFor(() => expect(q('td[data-cell="B7"]')?.textContent).toBe('76,749.50'), { timeout: 5000 })
+    expect(calls.length).toBe(1)
+  })
+
+  it('after the row pager turns the page, arrows continue from that page', async () => {
+    const WIDE = '/workspace/out/wide.xlsx'
+
+    files['sess-A'][WIDE] = fx('synthetic-wide.xlsx')
+
+    const { getByTestId } = render(<Chat id="sess-A" path={WIDE} />)
+
+    fireEvent.click(await viewButton(getByTestId('chat-sess-A')))
+    await waitFor(() => expect(q('[data-xv="page-next"]')).toBeTruthy())
+    fireEvent.click(q('[data-xv="page-next"]')!)
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: 'ArrowDown' })
+    expect(q('[data-xv="addr"]')?.textContent).toBe('A502')
+    expect(q('[data-xv="rows"]')?.textContent).toMatch(/^Rows 501/)
+  })
+
+  it('a card reused for the same path in another chat while the viewer waits is refused, never read through the other chat', async () => {
+    const view = render(<Chat composer={false} id="sess-A" />)
+
+    fireEvent.click(await viewButton(view.getByTestId('chat-sess-A')))
+    await new Promise(r => setTimeout(r, 300))
+    act(() => focus('sess-B'))
+    view.rerender(<Chat id="sess-B" />)
+    await waitFor(() => expect(q('[data-xv="message"]')?.textContent).toMatch(/now in a different chat/), { timeout: 5000 })
+    expect(calls).toEqual([])
   })
 
   it('leaves every other file card alone', async () => {

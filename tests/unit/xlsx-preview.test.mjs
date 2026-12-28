@@ -54,7 +54,7 @@ test('generated close workbook: tabs, cached values, formats, formulas, missing 
   // a formula saved without a result is explicit, never blank and never recalculated
   assert.equal(s.missing, 1)
   assert.equal(s.cells.get('7,3').kind, 'missing')
-  assert.deepEqual(cellText(s.cells.get('7,3'), s), { color: null, missing: true, text: '—' })
+  assert.deepEqual(cellText(s.cells.get('7,3'), s), { color: null, missing: true, text: '=B7/B4' })
   // styles reach the viewer: bold title, solid header fill, theme-tinted fill, double bottom border, column widths, hidden row
   const xf = s.styles.xfs
   assert.equal(xf[s.cells.get('1,1').s].font.b, true)

@@ -43,7 +43,7 @@ const XV_CSS = `
 .estmere-xlsx td.xv-sel{outline:2px solid #1a73e8;outline-offset:-2px}
 .estmere-xlsx td.xv-hit{background-image:linear-gradient(rgba(255,214,0,.45),rgba(255,214,0,.45))}
 .estmere-xlsx td.xv-hit.xv-cur{background-image:linear-gradient(rgba(255,140,0,.6),rgba(255,140,0,.6))}
-.estmere-xlsx td.xv-missing{color:#8a5a00;font-style:italic;background-image:repeating-linear-gradient(45deg,rgba(255,193,7,.16) 0 6px,transparent 6px 12px)}
+.estmere-xlsx td.xv-missing{color:#8a5a00;font-style:italic;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:10pt;text-align:left!important;background-image:repeating-linear-gradient(45deg,rgba(255,193,7,.16) 0 6px,transparent 6px 12px)}
 .estmere-xlsx .xv-acct{display:flex;justify-content:space-between;white-space:pre}
 .estmere-xlsx .xv-tabs{display:flex;gap:2px;padding:4px 8px;border-top:1px solid var(--ui-stroke-tertiary,rgba(0,0,0,.12));overflow-x:auto;flex-shrink:0}
 .estmere-xlsx .xv-tab{border-radius:0 0 6px 6px;border-top:none;white-space:nowrap}
@@ -58,7 +58,7 @@ const xvRowPx = pt => Math.max(0, Math.round((pt ?? 15) * 4 / 3))
 /** The displayed text of one cell: {text, color, left?, right?, missing?}. */
 export function cellText(cell, sheet, date1904 = false) {
   if (!cell) return { color: null, text: '' }
-  if (cell.kind === 'missing') return { color: null, missing: true, text: '—' }
+  if (cell.kind === 'missing') return { color: null, missing: true, text: cell.f || '—' }
   if (cell.kind === 'blank') return { color: null, text: '' }
   if (cell.kind === 'e') return { color: null, text: String(cell.v) }
   if (cell.kind === 'd') return { color: null, text: String(cell.v) }
@@ -229,7 +229,7 @@ export function openViewer({ doc, download, load, name, onClose }) {
     const lines = [...(st.book?.notes ?? []), ...extra]
 
     if (s && !s.empty) {
-      if (s.missing) lines.push(`${s.missing} formula cell${s.missing === 1 ? ' has' : 's have'} no saved result (striped, shown as —). This preview never recalculates: open it in Excel to calculate.`)
+      if (s.missing) lines.push(`${s.missing} formula cell${s.missing === 1 ? ' has' : 's have'} no saved result: the file was saved without calculating it, so the striped cells show their formula. This preview never recalculates; open it in Excel (or have the agent recalculate it) to see the numbers.`)
       if (s.truncated) lines.push(`This sheet is very large: only its first ${s.cellCount.toLocaleString()} cells are shown. Download it for the rest.`)
       if (s.maxCol > XV_MAX_COLS) lines.push(`Only the first ${XV_MAX_COLS} columns are shown.`)
     }
@@ -432,13 +432,18 @@ export function openViewer({ doc, download, load, name, onClose }) {
 
       prev.disabled = st.page === 0
       next.disabled = st.page >= pages - 1
+      // the same destination rules as the keyboard (hidden rows skipped, a merged cell selects its top-left)
+      const pageSel = () => moveSel(0, 0, { c: st.sel?.c ?? 1, r: st.page * XV_PAGE_ROWS + 1 })
+
       prev.onclick = () => {
         st.page -= 1
+        pageSel()
         render()
         scroll.scrollTop = 0
       }
       next.onclick = () => {
         st.page += 1
+        pageSel()
         render()
         scroll.scrollTop = 0
       }
@@ -468,7 +473,7 @@ export function openViewer({ doc, download, load, name, onClose }) {
 
     if (!keepView) {
       st.page = 0
-      st.sel = null
+      st.sel = { c: 1, r: 1 } // A1 is selected when a sheet opens, as in Excel
       st.hits = []
       st.current = -1
     }
@@ -597,8 +602,121 @@ export function openViewer({ doc, download, load, name, onClose }) {
     scroll.querySelector('table')?.style && (scroll.querySelector('table').style.zoom = String(z / 100))
   }
 
+  // move the selected cell like Excel does (hidden rows and columns are skipped; crossing a 500-row page turns it)
+  function moveSel(dr, dc, abs = null) {
+    const sh = st.sheet
+
+    if (!sh || sh.empty) return
+
+    const maxRow = Math.max(1, sh.maxRow)
+    const maxCol = Math.max(1, Math.min(sh.maxCol, XV_MAX_COLS))
+    const hiddenRow = r => !!sh.rows.get(r)?.hidden
+    const hiddenCol = c => !!sh.cols.find(k => c >= k.min && c <= k.max)?.hidden
+    const mergeAt = (r, c) => sh.merges.find(g => r >= g.r1 && r <= g.r2 && c >= g.c1 && c <= g.c2) ?? null
+    let { c, r } = st.sel ?? { c: 1, r: 1 }
+
+    if (abs) ({ c = c, r = r } = abs)
+    else if (st.sel) {
+      // a move leaves a merged range from its far edge in the direction of travel
+      const m = mergeAt(r, c)
+      const fromR = m ? (dr > 0 ? m.r2 : dr < 0 ? m.r1 : r) : r
+      const fromC = m ? (dc > 0 ? m.c2 : dc < 0 ? m.c1 : c) : c
+
+      r = Math.min(maxRow, Math.max(1, fromR + dr))
+      c = Math.min(maxCol, Math.max(1, fromC + dc))
+    }
+
+    // step past hidden rows/columns in the direction of travel (back the other way at an edge); bounded, so an all-hidden sheet cannot loop
+    const step = (v, d, max, hidden) => {
+      let k = v
+
+      for (let n = 0; hidden(k) && n <= max; n++) {
+        if (k + (d || 1) >= 1 && k + (d || 1) <= max) k += d || 1
+        else break
+      }
+
+      for (let n = 0; hidden(k) && n <= max; n++) {
+        if (k - (d || 1) >= 1 && k - (d || 1) <= max) k -= d || 1
+        else break
+      }
+
+      return k
+    }
+
+    r = step(r, Math.sign(dr), maxRow, hiddenRow)
+    c = step(c, Math.sign(dc), maxCol, hiddenCol)
+
+    // every destination is a drawn cell: a cell covered by a merged range selects the range's top-left cell
+    const m = mergeAt(r, c)
+
+    if (m) {
+      r = m.r1
+      c = m.c1
+    }
+
+    st.sel = { c, r }
+
+    const page = Math.floor((r - 1) / XV_PAGE_ROWS)
+
+    if (page !== st.page) {
+      st.page = page
+      render()
+    } else {
+      scroll.querySelector('td.xv-sel')?.classList.remove('xv-sel')
+      scroll.querySelector(`td[data-cell="${colName(c)}${r}"]`)?.classList.add('xv-sel')
+    }
+
+    describe(r, c)
+    scroll.querySelector(`td[data-cell="${colName(c)}${r}"]`)?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
+  }
+
+  const XV_NAV = {
+    ArrowDown: [1, 0],
+    ArrowLeft: [0, -1],
+    ArrowRight: [0, 1],
+    ArrowUp: [-1, 0],
+    End: null,
+    Enter: [1, 0],
+    Home: null,
+    PageDown: [20, 0],
+    PageUp: [-20, 0],
+    Tab: [0, 1]
+  }
+
   function onKey(e) {
     if (st.closed) return
+
+    const inSearch = e.target === search
+
+    // the viewer is modal: arrows drive the grid unless the person is typing in a text field
+    const typing = inSearch || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName ?? '') || e.target?.isContentEditable === true
+
+    if (!typing && !e.altKey && Object.prototype.hasOwnProperty.call(XV_NAV, e.key)) {
+      if (e.target?.tagName === 'BUTTON' && (e.key === 'Enter' || e.key === 'Tab')) return
+
+      e.preventDefault()
+      e.stopPropagation()
+
+      const sh = st.sheet
+      const mod = e.ctrlKey || e.metaKey
+
+      if (e.key === 'Home') moveSel(0, 0, mod ? { c: 1, r: 1 } : { c: 1 })
+      else if (e.key === 'End') moveSel(0, 0, mod ? { c: Math.min(sh?.maxCol ?? 1, XV_MAX_COLS), r: sh?.maxRow ?? 1 } : { c: Math.min(sh?.maxCol ?? 1, XV_MAX_COLS) })
+      else if (mod && e.key.startsWith('Arrow')) {
+        const [dr, dc] = XV_NAV[e.key]
+
+        moveSel(0, 0, dr ? { r: dr > 0 ? sh?.maxRow ?? 1 : 1 } : { c: dc > 0 ? Math.min(sh?.maxCol ?? 1, XV_MAX_COLS) : 1 })
+      } else {
+        const [dr, dc] = XV_NAV[e.key]
+
+        moveSel(e.shiftKey && (e.key === 'Tab' || e.key === 'Enter') ? -dr : dr, e.shiftKey && (e.key === 'Tab' || e.key === 'Enter') ? -dc : dc)
+      }
+
+      scroll.focus?.({ preventScroll: true })
+
+      return
+    }
+
     if (e.key === 'Escape') {
       e.stopPropagation()
       e.preventDefault()
@@ -676,13 +794,15 @@ export function openViewer({ doc, download, load, name, onClose }) {
     td.classList.add('xv-sel')
     st.sel = { c, r: Number(m[2]) }
     describe(st.sel.r, c)
+    scroll.focus?.({ preventScroll: true })
   })
 
   message('Reading…')
 
   const ready = read(false)
 
-  setTimeout(() => search.focus?.(), 0)
+  // the grid has focus, so arrow keys work at once (Ctrl/Cmd+F goes to search)
+  setTimeout(() => scroll.focus?.({ preventScroll: true }), 0)
 
   return { close, ready, refresh: () => read(true), root, state: () => ({ ...st }) }
 }

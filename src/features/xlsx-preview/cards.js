@@ -18,6 +18,8 @@ import { openViewer } from './viewer.js'
 import { XlsxError } from './zip.js'
 
 export const XP_MAX_BYTES = 25 * 1024 * 1024
+const XP_SETTLE_MS = 2500
+const XP_SETTLE_STEP_MS = 150
 const XP_EXT = /\.(xlsx|xlsm|csv|tsv)$/i
 const XP_TEXT = /\.(csv|tsv)$/i
 export const XP_MARK = 'data-estmere-xlsx-session'
@@ -262,6 +264,15 @@ export function installCardButtons({ doc, MutationObserverImpl, onOpen, log = ()
 /** Open one card's workbook in the viewer, scoped to the card's chat. The chat, its route and the card's file are checked again before every read and save
  *  (Refresh, Download): if focus moved to another chat, or the card now shows another file, nothing is read. */
 export function openCard({ card, path, doc, host, desk, notify = () => {} }) {
+  // Pinned at the click: the chat whose marker the card had, or (marker not drawn yet) the chat that was focused. Every later read is held to it, so a card
+  // Desktop reuses for the same path in another chat, or a focus change while waiting, can never turn into a read of another chat's file.
+  const get = atom => (atom && typeof atom.get === 'function' ? atom.get() : undefined)
+  const st0 = host?.state ?? {}
+  const clickChat = sessionOfCard(card, doc.body)
+  const clickFocus = [get(st0.focusedStoredSessionId), get(st0.focusedSessionId), get(st0.activeSessionId)].filter(Boolean)
+  let pinned = clickChat?.sid ?? null
+  let closed = false
+
   const resolve = () => {
     const now = currentCard(card)
 
@@ -270,12 +281,31 @@ export function openCard({ card, path, doc, host, desk, notify = () => {} }) {
     const chat = sessionOfCard(card, doc.body)
 
     if (!chat) throw new XlsxError('no-chat', 'Which chat this file belongs to is not clear here, so it was not opened. Click into that chat and try again.')
+    if (pinned ? chat.sid !== pinned : !clickFocus.some(id => id === chat.sid || id === chat.runtime)) {
+      throw new XlsxError('moved', 'This card is now in a different chat. Close this and click View on it again.')
+    }
 
     const route = routeForSession(host, chat)
 
     if (!route) throw new XlsxError('no-route', 'Click inside that chat first, then View again (it is not the focused chat, or its server is not known yet).')
 
+    pinned = chat.sid
+
     return { route, sid: chat.sid }
+  }
+
+  // Right after a chat opens, Desktop can draw the file card before the chat's composer (and its marker) settles. Ask again for a moment before refusing.
+  const resolveSoon = async () => {
+    for (let waited = 0; ; waited += XP_SETTLE_STEP_MS) {
+      if (closed) throw new XlsxError('closed', 'Closed.')
+
+      try {
+        return resolve()
+      } catch (error) {
+        if (waited >= XP_SETTLE_MS || error?.code === 'changed' || error?.code === 'moved') throw error
+        await new Promise(r => setTimeout(r, XP_SETTLE_STEP_MS))
+      }
+    }
   }
 
   let lastBytes = null
@@ -293,13 +323,16 @@ export function openCard({ card, path, doc, host, desk, notify = () => {} }) {
       return saveOriginal({ desk, doc, lastBytes, path, ...where })
     },
     load: async () => {
-      const got = await loadWorkbook({ desk, path, ...resolve() })
+      const got = await loadWorkbook({ desk, path, ...(await resolveSoon()) })
 
       lastBytes = got.bytes
 
       return got
     },
-    name: xpBase(path)
+    name: xpBase(path),
+    onClose: () => {
+      closed = true
+    }
   })
 
   viewer.ready.catch(error => notify(error))
