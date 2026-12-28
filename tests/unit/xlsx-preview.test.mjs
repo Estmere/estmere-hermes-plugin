@@ -389,3 +389,31 @@ test('csv: a .csv/.tsv card gets the button; the read goes through the same chat
   assert.deepEqual(calls, [{ connectionId: 'c', path: '/api/fs/read-data-url?path=%2Fw%2Fout%2Fledger.csv&session_id=s-1', profile: 'lead' }])
   assert.equal((await got.workbook.sheet(0)).cells.get('1,1').v, 'Account')
 })
+
+test('csv review fixes: quote-aware delimiter choice, cap keeps parsed fields, short files, no slow alignment check, big single field', async () => {
+  const { openDelimited, parseDelimited, sniffDelimiter } = await import('../../src/features/xlsx-preview/csv.js')
+
+  assert.equal(sniffDelimiter('id,"a;b;c;d"\n1,"x;y;z;w"\n'), ',')
+  assert.equal(sniffDelimiter('"memo\ntext";amount\nfoo;123\nbar;567\n'), ';')
+  assert.deepEqual(parseDelimited('id,"a;b"\n', ',').rows, [['id', 'a;b']])
+
+  const capped = parseDelimited(`${'x,'.repeat(400000)}x`, ',', 400000)
+
+  assert.equal(capped.truncated, true)
+  assert.equal(capped.rows.flat().length, 400000)
+
+  const edge = parseDelimited('a,b,', ',', 2)
+
+  assert.equal(edge.truncated, true)
+  assert.deepEqual(edge.rows, [['a', 'b']])
+  assert.deepEqual(parseDelimited('a,b,\n', ',').rows, [['a', 'b', '']])
+  assert.deepEqual(parseDelimited('a,"b ""q"" c",d\r\ne,f,g', ',').rows, [['a', 'b "q" c', 'd'], ['e', 'f', 'g']])
+
+  for (const short of ['P', 'PK']) assert.equal((await openDelimited(new TextEncoder().encode(short), '/w/a.csv').sheet(0)).cells.get('1,1').v, short)
+
+  const t = Date.now()
+
+  await openDelimited(new TextEncoder().encode(`a\t${' '.repeat(64000)}x\n`), '/w/a.tsv').sheet(0)
+  await openDelimited(new TextEncoder().encode('y'.repeat(4 * 1024 * 1024)), '/w/a.tsv').sheet(0)
+  assert.ok(Date.now() - t < 1500, `took ${Date.now() - t} ms`)
+})
