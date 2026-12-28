@@ -432,10 +432,8 @@ export function openViewer({ doc, download, load, name, onClose }) {
 
       prev.disabled = st.page === 0
       next.disabled = st.page >= pages - 1
-      const pageSel = () => {
-        st.sel = { c: st.sel?.c ?? 1, r: st.page * XV_PAGE_ROWS + 1 }
-        describe(st.sel.r, st.sel.c)
-      }
+      // the same destination rules as the keyboard (hidden rows skipped, a merged cell selects its top-left)
+      const pageSel = () => moveSel(0, 0, { c: st.sel?.c ?? 1, r: st.page * XV_PAGE_ROWS + 1 })
 
       prev.onclick = () => {
         st.page -= 1
