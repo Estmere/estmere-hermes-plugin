@@ -4319,7 +4319,8 @@ function createStore({ request, routes = async () => [], activeRoute = () => ACT
 // plus a small observer that hides the empty frame the app's card stack leaves behind (marked `data-estmere-replaced`, so one `[data-estmere-replaced]` rule
 // does it). Both come from attributes the Desktop puts on its own approval card (`data-slot`, `data-request-id`, and on its stack `data-approval-stack`, `data-session-id`). A rule for a request
 // that is not on screen matches nothing. A drawn card's claim goes when it unmounts; a QuickBooks write stays hidden by the store's fail safe until it is
-// answered here or leaves the pending list. It never clicks, answers or removes the native card: only `display`.
+// answered here or leaves the pending list. It never clicks, answers or removes the native card: only `display`, and `inert` on the hidden card so the
+// Desktop's Enter/Escape approval keys cannot press it either (an inert this hider set is removed again when the card is released).
 //
 // If a Desktop update renames those attributes, the rules stop matching and the native card simply stays visible beside the Estmere card or fail-safe panel
 // until this file is updated (it fails open: a native limitation, not fixable from a plugin). The same holds after the plugin is unloaded. It cannot hide
@@ -4342,6 +4343,8 @@ function installNativeHider({ store, marker = 'data-estmere-replaced', document:
   style.setAttribute('data-estmere-hide-native', '')
   doc.head.appendChild(style)
 
+  const owned = `${marker}-inert` // cards this hider made inert (so a release never clears an inert the app set itself, or another hider's)
+
   const frames = () => {
     // The stack frame around a taken-over card: hidden only when every card in that frame is taken over.
     const taken = new Set(store.claimed().map(c => `${c.sessionId}\u0000${c.requestId}`))
@@ -4352,6 +4355,22 @@ function installNativeHider({ store, marker = 'data-estmere-replaced', document:
       const allTaken = cards.length > 0 && cards.every(card => taken.has(`${sid}\u0000${card.getAttribute('data-request-id') || ''}`))
 
       stack.toggleAttribute(marker, allTaken)
+
+      // Review of 01bc115 (P1): `display: none` does not stop the Desktop's global Enter key (lib/keybinds/approval-keys.ts clicks the first
+      // `[data-approval-run]` of the active stack that is not inside `[inert]`). A hidden native card is also made inert, so no key can approve it.
+      for (const card of cards) {
+        const mine = card.hasAttribute(owned)
+
+        if (taken.has(`${sid}\u0000${card.getAttribute('data-request-id') || ''}`)) {
+          if (!card.hasAttribute('inert')) {
+            card.setAttribute('inert', '')
+            card.setAttribute(owned, '')
+          }
+        } else if (mine) {
+          card.removeAttribute('inert')
+          card.removeAttribute(owned)
+        }
+      }
     }
   }
 
@@ -4374,6 +4393,10 @@ function installNativeHider({ store, marker = 'data-estmere-replaced', document:
     style.remove()
 
     for (const stack of doc.querySelectorAll(STACK)) stack.removeAttribute(marker)
+    for (const card of doc.querySelectorAll(`[${owned}]`)) {
+      card.removeAttribute('inert')
+      card.removeAttribute(owned)
+    }
   }
 }
 
