@@ -581,3 +581,19 @@ test('calc review fixes: grid bounds, strict number text, COUNT direct args, 15-
   assert.equal(s.cells.get('2,3').v, 11)
   assert.equal(s.cells.get('3,3').v, 21)
 })
+
+test('calc round 2: non-finite number text and aggregate overflow never become numbers; an out-of-grid shared name is not shifted into a cell', async () => {
+  const v = await calcSheet({ A1: '=1/"1e999"', A2: '=COUNT("1e999")', A3: '=IF(SUM(1E308,1E308)>0,100,0)', A4: '=AVERAGE(1E308,1E308)' })
+
+  assert.equal(v('A1'), '#VALUE!')
+  assert.equal(v('A2'), 'FORMULA') // declined, not counted
+  assert.equal(v('A3'), '#NUM!')
+  assert.equal(v('A4'), '#NUM!')
+
+  const { calculateMissing } = await import('../../src/features/xlsx-preview/calc.js')
+  const s = parseSheet('<worksheet><sheetData><row r="1"><c r="A1"><v>42</v></c><c r="B1"><f t="shared" ref="B1:B2" si="0">a0+100</f></c></row><row r="2"><c r="B2"><f t="shared" si="0"/></c></row></sheetData></worksheet>')
+
+  calculateMissing(s)
+  assert.equal(s.cells.get('1,2').kind, 'missing')
+  assert.equal(s.cells.get('2,2').kind, 'missing')
+})

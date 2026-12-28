@@ -163,12 +163,24 @@ const calcNum = v => {
 
   const s = String(v).trim()
 
-  if (CALC_PLAIN_NUMBER.test(s)) return Number(s)
+  if (CALC_PLAIN_NUMBER.test(s)) {
+    const n = Number(s)
+
+    if (!Number.isFinite(n)) throw new CalcError('#VALUE!')
+
+    return n
+  }
   // text Excel might read as a number in some locale or format (20%, $5, 1,000, a date): not guessed
   if (/\d/.test(s)) unsupported()
   throw new CalcError('#VALUE!')
 }
-const calcIsNumberText = v => typeof v === 'string' && CALC_PLAIN_NUMBER.test(v.trim())
+// every intermediate number stays finite, as in Excel: an overflow is #NUM! before anything downstream uses it
+const calcFinite = n => {
+  if (!Number.isFinite(n)) throw new CalcError('#NUM!')
+
+  return n
+}
+const calcIsNumberText = v => typeof v === 'string' && CALC_PLAIN_NUMBER.test(v.trim()) && Number.isFinite(Number(v.trim()))
 // a number turned into text by a formula: up to 15 significant digits, as Excel does; a size that Excel would write in E notation is not guessed
 function calcNumText(n) {
   if (n === 0) return '0'
@@ -384,13 +396,13 @@ export function calculateMissing(sheet) {
         if (fn === 'ABS') {
           if (args.length !== 1) unsupported()
 
-          return Math.abs(calcNum(ev(args[0], depth)))
+          return Math.abs(calcNum(ev(args[0], depth)))  // (finite in, finite out)
         }
 
         if (fn === 'ROUND') {
           if (args.length !== 2) unsupported()
 
-          return calcRound(calcNum(ev(args[0], depth)), calcNum(ev(args[1], depth)))
+          return calcFinite(calcRound(calcNum(ev(args[0], depth)), calcNum(ev(args[1], depth))))
         }
 
         if (!args.length) unsupported()
@@ -398,12 +410,12 @@ export function calculateMissing(sheet) {
         const nums = []
 
         for (const a of args) each(a, depth, v => nums.push(v), fn === 'COUNT')
-        if (fn === 'SUM') return nums.reduce((s, v) => s + v, 0)
+        if (fn === 'SUM') return calcFinite(nums.reduce((s, v) => s + v, 0))
         if (fn === 'COUNT') return nums.length
         if (fn === 'AVERAGE') {
           if (!nums.length) throw new CalcError('#DIV/0!')
 
-          return nums.reduce((s, v) => s + v, 0) / nums.length
+          return calcFinite(nums.reduce((s, v) => s + v, 0) / nums.length)
         }
 
         if (fn === 'MIN') return nums.length ? Math.min(...nums) : 0

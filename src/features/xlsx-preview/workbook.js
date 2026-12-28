@@ -231,6 +231,13 @@ function xwShift(formula, dr, dc) {
 
       for (const k of m[2].toUpperCase()) c = c * 26 + (k.charCodeAt(0) - 64)
 
+      // past Excel's grid it is a defined name, not a cell: left as written (the preview then declines it)
+      if (c > 16384 || Number(m[4]) < 1 || Number(m[4]) > 1048576) {
+        out += m[0]
+        i += m[0].length
+        continue
+      }
+
       const col = m[1] ? c : c + dc
       const row = m[3] ? Number(m[4]) : Number(m[4]) + dr
 
