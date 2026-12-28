@@ -10145,6 +10145,8 @@ function installCardButtons({ doc, MutationObserverImpl, onOpen, log = () => {} 
   if (!doc?.body || !MutationObserverImpl) return () => {}
 
   const buttons = new WeakMap() // card -> its View button
+  const owners = new WeakMap() // View button -> its card
+  const lastAfter = new WeakMap() // shared host (a file-only message's edit button) -> the last View put after it, so order follows the chips
   let scheduled = null
   const makeButton = (card, className, tag = 'button') => {
     const btn = doc.createElement(tag)
@@ -10174,6 +10176,7 @@ function installCardButtons({ doc, MutationObserverImpl, onOpen, log = () => {} 
       if (event.key === 'Enter' || event.key === ' ') go(event)
     })
     buttons.set(card, btn)
+    owners.set(btn, card)
 
     return btn
   }
@@ -10186,6 +10189,13 @@ function installCardButtons({ doc, MutationObserverImpl, onOpen, log = () => {} 
         buttons.get(card)?.remove()
         card.removeAttribute(XP_DONE)
       }
+    }
+
+    // a button whose chip or card is gone (Desktop replaced it) goes too
+    for (const btn of doc.querySelectorAll('[data-estmere-xlsx-open]')) {
+      const card = owners.get(btn)
+
+      if (!card || !card.isConnected || buttons.get(card) !== btn) btn.remove()
     }
 
     for (const span of doc.querySelectorAll('span[title]')) {
@@ -10207,7 +10217,18 @@ function installCardButtons({ doc, MutationObserverImpl, onOpen, log = () => {} 
       const host = chip.parentElement?.closest?.('button,[role="button"]') ?? chip
       const btn = makeButton(chip, 'estmere-xlsx-chip-view', 'span')
 
-      host.insertAdjacentElement('afterend', btn)
+      if (host !== chip) {
+        // several files share the message's edit button: each View names its file, in the chips' order
+        const name = xpBase(xpChipPath(chip))
+
+        btn.textContent = `View ${name}`
+        btn.title = `Open ${name} read-only`
+
+        const prev = lastAfter.get(host)
+
+        ;(prev && prev.isConnected ? prev : host).insertAdjacentElement('afterend', btn)
+        lastAfter.set(host, btn)
+      } else host.insertAdjacentElement('afterend', btn)
     }
   }
   const schedule = () => {

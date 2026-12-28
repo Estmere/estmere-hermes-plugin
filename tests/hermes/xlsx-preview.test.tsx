@@ -426,6 +426,30 @@ describe('xlsx preview in the real Desktop pieces', () => {
     expect(calls).toEqual([{ ...ROUTE, path: `/api/fs/read-data-url?path=${encodeURIComponent(UP)}&session_id=sess-A` }])
   })
 
+  it('several uploads in one file-only message: one named View per file, in order; a removed chip takes its View with it', async () => {
+    const A = '/home/member/.hermes/attachments/a.xlsx'
+    const B = '/home/member/.hermes/attachments/b.csv'
+
+    files['sess-A'][A] = fx('synthetic-close.xlsx')
+    files['sess-A'][B] = fx('synthetic.csv')
+
+    const Msg = ({ refs }: { refs: string[] }) => (
+      <div data-chat-surface="" data-testid="chat-sess-A">
+        <button data-slot="edit" type="button"><DirectiveContent text={refs.map(r => `@file:${r}`).join(' ')} /></button>
+        <ComposerTopSlot sessionId="sess-A" />
+      </div>
+    )
+    const view = render(<Msg refs={[A, B]} />)
+    const chat = view.getByTestId('chat-sess-A')
+
+    await waitFor(() => expect(chat.querySelectorAll('[data-estmere-xlsx-open]').length).toBe(2))
+    expect([...chat.querySelectorAll('[data-estmere-xlsx-open]')].map(b => b.textContent)).toEqual(['View a.xlsx', 'View b.csv'])
+    expect(chat.querySelector('button[data-slot="edit"] [data-estmere-xlsx-open]')).toBeNull()
+
+    view.rerender(<Msg refs={[A]} />)
+    await waitFor(() => expect([...chat.querySelectorAll('[data-estmere-xlsx-open]')].map(b => b.textContent)).toEqual(['View a.xlsx']))
+  })
+
   it('columns resize with a mouse drag (fallback path) and with Alt+arrow on the selected cell', async () => {
     const { getByTestId } = render(<Chat id="sess-A" />)
 
