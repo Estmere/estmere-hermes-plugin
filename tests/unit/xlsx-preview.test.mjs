@@ -447,3 +447,17 @@ test('parser: an escaped bracket inside a table column name does not end the ref
 
   assert.equal(s.cells.get('2,1').f, "=SUM(Table1[[Cost '[USD]])+B2")
 })
+
+test('number formats: sign ownership in conditional formats, automatic minus with an accounting fill, masks only for plain whole-number placeholders', () => {
+  const t = (v, c) => formatValue(v, c).text
+
+  assert.equal(t(-5, '[>=0]0.00;[Red]-0.00'), '-5.00')
+  assert.equal(t(-0.001, '[>=0]0.00;[Red]-0.00'), '-0.00')
+  assert.equal(t(-5, '[>=0]0.00;(0.00)'), '(5.00)')
+  assert.equal(t(-500, '[>=1000]#,##0,"K";0'), '-500')
+  assert.equal(t(-500, '[>100]0;[<-100]0;0.00'), '500')
+  assert.equal(t(-0.001, '#,##0;(#,##0)'), '(0)')
+  assert.deepEqual([formatValue(-0.001, '$* 0.00').left, formatValue(-0.001, '$* 0.00').right], ['-$', '0.00'])
+  assert.equal(t(1234567, '#,##0""000'), '1,234,567')
+  assert.equal(t(12345678, '#,##0-000'), '12,345,678')
+})

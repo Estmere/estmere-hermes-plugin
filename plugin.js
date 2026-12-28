@@ -7589,7 +7589,8 @@ function nfNumber(value, sec) {
   // any extra leading digits going before the first placeholder (as Excel does)
   const inner = first >= 0 ? sec.toks.slice(first, last + 1) : []
 
-  if (inner.some(t => t.t === 'lit') && !inner.some(t => t.t === 'num' && /[.E/%]/.test(t.v)) && !inner.some(t => t.t === 'fill' || t.t === 'date')) {
+  // only plain zero/#/? masks with real separators: grouping or scaling commas, decimals, empty literals keep the ordinary path
+  if (inner.some(t => t.t === 'lit' && t.v !== '') && !inner.some(t => t.t === 'lit' && t.v === '') && !inner.some(t => t.t === 'num' && /[.E/%,]/.test(t.v)) && !inner.some(t => t.t === 'fill' || t.t === 'date')) {
     const digits = body.replace(/\D/g, '')
     let d = digits.length - 1
     let laid = ''
@@ -7749,7 +7750,10 @@ function formatValue(value, code, opts = {}) {
       const hit = secs.slice(0, 3).find(s => nfTest(s.cond, value) === true)
 
       sec = hit ?? secs.slice(0, 3).find(s => !s.cond) ?? secs[0]
+      // a section for values below a bound ([<0], [<=-100]) draws its own sign; so does any section that writes its own - or ( (never a double sign).
+      // Otherwise a negative keeps its minus, so a fallback section never hides that a number is negative.
       if (hit && /</.test(hit.cond.op)) showMinus = false
+      if (sec.toks.some(t => t.t === 'lit' && /[-(]/.test(t.v))) showMinus = false
     } else if (value < 0 && secs.length >= 2) {
       sec = secs[1]
       showMinus = false
@@ -7776,8 +7780,9 @@ function formatValue(value, code, opts = {}) {
     const firstNum = sec.toks.findIndex(t => t.t === 'num')
 
     // a fill (`* `, accounting formats) pushes what follows it to the right edge of the cell: hand the two sides back separately
-    if (fillAt >= 0 && (firstNum < 0 || fillAt < firstNum) && !minus) {
-      const left = sec.toks.slice(0, fillAt).map(t => (t.t === 'lit' ? t.v : '')).join('')
+    if (fillAt >= 0 && (firstNum < 0 || fillAt < firstNum)) {
+      // an automatic minus goes at the left edge with what precedes the fill (Excel: "-$      0.00")
+      const left = minus + sec.toks.slice(0, fillAt).map(t => (t.t === 'lit' ? t.v : '')).join('')
 
       if (text.startsWith(left)) return { color: sec.color, left, right: text.slice(left.length), text }
     }

@@ -58,21 +58,62 @@ const isDate = f => /(^|[^"\\])[ymdhs]/i.test(f.replace(/"[^"]*"/g, '').replace(
 // Excel shows these as below (checked against Excel); SSF differs, ours matches Excel.
 const KNOWN = [
   // Excel rounds what it shows from the value at 15 significant digits, half away from zero: 1.005 -> 1.01, 5.35 -> 5.4, -28.35 -> -28.4 (SSF rounds the
-  // binary value: 1.00, 5.3, -28.3). Only a value that is an exact tie at the shown precision qualifies.
-  { why: '15-digit rounding', when: (f, v) => tie15(f, v) },
-  // Excel rounds half away from zero: -0.5 with "0" is -1, -1234.5 is -1235 (SSF rounds toward even/zero)
-  { why: 'half away from zero', when: (f, v, ours, ssf) => Number.isInteger(Math.abs(v) * 2) && !Number.isInteger(v) && /^[^.]*$/.test(f) },
+  // binary value: 1.00, 5.3, -28.3). Only an exact tie at the shown precision, and only when the two outputs differ by one in the last shown digit, ours up.
+  { why: '15-digit rounding', when: (f, v, ours, ssf) => tie15(f, v) && oneUp(ours, ssf) },
   // Excel fills a date or time it cannot show (negative, or past 31 Dec 9999) with #### (SSF: empty)
   { why: 'date out of range', when: (f, v, ours, ssf) => (v < 0 || v >= 2958466) && isDate(f) && ours === '#######' && ssf === '' },
-  // Excel's engineering notation rounds into the next group: 999.995 with ##0.0E+0 is 1.0E+3 (SSF: 1000.E+0)
-  { why: 'engineering notation', when: (f, v, ours, ssf) => /E\+/.test(f) && /\.E/.test(ssf) },
-  // patterned whole numbers (00000-0000, (000) 000-0000): Excel keeps the minus of a negative and puts digits that overflow the pattern in front;
-  // SSF drops both (-1 -> 00000-0001, 1e9 -> 00000-0000) and loses a placeholder on negatives ((000) -> (00))
-  { why: 'patterned minus/overflow', when: (f, v, ours, ssf) => /[0#?][^0#?.,%E;]+[0#?]/.test(f.split(';')[0]) && (ours === `-${ssf}` || (ours.length > ssf.length && ours.endsWith(ssf.replace(/^0+/, ''))) || (v < 0 && ssf.replace(/\D/g, '').length < ours.replace(/\D/g, '').length)) },
-  // a negative value that rounds to zero keeps its minus in Excel (-0.00); SSF drops it for some codes and keeps it for others
-  { why: 'negative zero', when: (f, v, ours, ssf) => v < 0 && ours.startsWith('-') && ours.slice(1) === ssf && !/[1-9]/.test(ssf) }
+  // Excel's engineering notation carries into the next group (SSF: 1000.E+0): the one case in the grid, pinned
+  { why: 'engineering notation', when: (f, v, ours) => f === '##0.0E+0' && v === 999.995 && ours === '1.0E+3' },
+  // patterned whole numbers: ours must equal an independent lay-out (sign, rounded digits, overflow in front); SSF drops the minus and the overflow
+  { why: 'patterned mask', when: (f, v, ours) => f in MASKS && ours === MASKS[f](v) },
+  // a negative value that rounds to zero keeps its minus in Excel (-0.00); SSF drops it for some codes: ours is exactly "-" + SSF's zero
+  { why: 'negative zero', when: (f, v, ours, ssf) => v < 0 && !isDate(f) && ours === `-${ssf}` && /0/.test(ssf) && !/[1-9]/.test(ssf) && f.split(';').length < 2 }
 ]
 
+// an independent lay-out of a whole number into a fixed mask
+const lay = mask => v => {
+  const digits = String(Math.round(Math.abs(v) * (1 + 1e-15)))
+  const slots = mask.replace(/[^0]/g, '').length
+  const padded = digits.padStart(slots, '0')
+  let k = padded.length - slots
+  let out = padded.slice(0, k)
+
+  for (const ch of mask) out += ch === '0' ? padded[k++] : ch
+
+  return (v < 0 ? '-' : '') + out
+}
+const MASKS = { '(000) 000-0000': lay('(000) 000-0000'), '000-00-0000': lay('000-00-0000'), '00000-0000': lay('00000-0000') }
+// the two outputs have the same shape and ours is one more in its last digit (a tie rounded up instead of down)
+const oneUp = (ours, ssf) => {
+  // SSF may also lose the sign of a negative tie it rounded to zero (-0.5 with "0": ours -1, SSF 0)
+  if (ours.startsWith('-') && !ssf.startsWith('-') && !/[1-9]/.test(ssf)) ours = ours.slice(1)
+
+  const [om, oe = ''] = ours.split('E')
+  const [sm, se = ''] = ssf.split('E')
+
+  if (oe !== se || om.replace(/\d/g, '0') !== sm.replace(/\d/g, '0')) return false
+
+  const a = om.replace(/\D/g, '')
+  const b = sm.replace(/\D/g, '')
+
+  return a.length >= 1 && BigInt(a) - BigInt(b) === 1n
+}
+
+
+test('the KNOWN rules reject wrong output (they excuse only the exact Excel behaviour, never a bad value)', () => {
+  const accepts = (f, v, ours, ssf) => KNOWN.some(rule => rule.when(f, v, norm(ours), norm(ssf)))
+
+  assert.equal(accepts('m/d/yyyy', -0.5, 'BAD', ''), false)
+  assert.equal(accepts('0%', 0.5, 'BAD', '50%'), false)
+  assert.equal(accepts('0.00', 1.005, 'BAD', '1.00'), false)
+  assert.equal(accepts('0.00', 1.005, '1.02', '1.00'), false)
+  assert.equal(accepts('##0.0E+0', 999.995, 'BAD', '1000.E+0'), false)
+  assert.equal(accepts('(000) 000-0000', -1, '9999999999', '-(00) 000-0001'), false)
+  assert.equal(accepts('00000-0000', 1e9, '999999-0000', '00000-0000'), false)
+  assert.equal(accepts('m/d/yyyy', -1, '-', ''), false)
+  assert.equal(accepts('0.00', 1.005, '1.01', '1.00'), true)
+  assert.equal(accepts('00000-0000', 1e9, '100000-0000', '00000-0000'), true)
+})
 
 test('number formats agree with SheetJS (SSF) on a grid of formats x values, apart from known cases where Excel differs from SSF', () => {
   const unexplained = []
