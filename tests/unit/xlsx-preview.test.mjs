@@ -52,9 +52,12 @@ test('generated close workbook: tabs, cached values, formats, formulas, missing 
   assert.equal(s.cells.get('7,2').f, '=SUM(B4:B6)')
   assert.equal(s.cells.get('6,3').f, '=B6/$B$4')
   // a formula saved without a result is explicit, never blank and never recalculated
-  assert.equal(s.missing, 1)
-  assert.equal(s.cells.get('7,3').kind, 'missing')
-  assert.deepEqual(cellText(s.cells.get('7,3'), s), { color: null, missing: true, text: '=B7/B4' })
+  // C7 (=B7/B4) was saved without a result: the preview calculates it and marks it
+  assert.equal(s.missing, 0)
+  assert.equal(s.calculated, 1)
+  assert.equal(s.cells.get('7,3').calc, true)
+  assert.equal(shown(s, 'C7'), '61.40%')
+  assert.equal(cellText(s.cells.get('7,3'), s).calc, true)
   // styles reach the viewer: bold title, solid header fill, theme-tinted fill, double bottom border, column widths, hidden row
   const xf = s.styles.xfs
   assert.equal(xf[s.cells.get('1,1').s].font.b, true)
@@ -417,4 +420,112 @@ test('csv review fixes: quote-aware delimiter choice, cap keeps parsed fields, s
   await openDelimited(new TextEncoder().encode(`a\t${' '.repeat(64000)}x\n`), '/w/a.tsv').sheet(0)
   await openDelimited(new TextEncoder().encode('y'.repeat(4 * 1024 * 1024)), '/w/a.tsv').sheet(0)
   assert.ok(Date.now() - t < 1500, `took ${Date.now() - t} ms`)
+})
+
+
+// -- formulas saved without a result, calculated by the preview (0.1.29) ---------------------------------------------------------------------------------
+
+const calcSheet = async (cells, extra = {}) => {
+  const { calculateMissing } = await import('../../src/features/xlsx-preview/calc.js')
+  const map = new Map()
+  let missing = 0
+
+  for (const [ref, v] of Object.entries(cells)) {
+    const { c, r } = parseRef(ref)
+
+    if (typeof v === 'string' && v.startsWith('=')) {
+      map.set(`${r},${c}`, { f: v, kind: 'missing', s: 0, v: null })
+      missing++
+    } else if (v && typeof v === 'object') map.set(`${r},${c}`, { f: null, s: 0, ...v })
+    else map.set(`${r},${c}`, { f: null, kind: typeof v === 'number' ? 'n' : typeof v === 'boolean' ? 'b' : 's', s: 0, v })
+  }
+
+  const sheet = { cells: map, missing, styles: { xfs: [] }, ...extra }
+
+  calculateMissing(sheet)
+
+  return ref => {
+    const { c, r } = parseRef(ref)
+    const cell = map.get(`${r},${c}`)
+
+    return cell?.kind === 'missing' ? 'FORMULA' : cell?.kind === 'e' ? cell.v : cell?.v
+  }
+}
+
+test('calc: the generated forecast (no saved results) is fully calculated', async () => {
+  const v = await calcSheet({ B2: 10500, C2: 10400, D2: '=C2-B2', B3: 10750, C3: 10700, D3: '=C3-B3', B14: '=SUM(B2:B3)', C14: '=SUM(C2:C3)', D14: '=C14-B14' })
+
+  assert.equal(v('D2'), -100)
+  assert.equal(v('D3'), -50)
+  assert.equal(v('B14'), 21250)
+  assert.equal(v('D14'), -150)
+})
+
+test('calc: operators and precedence as Excel', async () => {
+  const v = await calcSheet({ A1: 2, A2: '=-A1^2', A3: '=2+3*4', A4: '=(2+3)*4', A5: '=10%', A6: '="a"&A1&TRUE', A7: '=A1>1', A8: '="b">"A"', A9: '=1/0', A10: '=A9+1', A11: '=2^0.5*2^0.5', A12: '="x"+1', A13: '=B99+1', A14: '=1=TRUE' })
+
+  assert.equal(v('A2'), 4)
+  assert.equal(v('A3'), 14)
+  assert.equal(v('A4'), 20)
+  assert.equal(v('A5'), 0.1)
+  assert.equal(v('A6'), 'a2TRUE')
+  assert.equal(v('A7'), true)
+  assert.equal(v('A8'), true)
+  assert.equal(v('A9'), '#DIV/0!')
+  assert.equal(v('A10'), '#DIV/0!')
+  assert.ok(Math.abs(v('A11') - 2) < 1e-12)
+  assert.equal(v('A12'), '#VALUE!')
+  assert.equal(v('A13'), 1)
+  assert.equal(v('A14'), false)
+})
+
+test('calc: SUM, AVERAGE, MIN, MAX, COUNT, ROUND, ABS, IF', async () => {
+  const v = await calcSheet({
+    A1: 1, A2: 2, A3: 'text', A4: true, A5: 4,
+    B1: '=SUM(A1:A5)', B2: '=AVERAGE(A1:A5)', B3: '=MIN(A1:A5)', B4: '=MAX(A1:A5,10)', B5: '=COUNT(A1:A5)', B6: '=SUM(A1,TRUE,"3")',
+    C1: '=ROUND(2.5,0)', C2: '=ROUND(-2.5,0)', C3: '=ROUND(1234.5678,-2)', C4: '=ROUND(1.005,2)', C5: '=ABS(-3)',
+    D1: '=IF(A1>0,"pos","neg")', D2: '=IF(A1<0,1/0,7)', D3: '=IF(A1<0,1)', D4: '=AVERAGE(Z1:Z3)', D5: '=MAX(Z1:Z3)', D6: '=IF(A3,1,2)'
+  })
+
+  assert.equal(v('B1'), 7)
+  assert.equal(v('B2'), 7 / 3)
+  assert.equal(v('B3'), 1)
+  assert.equal(v('B4'), 10)
+  assert.equal(v('B5'), 3)
+  assert.equal(v('B6'), 5)
+  assert.equal(v('C1'), 3)
+  assert.equal(v('C2'), -3)
+  assert.equal(v('C3'), 1200)
+  assert.equal(v('C4'), 1.01)
+  assert.equal(v('C5'), 3)
+  assert.equal(v('D1'), 'pos')
+  assert.equal(v('D2'), 7) // the branch not taken is never evaluated
+  assert.equal(v('D3'), false)
+  assert.equal(v('D4'), '#DIV/0!')
+  assert.equal(v('D5'), 0)
+  assert.equal(v('D6'), '#VALUE!')
+})
+
+test('calc: anything outside the subset keeps its formula (never a guessed number)', async () => {
+  const v = await calcSheet({
+    A1: 5, B1: '=VLOOKUP(A1,C1:D9,2,FALSE)', B2: '=Sheet2!A1', B3: "='My sheet'!A1", B4: '=SUM(A:A)', B5: '=Revenue*2', B6: '=B6+1',
+    B7: '=C7', C7: '=B7', B8: '=B1+1', B9: '=SUM(A1:A1)+', B10: '=A1:A2', B11: '=TODAY()', B12: { f: '{=SUM(A1)}', kind: 'missing', v: null }, B13: '=ROUND(A1)'
+  })
+
+  for (const ref of ['B1', 'B2', 'B3', 'B4', 'B5', 'B6', 'B7', 'C7', 'B8', 'B9', 'B10', 'B11', 'B12', 'B13']) assert.equal(v(ref), 'FORMULA', ref)
+  assert.equal(v('A1'), 5)
+})
+
+test('calc: a huge range or a long chain stops instead of hanging', async () => {
+  const cells = { A1: '=SUM(A2:XFD1048576)' }
+
+  for (let r = 2; r <= 3000; r++) cells[`B${r}`] = `=B${r - 1}+1`
+  cells.B1 = 0
+
+  const t = Date.now()
+  const v = await calcSheet(cells)
+
+  assert.equal(v('A1'), 'FORMULA')
+  assert.ok(Date.now() - t < 3000)
+  assert.equal(typeof v('B10'), 'number')
 })

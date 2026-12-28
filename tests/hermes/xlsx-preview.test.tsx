@@ -127,14 +127,14 @@ describe('xlsx preview in the real Desktop pieces', () => {
     expect(q('td[data-cell="B4"]')?.textContent).toBe(' $125,000.00 ')
     expect(q('td[data-cell="B8"]')?.textContent).toBe('(1,234.50)')
     expect(q('td[data-cell="B8"]')?.style.color).toBe('rgb(255, 0, 0)')
-    expect(q('td[data-cell="C7"]')?.classList.contains('xv-missing')).toBe(true)
-    expect(q('td[data-cell="C7"]')?.textContent).toBe('=B7/B4') // a formula saved without a result shows its formula
-    expect(q('[data-xv="notes"]')?.textContent).toMatch(/1 formula cell has no saved result/)
+    // C7 (=B7/B4) was saved without a result: the preview calculates it, tinted
+    expect(q('td[data-cell="C7"]')?.classList.contains('xv-calc')).toBe(true)
+    expect(q('td[data-cell="C7"]')?.textContent).toBe('61.40%')
+    expect(q('[data-xv="notes"]')?.textContent).toMatch(/1 formula cell was saved without a result, so the preview calculated it/)
     expect(viewer()!.querySelector('tr[data-row="9"]')).toBeNull() // hidden row stays hidden
 
     fireEvent.click(q('td[data-cell="C7"]')!)
-    expect(q('[data-xv="fx"]')?.textContent).toContain('=B7/B4')
-    expect(q('[data-xv="fx"]')?.textContent).toContain('no saved result')
+    expect(q('[data-xv="fx"]')?.textContent).toBe('=B7/B4   → 61.40%   (calculated by the preview; the file has no saved result)')
     fireEvent.click(q('td[data-cell="C6"]')!)
     expect(q('[data-xv="fx"]')?.textContent).toBe('=B6/$B$4   → 0.00%')
 

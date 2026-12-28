@@ -43,6 +43,7 @@ const XV_CSS = `
 .estmere-xlsx td.xv-sel{outline:2px solid #1a73e8;outline-offset:-2px}
 .estmere-xlsx td.xv-hit{background-image:linear-gradient(rgba(255,214,0,.45),rgba(255,214,0,.45))}
 .estmere-xlsx td.xv-hit.xv-cur{background-image:linear-gradient(rgba(255,140,0,.6),rgba(255,140,0,.6))}
+.estmere-xlsx td.xv-calc{background-image:linear-gradient(rgba(66,133,244,.10),rgba(66,133,244,.10));box-shadow:inset 2px 0 0 rgba(66,133,244,.55)}
 .estmere-xlsx td.xv-missing{color:#8a5a00;font-style:italic;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:10pt;text-align:left!important;background-image:repeating-linear-gradient(45deg,rgba(255,193,7,.16) 0 6px,transparent 6px 12px)}
 .estmere-xlsx .xv-acct{display:flex;justify-content:space-between;white-space:pre}
 .estmere-xlsx .xv-tabs{display:flex;gap:2px;padding:4px 8px;border-top:1px solid var(--ui-stroke-tertiary,rgba(0,0,0,.12));overflow-x:auto;flex-shrink:0}
@@ -60,12 +61,14 @@ export function cellText(cell, sheet, date1904 = false) {
   if (!cell) return { color: null, text: '' }
   if (cell.kind === 'missing') return { color: null, missing: true, text: cell.f || '—' }
   if (cell.kind === 'blank') return { color: null, text: '' }
-  if (cell.kind === 'e') return { color: null, text: String(cell.v) }
+  if (cell.kind === 'e') return { calc: cell.calc === true || undefined, color: null, text: String(cell.v) }
   if (cell.kind === 'd') return { color: null, text: String(cell.v) }
 
   const xf = sheet.styles?.xfs?.[cell.s]
 
-  return formatValue(cell.v, xf?.numFmt ?? 'General', { date1904 })
+  const shown = formatValue(cell.v, xf?.numFmt ?? 'General', { date1904 })
+
+  return cell.calc ? { ...shown, calc: true } : shown
 }
 
 /** Every cell whose shown text (or formula) contains the query, in reading order: [{r, c}]. */
@@ -229,7 +232,8 @@ export function openViewer({ doc, download, load, name, onClose }) {
     const lines = [...(st.book?.notes ?? []), ...extra]
 
     if (s && !s.empty) {
-      if (s.missing) lines.push(`${s.missing} formula cell${s.missing === 1 ? ' has' : 's have'} no saved result: the file was saved without calculating it, so the striped cells show their formula. This preview never recalculates; open it in Excel (or have the agent recalculate it) to see the numbers.`)
+      if (s.calculated) lines.push(`${s.calculated} formula cell${s.calculated === 1 ? ' was' : 's were'} saved without a result, so the preview calculated ${s.calculated === 1 ? 'it' : 'them'} (tinted blue). Excel will show the same when it opens the file.`)
+      if (s.missing) lines.push(`${s.missing} formula cell${s.missing === 1 ? ' has' : 's have'} no saved result and ${s.missing === 1 ? 'uses' : 'use'} something the preview does not calculate, so the striped cells show their formula. Open the file in Excel (or have the agent recalculate it) to see the numbers.`)
       if (s.truncated) lines.push(`This sheet is very large: only its first ${s.cellCount.toLocaleString()} cells are shown. Download it for the rest.`)
       if (s.maxCol > XV_MAX_COLS) lines.push(`Only the first ${XV_MAX_COLS} columns are shown.`)
     }
@@ -249,7 +253,7 @@ export function openViewer({ doc, download, load, name, onClose }) {
       const shown = cellText(cell, s, st.book?.date1904).text
       const raw = cell.kind === 'n' ? String(cell.v) : cell.kind === 'b' ? (cell.v ? 'TRUE' : 'FALSE') : String(cell.v)
 
-      fx.textContent = cell.f ? `${cell.f}   → ${shown}` : raw === shown ? shown : `${shown}   (value ${raw})`
+      fx.textContent = cell.f ? `${cell.f}   → ${shown}${cell.calc ? '   (calculated by the preview; the file has no saved result)' : ''}` : raw === shown ? shown : `${shown}   (value ${raw})`
     }
 
     fx.title = fx.textContent
@@ -399,6 +403,11 @@ export function openViewer({ doc, download, load, name, onClose }) {
         } else {
           td.textContent = shown.text
           if (shown.text.length > 12) td.title = shown.text
+        }
+
+        if (shown.calc) {
+          td.classList.add('xv-calc')
+          td.title = `${cell.f}: calculated by the preview (the file has no saved result)`
         }
 
         if (hitSet.has(key)) td.classList.add('xv-hit')

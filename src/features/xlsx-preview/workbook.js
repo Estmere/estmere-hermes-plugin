@@ -5,6 +5,7 @@
 import { openZip, XlsxError } from './zip.js'
 import { parseXml, xall, xkid, xkids } from './xml.js'
 import { BUILTIN_FORMATS } from './numfmt.js'
+import { calculateMissing } from './calc.js'
 
 export const XW_LIMITS = Object.freeze({ maxCellsPerSheet: 400_000, maxSheets: 250 })
 const XW_FORMULA_BUDGET = 32 * 1024 * 1024
@@ -462,6 +463,9 @@ export async function openWorkbook(bytes, limits = XW_LIMITS) {
       if (xml === null) throw new XlsxError('bad-zip', `Sheet "${s.name}" is missing from the file.`)
 
       const out = parseSheet(xml, { limits, shared, styles })
+
+      // formulas saved without a result: the preview calculates the ones it can do exactly (calc.js); the rest keep showing their formula
+      calculateMissing(out)
 
       cache.set(i, out)
 

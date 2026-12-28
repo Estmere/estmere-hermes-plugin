@@ -31,6 +31,7 @@ const ORDER = [
   'src/features/xlsx-preview/zip.js',
   'src/features/xlsx-preview/xml.js',
   'src/features/xlsx-preview/numfmt.js',
+  'src/features/xlsx-preview/calc.js',
   'src/features/xlsx-preview/workbook.js',
   'src/features/xlsx-preview/viewer.js',
   'src/features/xlsx-preview/csv.js',
