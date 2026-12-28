@@ -62,13 +62,24 @@ export function zipEntries(bytes, limits = XZ_LIMITS) {
 async function xzInflateRaw(data, cap) {
   if (typeof DecompressionStream !== 'function') throw new XlsxError('no-inflate', 'This Desktop cannot unpack a workbook (no DecompressionStream).')
 
-  const stream = new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))
+  const source = typeof ReadableStream === 'function'
+    ? new ReadableStream({ start(c) { c.enqueue(data); c.close() } })
+    : new Blob([data]).stream()
+  const stream = source.pipeThrough(new DecompressionStream('deflate-raw'))
   const reader = stream.getReader()
   const chunks = []
   let total = 0
 
   for (;;) {
-    const { done, value } = await reader.read()
+    let step
+
+    try {
+      step = await reader.read()
+    } catch {
+      throw new XlsxError('bad-zip', 'This workbook is damaged (a part could not be unpacked).')
+    }
+
+    const { done, value } = step
 
     if (done) break
     total += value.length

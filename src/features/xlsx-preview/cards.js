@@ -19,6 +19,7 @@ import { XlsxError } from './zip.js'
 export const XP_MAX_BYTES = 25 * 1024 * 1024
 const XP_EXT = /\.(xlsx|xlsm)$/i
 export const XP_MARK = 'data-estmere-xlsx-session'
+export const XP_RUNTIME = 'data-estmere-xlsx-runtime'
 const XP_DONE = 'data-estmere-xlsx-card'
 
 const xpBase = path => String(path).split(/[\\/]/).pop()
@@ -44,7 +45,7 @@ export function workbookCardOf(span) {
   return { anchor: buttons[buttons.length - 1], card, path }
 }
 
-/** The chat a card sits in: the session id of the composer marker(s) under its nearest ancestor that has any; null when none or more than one chat. */
+/** The chat a card sits in: {sid, runtime} of the composer marker(s) under its nearest ancestor that has any; null when none or more than one chat. */
 export function sessionOfCard(card, root) {
   for (let el = card?.parentElement; el && el !== root?.parentElement; el = el.parentElement) {
     const marks = el.querySelectorAll(`[${XP_MARK}]`)
@@ -53,25 +54,31 @@ export function sessionOfCard(card, root) {
 
     const ids = new Set([...marks].map(m => m.getAttribute(XP_MARK)).filter(Boolean))
 
-    return ids.size === 1 ? [...ids][0] : null
+    if (ids.size !== 1) return null
+
+    const sid = [...ids][0]
+    const runtime = marks[0].getAttribute(XP_RUNTIME) || sid
+
+    return { runtime, sid }
   }
 
   return null
 }
 
-/** The owner route to read a chat's files with, or null when this window cannot say which connection holds that chat. */
-export function routeForSession(host, sid) {
+/** The owner route to read a chat's files with, or null when this window cannot say which connection holds that chat. Only the focused chat (or, on a
+ *  Desktop without focus owners, the window's active chat) is read: its owner connection and profile when the app knows them, else the active connection. A
+ *  wrong guess cannot read another chat's file: the backend refuses a session_id its profile does not own. */
+export function routeForSession(host, chat) {
+  if (!chat?.sid) return null
+
   const get = atom => (atom && typeof atom.get === 'function' ? atom.get() : undefined)
   const st = host?.state ?? {}
-  const focused = [get(st.focusedSessionId), get(st.focusedStoredSessionId)].filter(Boolean)
+  const mine = id => !!id && (id === chat.sid || id === chat.runtime)
+  const focused = mine(get(st.focusedSessionId)) || mine(get(st.focusedStoredSessionId))
   const owner = get(st.focusedSessionOwner)
 
-  if (focused.includes(sid) && owner && typeof owner.connectionId === 'string' && typeof owner.profile === 'string') {
-    return { connectionId: owner.connectionId, profile: owner.profile }
-  }
-
-  // an older Desktop without focus owners: the window's own active chat only, on the active connection
-  if (get(st.activeSessionId) === sid || (owner === undefined && focused.includes(sid))) return {}
+  if (focused && owner && typeof owner.connectionId === 'string' && typeof owner.profile === 'string') return { connectionId: owner.connectionId, profile: owner.profile }
+  if (focused || mine(get(st.activeSessionId))) return {}
 
   return null
 }
@@ -207,8 +214,9 @@ export function installCardButtons({ doc, MutationObserverImpl, onOpen, log = ()
 
 /** Open one card's workbook in the viewer, scoped to the card's chat. */
 export function openCard({ card, path, doc, host, desk, notify = () => {} }) {
-  const sid = sessionOfCard(card, doc.body)
-  const route = sid ? routeForSession(host, sid) : null
+  const chat = sessionOfCard(card, doc.body)
+  const sid = chat?.sid ?? null
+  const route = chat ? routeForSession(host, chat) : null
 
   let lastBytes = null
   const viewer = openViewer({

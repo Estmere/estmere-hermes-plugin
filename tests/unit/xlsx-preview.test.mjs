@@ -185,8 +185,8 @@ test('chat scoping: a card belongs to the one chat whose marker shares its neare
   const chatB = el('div', {}, [el('div', {}, [two.card]), el('div', {}, [el('span', { 'data-estmere-xlsx-session': 'sess-B' })])])
   const root = el('body', {}, [chatA, chatB])
 
-  assert.equal(sessionOfCard(one.card, root), 'sess-A')
-  assert.equal(sessionOfCard(two.card, root), 'sess-B')
+  assert.deepEqual(sessionOfCard(one.card, root), { runtime: 'sess-A', sid: 'sess-A' })
+  assert.deepEqual(sessionOfCard(two.card, root), { runtime: 'sess-B', sid: 'sess-B' })
 
   const loose = card('/workspace/a.xlsx')
   const mixed = el('div', {}, [loose.card, el('span', { 'data-estmere-xlsx-session': 'sess-A' }), el('span', { 'data-estmere-xlsx-session': 'sess-B' })])
@@ -201,12 +201,16 @@ test('chat scoping: a card belongs to the one chat whose marker shares its neare
 
 test('route: the focused chat reads through its own owner; any other chat is refused', () => {
   const atom = v => ({ get: () => v })
-  const host = { state: { activeSessionId: atom('run-1'), focusedSessionId: atom('run-2'), focusedSessionOwner: atom({ connectionId: 'conn-b', profile: 'lead' }), focusedStoredSessionId: atom('sess-2') } }
+  const host = { state: { activeSessionId: atom('run-2'), focusedSessionId: atom('run-2'), focusedSessionOwner: atom({ connectionId: 'conn-b', profile: 'lead' }), focusedStoredSessionId: atom('sess-2') } }
 
-  assert.deepEqual(routeForSession(host, 'sess-2'), { connectionId: 'conn-b', profile: 'lead' })
-  assert.deepEqual(routeForSession(host, 'run-1'), {})
-  assert.equal(routeForSession(host, 'sess-9'), null)
-  assert.equal(routeForSession({ state: { focusedSessionId: atom('sess-2'), focusedSessionOwner: atom(null) } }, 'sess-2'), null)
+  assert.deepEqual(routeForSession(host, { runtime: 'run-2', sid: 'sess-2' }), { connectionId: 'conn-b', profile: 'lead' })
+  assert.equal(routeForSession(host, { runtime: 'run-9', sid: 'sess-9' }), null)
+  assert.equal(routeForSession(host, null), null)
+  // focused but owner unresolved: the active connection (the backend still checks the session belongs to it)
+  assert.deepEqual(routeForSession({ state: { focusedSessionId: atom('run-2'), focusedSessionOwner: atom(null) } }, { runtime: 'run-2', sid: 'sess-2' }), {})
+  // an older Desktop (no focus atoms): only the window's active chat
+  assert.deepEqual(routeForSession({ state: { activeSessionId: atom('run-1') } }, { runtime: 'run-1', sid: 'sess-1' }), {})
+  assert.equal(routeForSession({ state: { activeSessionId: atom('run-1') } }, { runtime: 'run-2', sid: 'sess-2' }), null)
 })
 
 test('read: one /api/fs/read-data-url call on the chat\'s route with its session id; revision = SHA-256; refusals become sentences', async () => {

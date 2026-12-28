@@ -1,7 +1,7 @@
 // Feature registration for xlsx-preview (see cards.js for what it does and why it is scoped the way it is).
 import { createElement as h } from 'react'
 
-import { installCardButtons, openCard, XP_MARK } from './cards.js'
+import { installCardButtons, openCard, XP_MARK, XP_RUNTIME } from './cards.js'
 
 function registerXlsxPreview({ ctx, sdk }) {
   const doc = typeof document === 'undefined' ? null : document
@@ -15,7 +15,7 @@ function registerXlsxPreview({ ctx, sdk }) {
     const info = sdk.useComposerSession() ?? {}
     const sid = info.storedSessionId || info.sessionId
 
-    return sid ? h('span', { [XP_MARK]: sid, hidden: true }) : null
+    return sid ? h('span', { [XP_MARK]: sid, [XP_RUNTIME]: info.sessionId || sid, hidden: true }) : null
   }
 
   ctx.register({ area: sdk.COMPOSER_AREAS.top, id: 'xlsx-chat-marker', render: () => h(Marker) })
