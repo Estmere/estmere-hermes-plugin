@@ -328,6 +328,92 @@ export function openViewer({ doc, download, load, name, onClose }) {
 
     hr.append(xvEl(doc, 'th', { class: 'xv-corner' }, ''))
 
+    // one column drag, started from a header grip or from a cell's right edge. Pointer events with capture on the element pressed (moves keep
+    // coming outside the window), mouse events as a fallback where pointer events do not reach a plugin overlay.
+    const startColDrag = (e, kind, c, el) => {
+      if (e.button !== undefined && e.button !== 0) return
+      e.preventDefault()
+      e.stopPropagation()
+      // a mousedown that follows a handled pointerdown is the same press
+      if (kind === 'mouse' && st.endDrag) return
+      st.endDrag?.()
+
+      const id = e.pointerId
+      const startX = e.clientX
+      const start = widths[c]
+      const scale = st.zoom / 100
+      const moveType = kind === 'pointer' ? 'pointermove' : 'mousemove'
+      const upType = kind === 'pointer' ? 'pointerup' : 'mouseup'
+      let moved = false
+      const mine = ev => kind !== 'pointer' || ev.pointerId === undefined || id === undefined || ev.pointerId === id
+      const move = ev => {
+        if (!mine(ev)) return
+        // a move with no button down means the drag ended outside the window
+        if (ev.buttons === 0 && moved) return end()
+        moved = true
+        setWidth(c, start + (ev.clientX - startX) / scale)
+      }
+      const end = ev => {
+        if (ev && !mine(ev)) return
+        for (const t of [el, doc]) {
+          t.removeEventListener(moveType, move, true)
+          t.removeEventListener(upType, end, true)
+          t.removeEventListener('pointercancel', end, true)
+        }
+        el.classList?.remove('xv-dragging')
+        try {
+          if (kind === 'pointer' && id !== undefined) el.releasePointerCapture?.(id)
+        } catch {
+          // already released
+        }
+        if (st.endDrag === end) st.endDrag = null
+        // the click that ends a drag must not also select a cell
+        if (moved) st.dragEndedAt = Date.now()
+        // a frozen column's neighbours are pinned by offset: redraw so they follow its new width (only after a real drag, so a double-click still lands)
+        if (moved && c <= frozenCols && !st.closed) render()
+      }
+
+      st.endDrag = end
+      el.classList?.add('xv-dragging')
+      try {
+        if (kind === 'pointer' && id !== undefined) el.setPointerCapture?.(id)
+      } catch {
+        // capture refused: the document listeners still follow the drag
+      }
+      for (const t of [el, doc]) {
+        t.addEventListener(moveType, move, true)
+        t.addEventListener(upType, end, true)
+        if (kind === 'pointer') t.addEventListener('pointercancel', end, true)
+      }
+    }
+    const fitCol = c => {
+      // the widest text in the column on this page, measured in the cells' own font where the browser can measure
+      const ctx = doc.createElement('canvas').getContext?.('2d') ?? null
+      let longest = 0
+
+      for (const td of table.querySelectorAll('td[data-cell]')) {
+        if (td.colSpan > 1 || td.getAttribute('data-cell').replace(/\d+$/, '') !== colName(c)) continue
+
+        const text = td.textContent || ''
+        let w = text.length * 7.5
+
+        if (ctx) {
+          const cs = doc.defaultView?.getComputedStyle?.(td)
+
+          if (cs?.font) ctx.font = cs.font
+          w = ctx.measureText(text).width
+        }
+
+        longest = Math.max(longest, w)
+      }
+
+      setWidth(c, Math.max(longest, 15) + 12)
+      if (c <= frozenCols) render()
+    }
+
+    st.startColDrag = startColDrag
+    st.fitCol = fitCol
+
     for (let c = 1; c <= maxCol; c++) {
       if (!widths[c]) continue
 
@@ -335,96 +421,12 @@ export function openViewer({ doc, download, load, name, onClose }) {
       const grip = xvEl(doc, 'span', { 'aria-hidden': 'true', class: 'xv-grip', 'data-xv-grip': c, title: 'Drag to resize, double-click to fit (or select a cell and press Alt+→ / Alt+←)' })
 
       // drag the header's right edge to resize the column (as in Excel); double-click fits it to its longest text on this page
-      // drag: pointer events with capture on the grip (moves keep coming even outside the window); mouse events as a fallback where pointer
-      // events do not reach a plugin overlay
-      const startDrag = (e, kind) => {
-        if (e.button !== undefined && e.button !== 0) return
-        e.preventDefault()
-        e.stopPropagation()
-        st.endDrag?.()
-
-        const id = e.pointerId
-        const startX = e.clientX
-        const start = widths[c]
-        const scale = st.zoom / 100
-        const moveType = kind === 'pointer' ? 'pointermove' : 'mousemove'
-        const upType = kind === 'pointer' ? 'pointerup' : 'mouseup'
-        let moved = false
-        const mine = ev => kind !== 'pointer' || ev.pointerId === undefined || id === undefined || ev.pointerId === id
-        const move = ev => {
-          if (!mine(ev)) return
-          // a move with no button down means the drag ended outside the window
-          if (ev.buttons === 0 && moved) return end()
-          moved = true
-          setWidth(c, start + (ev.clientX - startX) / scale)
-        }
-        const end = ev => {
-          if (ev && !mine(ev)) return
-          for (const t of [grip, doc]) {
-            t.removeEventListener(moveType, move, true)
-            t.removeEventListener(upType, end, true)
-            t.removeEventListener('pointercancel', end, true)
-          }
-          grip.classList.remove('xv-dragging')
-          try {
-            if (kind === 'pointer' && id !== undefined) grip.releasePointerCapture?.(id)
-          } catch {
-            // already released
-          }
-          if (st.endDrag === end) st.endDrag = null
-          // a frozen column's neighbours are pinned by offset: redraw so they follow its new width (only after a real drag, so a double-click still lands)
-          if (moved && c <= frozenCols && !st.closed) render()
-        }
-
-        st.endDrag = end
-        grip.classList.add('xv-dragging')
-        try {
-          if (kind === 'pointer' && id !== undefined) grip.setPointerCapture?.(id)
-        } catch {
-          // capture refused: the document listeners still follow the drag
-        }
-        for (const t of [grip, doc]) {
-          t.addEventListener(moveType, move, true)
-          t.addEventListener(upType, end, true)
-          if (kind === 'pointer') t.addEventListener('pointercancel', end, true)
-        }
-      }
-
-      grip.addEventListener('pointerdown', e => startDrag(e, 'pointer'))
-      grip.addEventListener('mousedown', e => {
-        // a mousedown that follows a handled pointerdown is the same press
-        if (!st.endDrag) startDrag(e, 'mouse')
-        else {
-          e.preventDefault()
-          e.stopPropagation()
-        }
-      })
+      grip.addEventListener('pointerdown', e => startColDrag(e, 'pointer', c, grip))
+      grip.addEventListener('mousedown', e => startColDrag(e, 'mouse', c, grip))
       grip.addEventListener('dblclick', e => {
         e.preventDefault()
         e.stopPropagation()
-
-        // the widest text in the column on this page, measured in the cells' own font where the browser can measure
-        const ctx = doc.createElement('canvas').getContext?.('2d') ?? null
-        let longest = 0
-
-        for (const td of table.querySelectorAll('td[data-cell]')) {
-          if (td.colSpan > 1 || td.getAttribute('data-cell').replace(/\d+$/, '') !== colName(c)) continue
-
-          const text = td.textContent || ''
-          let w = text.length * 7.5
-
-          if (ctx) {
-            const cs = doc.defaultView?.getComputedStyle?.(td)
-
-            if (cs?.font) ctx.font = cs.font
-            w = ctx.measureText(text).width
-          }
-
-          longest = Math.max(longest, w)
-        }
-
-        setWidth(c, Math.max(longest, 15) + 12)
-        if (c <= frozenCols) render()
+        fitCol(c)
       })
       th.append(grip)
       hr.append(th)
@@ -934,7 +936,59 @@ export function openViewer({ doc, download, load, name, onClose }) {
   })
   btnNext.onclick = () => goto(st.current + 1)
   btnPrev.onclick = () => goto(st.current - 1)
+  // Inside Desktop the header row can sit under the window's drag band, which takes the mouse from it. So a column also resizes from the right
+  // edge of any cell in it, like a column border in Excel: the cursor turns into ↔ there.
+  const XV_EDGE = 5
+  const edgeCol = e => {
+    const cell = e.target?.closest?.('td[data-cell], th[data-col]')
+
+    if (!cell || cell.colSpan > 1 || !scroll.contains(cell)) return 0
+
+    const r = cell.getBoundingClientRect()
+
+    if (!(r.width > 0) || e.clientX < r.right - XV_EDGE || e.clientX > r.right + 1) return 0
+
+    const ref = cell.getAttribute('data-col') ?? /^([A-Z]+)\d+$/.exec(cell.getAttribute('data-cell') ?? '')?.[1]
+
+    if (!ref) return 0
+    if (/^\d+$/.test(ref)) return Number(ref)
+
+    let c = 0
+
+    for (const ch of ref) c = c * 26 + (ch.charCodeAt(0) - 64)
+
+    return c
+  }
+  const edgeHover = e => {
+    if (st.endDrag) return
+    scroll.style.cursor = edgeCol(e) ? 'col-resize' : ''
+  }
+
+  scroll.addEventListener('pointermove', edgeHover)
+  scroll.addEventListener('mousemove', edgeHover)
+  scroll.addEventListener('pointerdown', e => {
+    const c = edgeCol(e)
+
+    if (c && st.startColDrag) st.startColDrag(e, 'pointer', c, scroll)
+  }, true)
+  scroll.addEventListener('mousedown', e => {
+    const c = edgeCol(e)
+
+    if (c && st.startColDrag) st.startColDrag(e, 'mouse', c, scroll)
+  }, true)
+  scroll.addEventListener('dblclick', e => {
+    const c = edgeCol(e)
+
+    if (c && st.fitCol) {
+      e.preventDefault()
+      e.stopPropagation()
+      st.fitCol(c)
+    }
+  }, true)
+
   scroll.addEventListener('click', e => {
+    if (st.dragEndedAt && Date.now() - st.dragEndedAt < 300) return
+
     const td = e.target?.closest?.('td[data-cell]')
 
     if (!td) return

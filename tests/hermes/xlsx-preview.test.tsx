@@ -426,6 +426,36 @@ describe('xlsx preview in the real Desktop pieces', () => {
     expect(calls).toEqual([{ ...ROUTE, path: `/api/fs/read-data-url?path=${encodeURIComponent(UP)}&session_id=sess-A` }])
   })
 
+  it('a column also resizes from the right edge of any cell (the header row can sit under Desktop\'s window-drag band)', async () => {
+    const { getByTestId } = render(<Chat id="sess-A" />)
+
+    fireEvent.click(await viewButton(getByTestId('chat-sess-A')))
+    await waitFor(() => expect(q('td[data-cell="B7"]')?.textContent).toBe('76,749.50'))
+
+    const colB = () => parseInt((q('col[data-col="2"]') as HTMLElement).style.width, 10)
+    const start = colB()
+    const td = q('td[data-cell="B5"]')!
+
+    td.getBoundingClientRect = () => ({ bottom: 120, height: 20, left: 200, right: 300, top: 100, width: 100, x: 200, y: 100, toJSON: () => ({}) }) as DOMRect
+
+    // away from the edge: no resize cursor, a press selects the cell as usual
+    fireEvent.pointerMove(td, { clientX: 250 })
+    expect((q('[data-xv="grid"]') as HTMLElement).style.cursor).toBe('')
+
+    fireEvent.pointerMove(td, { clientX: 298 })
+    expect((q('[data-xv="grid"]') as HTMLElement).style.cursor).toBe('col-resize')
+    fireEvent.pointerDown(td, { button: 0, clientX: 298 })
+    fireEvent.pointerMove(document, { buttons: 1, clientX: 348 })
+    fireEvent.pointerUp(document, { clientX: 348 })
+    expect(colB()).toBe(start + 50)
+    fireEvent.click(td) // the click that ends the drag does not select the cell
+    expect(q('[data-xv="addr"]')?.textContent).not.toBe('B5')
+
+    // double-click on the edge fits the column
+    fireEvent.dblClick(td, { clientX: 298 })
+    expect(colB()).not.toBe(start + 50)
+  })
+
   it('several uploads in one file-only message: one named View per file, in order; a removed chip takes its View with it', async () => {
     const A = '/home/member/.hermes/attachments/a.xlsx'
     const B = '/home/member/.hermes/attachments/b.csv'
@@ -464,6 +494,7 @@ describe('xlsx preview in the real Desktop pieces', () => {
     fireEvent.mouseUp(document, { clientX: 340 })
     expect(parseInt(colB(), 10)).toBe(start + 40)
 
+    await new Promise(r => setTimeout(r, 350)) // a click right after a drag is the drag's own; a later one selects
     fireEvent.click(q('td[data-cell="B4"]')!)
     fireEvent.keyDown(document.activeElement ?? document.body, { altKey: true, key: 'ArrowRight' })
     expect(parseInt(colB(), 10)).toBe(start + 60)
