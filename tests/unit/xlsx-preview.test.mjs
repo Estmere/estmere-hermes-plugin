@@ -395,6 +395,7 @@ test('csv review fixes: quote-aware delimiter choice, cap keeps parsed fields, s
 
   assert.equal(sniffDelimiter('id,"a;b;c;d"\n1,"x;y;z;w"\n'), ',')
   assert.equal(sniffDelimiter('"memo\ntext";amount\nfoo;123\nbar;567\n'), ';')
+  assert.equal(sniffDelimiter(`id,notes;tags,value\n1,"memo;${'x'.repeat(65536)}",100\n`), ',')
   assert.deepEqual(parseDelimited('id,"a;b"\n', ',').rows, [['id', 'a;b']])
 
   const capped = parseDelimited(`${'x,'.repeat(400000)}x`, ',', 400000)

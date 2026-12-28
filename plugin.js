@@ -9066,7 +9066,9 @@ function sniffDelimiter(text, path = '') {
 
   for (const d of CSV_DELIMS) {
     const { badQuotes, rows } = parseDelimited(sample, d, 5_000)
-    const recs = rows.slice(0, 30).filter(r => !(r.length === 1 && r[0] === ''))
+    // a sample cut short ends inside a record: leave that record out when there are others
+    const whole = text.length > sample.length && rows.length > 1 ? rows.slice(0, -1) : rows
+    const recs = whole.slice(0, 30).filter(r => !(r.length === 1 && r[0] === ''))
     const top = recs[0]?.length ?? 1
 
     if (top < 2) continue
