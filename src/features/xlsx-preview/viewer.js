@@ -263,6 +263,7 @@ export function openViewer({ doc, download, load, name, onClose }) {
   }
 
   function render() {
+    st.endDrag?.() // a redraw replaces the header a drag was holding
     const s = st.sheet
 
     if (!s) return
@@ -333,33 +334,62 @@ export function openViewer({ doc, download, load, name, onClose }) {
       grip.addEventListener('pointerdown', e => {
         e.preventDefault()
         e.stopPropagation()
+        st.endDrag?.()
 
+        const id = e.pointerId
         const startX = e.clientX
         const start = widths[c]
         const scale = st.zoom / 100
-        const move = ev => setWidth(c, start + (ev.clientX - startX) / scale)
-        const up = () => {
+        let moved = false
+        const mine = ev => ev.pointerId === undefined || id === undefined || ev.pointerId === id
+        const move = ev => {
+          if (!mine(ev)) return
+          // a move with no button down means the drag ended outside the window
+          if (ev.buttons === 0 && ev.pointerType !== undefined && moved) return end()
+          moved = true
+          setWidth(c, start + (ev.clientX - startX) / scale)
+        }
+        const end = ev => {
+          if (ev && !mine(ev)) return
           doc.removeEventListener('pointermove', move, true)
-          doc.removeEventListener('pointerup', up, true)
-          // a frozen column's neighbours are pinned by offset: redraw so they follow its new width
-          if (c <= frozenCols) render()
+          doc.removeEventListener('pointerup', end, true)
+          doc.removeEventListener('pointercancel', end, true)
+          if (st.endDrag === end) st.endDrag = null
+          // a frozen column's neighbours are pinned by offset: redraw so they follow its new width (only after a real drag, so a double-click still lands)
+          if (moved && c <= frozenCols && !st.closed) render()
         }
 
+        st.endDrag = end
         doc.addEventListener('pointermove', move, true)
-        doc.addEventListener('pointerup', up, true)
+        doc.addEventListener('pointerup', end, true)
+        doc.addEventListener('pointercancel', end, true)
       })
       grip.addEventListener('dblclick', e => {
         e.preventDefault()
         e.stopPropagation()
 
-        let longest = 2
+        // the widest text in the column on this page, measured in the cells' own font where the browser can measure
+        const ctx = doc.createElement('canvas').getContext?.('2d') ?? null
+        let longest = 0
 
         for (const td of table.querySelectorAll('td[data-cell]')) {
           if (td.colSpan > 1 || td.getAttribute('data-cell').replace(/\d+$/, '') !== colName(c)) continue
-          longest = Math.max(longest, (td.textContent || '').length)
+
+          const text = td.textContent || ''
+          let w = text.length * 7.5
+
+          if (ctx) {
+            const cs = doc.defaultView?.getComputedStyle?.(td)
+
+            if (cs?.font) ctx.font = cs.font
+            w = ctx.measureText(text).width
+          }
+
+          longest = Math.max(longest, w)
         }
 
-        setWidth(c, longest * 7.5 + 12)
+        setWidth(c, Math.max(longest, 15) + 12)
+        if (c <= frozenCols) render()
       })
       th.append(grip)
       hr.append(th)
@@ -659,6 +689,7 @@ export function openViewer({ doc, download, load, name, onClose }) {
     if (st.closed) return
 
     st.closed = true
+    st.endDrag?.()
     doc.removeEventListener('keydown', onKey, true)
     root.remove()
 
