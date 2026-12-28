@@ -441,3 +441,9 @@ test('parser: shared formulas never shift table column names inside brackets', (
 
   assert.equal(s.cells.get('2,1').f, '=SUM(Table1[q1])+B2+SUM(T[[#This Row],[a1]])')
 })
+
+test('parser: an escaped bracket inside a table column name does not end the reference early', () => {
+  const s = parseSheet("<worksheet><sheetData><row r=\"1\"><c r=\"A1\"><f t=\"shared\" ref=\"A1:A2\" si=\"0\">SUM(Table1[[Cost '[USD]])+b1</f></c></row><row r=\"2\"><c r=\"A2\"><f t=\"shared\" si=\"0\"/></c></row></sheetData></worksheet>")
+
+  assert.equal(s.cells.get('2,1').f, "=SUM(Table1[[Cost '[USD]])+B2")
+})

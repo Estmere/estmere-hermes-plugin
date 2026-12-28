@@ -7981,6 +7981,12 @@ function xwShift(formula, dr, dc) {
       let k = i
 
       for (; k < formula.length; k++) {
+        // inside a table column name an apostrophe escapes the next character ('[ '] '# '')
+        if (formula[k] === "'" && depth > 0) {
+          k++
+          continue
+        }
+
         if (formula[k] === '[') depth++
         else if (formula[k] === ']' && --depth === 0) break
       }
@@ -8219,7 +8225,7 @@ async function openWorkbook(bytes, limits = XW_LIMITS) {
   // placeholders (often 0) or out of date. They are still what is shown; the person is told, never handed a number that looks final.
   const staleCache = ['1', 'true'].includes(xkid(wb, 'calcPr')?.attrs.fullCalcOnLoad)
 
-  if (staleCache) notes.push('This file asks Excel to recalculate its formulas when opened, so the saved results shown for formula cells (dotted underline) may be placeholders or out of date. Open it in Excel, or have the agent run xlsx-recalc, for final numbers.')
+  if (staleCache) notes.push('This file asks Excel to recalculate its formulas when opened, so the saved results shown for formula cells (amber bottom line) may be placeholders or out of date. Open it in Excel, or have the agent run xlsx-recalc, for final numbers.')
 
   const sheetEls = xkids(xkid(wb, 'sheets'), 'sheet').slice(0, limits.maxSheets)
   const sheets = sheetEls.map(s => {
@@ -8317,7 +8323,7 @@ const XV_CSS = `
 .estmere-xlsx td.xv-sel{outline:2px solid #1a73e8;outline-offset:-2px}
 .estmere-xlsx td.xv-hit{background-image:linear-gradient(rgba(255,214,0,.45),rgba(255,214,0,.45))}
 .estmere-xlsx td.xv-hit.xv-cur{background-image:linear-gradient(rgba(255,140,0,.6),rgba(255,140,0,.6))}
-.estmere-xlsx td.xv-stale{text-decoration:underline dotted rgba(180,120,0,.9);text-underline-offset:2px}
+.estmere-xlsx td.xv-stale{box-shadow:inset 0 -2px 0 rgba(200,130,0,.55)}
 .estmere-xlsx td.xv-missing{color:#8a5a00;font-style:italic;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:10pt;text-align:left!important;background-image:repeating-linear-gradient(45deg,rgba(255,193,7,.16) 0 6px,transparent 6px 12px)}
 .estmere-xlsx .xv-acct{display:flex;justify-content:space-between;white-space:pre}
 .estmere-xlsx .xv-tabs{display:flex;gap:2px;padding:4px 8px;border-top:1px solid var(--ui-stroke-tertiary,rgba(0,0,0,.12));overflow-x:auto;flex-shrink:0}
