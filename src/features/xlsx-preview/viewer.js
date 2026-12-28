@@ -14,7 +14,7 @@ const XV_HEX = /^#[0-9a-fA-F]{6}$/
 const XV_CSS = `
 .estmere-xlsx{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:stretch;justify-content:center;background:rgba(0,0,0,.38);font:13px/1.35 system-ui,-apple-system,"Segoe UI",sans-serif}
 .estmere-xlsx *{box-sizing:border-box}
-.estmere-xlsx .xv-win{margin:28px;flex:1;display:flex;flex-direction:column;min-width:0;border-radius:10px;overflow:hidden;background:var(--ui-bg-primary,var(--background,#fff));color:var(--ui-text-primary,var(--foreground,#1b1b1b));border:1px solid var(--ui-stroke-tertiary,rgba(0,0,0,.15));box-shadow:0 18px 60px rgba(0,0,0,.35)}
+.estmere-xlsx .xv-win{margin:28px;flex:1;display:flex;flex-direction:column;min-width:0;border-radius:10px;overflow:hidden;background:var(--background,#fff);color:var(--foreground,#1b1b1b);border:1px solid var(--ui-stroke-tertiary,rgba(0,0,0,.15));box-shadow:0 18px 60px rgba(0,0,0,.35)}
 .estmere-xlsx .xv-head,.estmere-xlsx .xv-tools{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--ui-stroke-tertiary,rgba(0,0,0,.12));flex-wrap:wrap}
 .estmere-xlsx .xv-title{font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .estmere-xlsx .xv-rev{color:var(--ui-text-secondary,#6b6b6b);font-size:12px;white-space:nowrap}

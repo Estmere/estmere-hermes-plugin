@@ -28,6 +28,8 @@ const xpBase = path => String(path).split(/[\\/]/).pop()
  *  showing the file's base name, and its buttons (Download / Reveal, Open preview). */
 export function workbookCardOf(span) {
   if (!span || span.tagName !== 'SPAN') return null
+  // never the viewer's own title
+  if (typeof span.closest === 'function' && span.closest('[data-estmere-xlsx-viewer]')) return null
 
   const path = span.getAttribute('title') || ''
 

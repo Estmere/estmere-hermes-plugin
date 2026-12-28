@@ -149,6 +149,10 @@ describe('xlsx preview in the real Desktop pieces', () => {
     fireEvent.click(q('[data-xv="download"]')!)
     await waitFor(() => expect(saves).toEqual([{ path: PATH, sessionId: 'sess-A', suggestedName: 'synthetic-close.xlsx' }]))
 
+    // the viewer's own title is never taken for a file card (no View button inside the viewer)
+    await new Promise(r => setTimeout(r, 300))
+    expect(viewer()!.querySelector('[data-estmere-xlsx-open]')).toBeNull()
+
     // nothing in the viewer writes, recalculates or links out
     expect(viewer()!.querySelector('a[href], iframe, script, input:not([type="search"]), [contenteditable="true"]')).toBeNull()
 
