@@ -450,6 +450,10 @@ describe('xlsx preview in the real Desktop pieces', () => {
     expect(colB()).toBe(start + 50)
     fireEvent.click(td) // the click that ends the drag does not select the cell
     expect(q('[data-xv="addr"]')?.textContent).not.toBe('B5')
+    // an immediate, independent press and click elsewhere selects
+    fireEvent.pointerDown(q('td[data-cell="A4"]')!, { button: 0, clientX: 10 })
+    fireEvent.click(q('td[data-cell="A4"]')!)
+    expect(q('[data-xv="addr"]')?.textContent).toBe('A4')
 
     // double-click on the edge fits the column
     fireEvent.dblClick(td, { clientX: 298 })
@@ -494,7 +498,8 @@ describe('xlsx preview in the real Desktop pieces', () => {
     fireEvent.mouseUp(document, { clientX: 340 })
     expect(parseInt(colB(), 10)).toBe(start + 40)
 
-    await new Promise(r => setTimeout(r, 350)) // a click right after a drag is the drag's own; a later one selects
+    fireEvent.click(document.body) // the drag's own click
+    fireEvent.pointerDown(q('td[data-cell="B4"]')!, { button: 0, clientX: 10 }) // an independent press
     fireEvent.click(q('td[data-cell="B4"]')!)
     fireEvent.keyDown(document.activeElement ?? document.body, { altKey: true, key: 'ArrowRight' })
     expect(parseInt(colB(), 10)).toBe(start + 60)

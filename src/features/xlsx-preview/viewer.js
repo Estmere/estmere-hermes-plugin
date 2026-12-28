@@ -367,8 +367,8 @@ export function openViewer({ doc, download, load, name, onClose }) {
           // already released
         }
         if (st.endDrag === end) st.endDrag = null
-        // the click that ends a drag must not also select a cell
-        if (moved) st.dragEndedAt = Date.now()
+        // the click that ends a drag must not also select a cell (the next independent press clears this)
+        if (moved) st.suppressClick = true
         // a frozen column's neighbours are pinned by offset: redraw so they follow its new width (only after a real drag, so a double-click still lands)
         if (moved && c <= frozenCols && !st.closed) render()
       }
@@ -969,12 +969,14 @@ export function openViewer({ doc, download, load, name, onClose }) {
   scroll.addEventListener('pointerdown', e => {
     const c = edgeCol(e)
 
-    if (c && st.startColDrag) st.startColDrag(e, 'pointer', c, scroll)
+    if (c && st.startColDrag) st.startColDrag(e, 'pointer', c, e.target.closest('td[data-cell], th[data-col]') ?? scroll)
+    else st.suppressClick = false
   }, true)
   scroll.addEventListener('mousedown', e => {
     const c = edgeCol(e)
 
-    if (c && st.startColDrag) st.startColDrag(e, 'mouse', c, scroll)
+    if (c && st.startColDrag) st.startColDrag(e, 'mouse', c, e.target.closest('td[data-cell], th[data-col]') ?? scroll)
+    else if (!st.endDrag) st.suppressClick = false
   }, true)
   scroll.addEventListener('dblclick', e => {
     const c = edgeCol(e)
@@ -987,7 +989,11 @@ export function openViewer({ doc, download, load, name, onClose }) {
   }, true)
 
   scroll.addEventListener('click', e => {
-    if (st.dragEndedAt && Date.now() - st.dragEndedAt < 300) return
+    if (st.suppressClick) {
+      st.suppressClick = false
+
+      return
+    }
 
     const td = e.target?.closest?.('td[data-cell]')
 
