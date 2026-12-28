@@ -427,3 +427,11 @@ test('parser: a cached empty-string formula result is kept; lowercase shared ref
   assert.equal(s.cells.get('2,2').f, '=a0+100')
   assert.equal(s.cells.get('3,3').f, '=D3+1')
 })
+
+test('a file that asks Excel to recalculate on open (fullCalcOnLoad) is flagged: saved results may be placeholders', async () => {
+  const stale = await openWorkbook(fx('synthetic-stale.xlsx'))
+
+  assert.equal(stale.staleCache, true)
+  assert.match(stale.notes.join(' '), /recalculate its formulas when opened/)
+  assert.equal((await openWorkbook(fx('synthetic-close.xlsx'))).staleCache, false)
+})

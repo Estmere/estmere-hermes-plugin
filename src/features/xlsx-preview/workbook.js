@@ -438,6 +438,12 @@ export async function openWorkbook(bytes, limits = XW_LIMITS) {
   if (names.some(n => /^xl\/(drawings|charts|media)\//i.test(n))) notes.push('Charts, images and shapes are not shown.')
   if (names.some(n => /^xl\/pivotTables\//i.test(n))) notes.push('Pivot tables show their last saved values.')
 
+  // fullCalcOnLoad: the program that saved the file (XlsxWriter, openpyxl scripts) asks Excel to recalculate on open, so the saved results may be
+  // placeholders (often 0) or out of date. They are still what is shown; the person is told, never handed a number that looks final.
+  const staleCache = ['1', 'true'].includes(xkid(wb, 'calcPr')?.attrs.fullCalcOnLoad)
+
+  if (staleCache) notes.push('This file asks Excel to recalculate its formulas when opened, so the saved results shown for formula cells (dotted underline) may be placeholders or out of date. Open it in Excel, or have the agent run xlsx-recalc, for final numbers.')
+
   const sheetEls = xkids(xkid(wb, 'sheets'), 'sheet').slice(0, limits.maxSheets)
   const sheets = sheetEls.map(s => {
     const rel = rels.get(s.attrs.id ?? s.attrs['r:id'])
@@ -453,6 +459,7 @@ export async function openWorkbook(bytes, limits = XW_LIMITS) {
   return {
     date1904,
     notes,
+    staleCache,
     sheets: sheets.map(({ kind, name, state }) => ({ kind, name, state })),
     async sheet(i) {
       if (cache.has(i)) return cache.get(i)

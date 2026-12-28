@@ -8,6 +8,7 @@ Writes, deterministically:
                          a formula saved WITHOUT a result, an error, booleans, merged title, frozen header, column widths, fills, fonts, borders, a shared formula
   synthetic-macro.xlsm   the same shape plus an (inert) vbaProject.bin part and an external link part: proves nothing is run or followed
   synthetic-wide.xlsx    one sheet, 3,000 rows x 12 columns (paging and search across pages)
+  synthetic-stale.xlsx   synthetic-close with fullCalcOnLoad=1 (what XlsxWriter writes): saved results may be placeholders
   bad-not-zip.xlsx       plain text named .xlsx
   bad-truncated.xlsx     the first half of synthetic-close.xlsx
   bad-docx.xlsx          a Word-shaped zip named .xlsx
@@ -135,6 +136,9 @@ def main():
     wide[1499] = (1500, [("A", 424242)] + [(chr(65 + c), 1500 * 100 + c) for c in range(1, 12)])
     write(p("synthetic-wide.xlsx"), [(n, d) for n, d in base_parts()[:6]] + [("xl/worksheets/sheet1.xml", plain_sheet(wide)), ("xl/worksheets/sheet2.xml", plain_sheet([])), ("xl/worksheets/sheet3.xml", plain_sheet([]))])
 
+    stale = base_parts()
+    stale[2] = ("xl/workbook.xml", workbook([("Close", None), ("Detail", None), ("Hidden calc", "hidden")]).replace("</sheets>", "</sheets><calcPr calcId=\"124519\" fullCalcOnLoad=\"1\"/>"))
+    write(p("synthetic-stale.xlsx"), stale)
     with open(p("bad-not-zip.xlsx"), "w") as f:
         f.write("this is not a workbook\n" * 4)
     data = open(p("synthetic-close.xlsx"), "rb").read()

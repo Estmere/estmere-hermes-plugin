@@ -8200,6 +8200,12 @@ async function openWorkbook(bytes, limits = XW_LIMITS) {
   if (names.some(n => /^xl\/(drawings|charts|media)\//i.test(n))) notes.push('Charts, images and shapes are not shown.')
   if (names.some(n => /^xl\/pivotTables\//i.test(n))) notes.push('Pivot tables show their last saved values.')
 
+  // fullCalcOnLoad: the program that saved the file (XlsxWriter, openpyxl scripts) asks Excel to recalculate on open, so the saved results may be
+  // placeholders (often 0) or out of date. They are still what is shown; the person is told, never handed a number that looks final.
+  const staleCache = ['1', 'true'].includes(xkid(wb, 'calcPr')?.attrs.fullCalcOnLoad)
+
+  if (staleCache) notes.push('This file asks Excel to recalculate its formulas when opened, so the saved results shown for formula cells (dotted underline) may be placeholders or out of date. Open it in Excel, or have the agent run xlsx-recalc, for final numbers.')
+
   const sheetEls = xkids(xkid(wb, 'sheets'), 'sheet').slice(0, limits.maxSheets)
   const sheets = sheetEls.map(s => {
     const rel = rels.get(s.attrs.id ?? s.attrs['r:id'])
@@ -8215,6 +8221,7 @@ async function openWorkbook(bytes, limits = XW_LIMITS) {
   return {
     date1904,
     notes,
+    staleCache,
     sheets: sheets.map(({ kind, name, state }) => ({ kind, name, state })),
     async sheet(i) {
       if (cache.has(i)) return cache.get(i)
@@ -8295,6 +8302,7 @@ const XV_CSS = `
 .estmere-xlsx td.xv-sel{outline:2px solid #1a73e8;outline-offset:-2px}
 .estmere-xlsx td.xv-hit{background-image:linear-gradient(rgba(255,214,0,.45),rgba(255,214,0,.45))}
 .estmere-xlsx td.xv-hit.xv-cur{background-image:linear-gradient(rgba(255,140,0,.6),rgba(255,140,0,.6))}
+.estmere-xlsx td.xv-stale{text-decoration:underline dotted rgba(180,120,0,.9);text-underline-offset:2px}
 .estmere-xlsx td.xv-missing{color:#8a5a00;font-style:italic;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:10pt;text-align:left!important;background-image:repeating-linear-gradient(45deg,rgba(255,193,7,.16) 0 6px,transparent 6px 12px)}
 .estmere-xlsx .xv-acct{display:flex;justify-content:space-between;white-space:pre}
 .estmere-xlsx .xv-tabs{display:flex;gap:2px;padding:4px 8px;border-top:1px solid var(--ui-stroke-tertiary,rgba(0,0,0,.12));overflow-x:auto;flex-shrink:0}
@@ -8501,7 +8509,7 @@ function openViewer({ doc, download, load, name, onClose }) {
       const shown = cellText(cell, s, st.book?.date1904).text
       const raw = cell.kind === 'n' ? String(cell.v) : cell.kind === 'b' ? (cell.v ? 'TRUE' : 'FALSE') : String(cell.v)
 
-      fx.textContent = cell.f ? `${cell.f}   → ${shown}` : raw === shown ? shown : `${shown}   (value ${raw})`
+      fx.textContent = cell.f ? `${cell.f}   → ${shown}${st.book?.staleCache ? '   (saved result; this file asks Excel to recalculate, so it may be out of date)' : ''}` : raw === shown ? shown : `${shown}   (value ${raw})`
     }
 
     fx.title = fx.textContent
@@ -8751,6 +8759,7 @@ function openViewer({ doc, download, load, name, onClose }) {
           if (shown.text.length > 12) td.title = shown.text // the full text, when the column cuts it
         }
 
+        if (st.book?.staleCache && cell?.f && !shown.missing) td.classList.add('xv-stale')
         if (hitSet.has(key)) td.classList.add('xv-hit')
         if (cur && cur.r === r && cur.c === c) td.classList.add('xv-cur')
         if (st.sel && st.sel.r === r && st.sel.c === c) td.classList.add('xv-sel')

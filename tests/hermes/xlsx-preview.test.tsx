@@ -383,6 +383,22 @@ describe('xlsx preview in the real Desktop pieces', () => {
     expect(colA().style.width).toBe(`${Math.round(16 * 7.5 + 12)}px`)
   })
 
+  it('a file saved with "recalculate on open" marks its formula results as possibly out of date', async () => {
+    const STALE = '/workspace/out/stale.xlsx'
+
+    files['sess-A'][STALE] = fx('synthetic-stale.xlsx')
+
+    const { getByTestId } = render(<Chat id="sess-A" path={STALE} />)
+
+    fireEvent.click(await viewButton(getByTestId('chat-sess-A')))
+    await waitFor(() => expect(q('td[data-cell="B7"]')?.textContent).toBe('76,749.50'))
+    expect(q('td[data-cell="B7"]')?.classList.contains('xv-stale')).toBe(true)
+    expect(q('td[data-cell="B4"]')?.classList.contains('xv-stale')).toBe(false)
+    expect(q('[data-xv="notes"]')?.textContent).toMatch(/recalculate its formulas when opened/)
+    fireEvent.click(q('td[data-cell="B7"]')!)
+    expect(q('[data-xv="fx"]')?.textContent).toMatch(/may be out of date/)
+  })
+
   it('leaves every other file card alone', async () => {
     const { getByTestId } = render(<Chat id="sess-A" path="/workspace/out/report.pdf" />)
 

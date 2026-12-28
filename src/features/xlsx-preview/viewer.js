@@ -50,6 +50,7 @@ const XV_CSS = `
 .estmere-xlsx td.xv-sel{outline:2px solid #1a73e8;outline-offset:-2px}
 .estmere-xlsx td.xv-hit{background-image:linear-gradient(rgba(255,214,0,.45),rgba(255,214,0,.45))}
 .estmere-xlsx td.xv-hit.xv-cur{background-image:linear-gradient(rgba(255,140,0,.6),rgba(255,140,0,.6))}
+.estmere-xlsx td.xv-stale{text-decoration:underline dotted rgba(180,120,0,.9);text-underline-offset:2px}
 .estmere-xlsx td.xv-missing{color:#8a5a00;font-style:italic;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:10pt;text-align:left!important;background-image:repeating-linear-gradient(45deg,rgba(255,193,7,.16) 0 6px,transparent 6px 12px)}
 .estmere-xlsx .xv-acct{display:flex;justify-content:space-between;white-space:pre}
 .estmere-xlsx .xv-tabs{display:flex;gap:2px;padding:4px 8px;border-top:1px solid var(--ui-stroke-tertiary,rgba(0,0,0,.12));overflow-x:auto;flex-shrink:0}
@@ -256,7 +257,7 @@ export function openViewer({ doc, download, load, name, onClose }) {
       const shown = cellText(cell, s, st.book?.date1904).text
       const raw = cell.kind === 'n' ? String(cell.v) : cell.kind === 'b' ? (cell.v ? 'TRUE' : 'FALSE') : String(cell.v)
 
-      fx.textContent = cell.f ? `${cell.f}   → ${shown}` : raw === shown ? shown : `${shown}   (value ${raw})`
+      fx.textContent = cell.f ? `${cell.f}   → ${shown}${st.book?.staleCache ? '   (saved result; this file asks Excel to recalculate, so it may be out of date)' : ''}` : raw === shown ? shown : `${shown}   (value ${raw})`
     }
 
     fx.title = fx.textContent
@@ -506,6 +507,7 @@ export function openViewer({ doc, download, load, name, onClose }) {
           if (shown.text.length > 12) td.title = shown.text // the full text, when the column cuts it
         }
 
+        if (st.book?.staleCache && cell?.f && !shown.missing) td.classList.add('xv-stale')
         if (hitSet.has(key)) td.classList.add('xv-hit')
         if (cur && cur.r === r && cur.c === c) td.classList.add('xv-cur')
         if (st.sel && st.sel.r === r && st.sel.c === c) td.classList.add('xv-sel')
