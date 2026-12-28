@@ -7,6 +7,9 @@ import { formatValue } from './numfmt.js'
 
 export const XV_PAGE_ROWS = 500
 export const XV_MAX_COLS = 200
+const XV_COL_MAX = 480 // the most a column opens at (a file can ask for much wider)
+const XV_COL_MIN = 18
+const XV_COL_DRAG_MAX = 2000
 const XV_ZOOMS = [50, 67, 75, 90, 100, 110, 125, 150, 175, 200]
 const XV_BORDER = { dashDot: '1px dashed', dashDotDot: '1px dotted', dashed: '1px dashed', dotted: '1px dotted', double: '3px double', hair: '1px dotted', medium: '2px solid', mediumDashDot: '2px dashed', mediumDashDotDot: '2px dotted', mediumDashed: '2px dashed', slantDashDot: '2px dashed', thick: '3px solid', thin: '1px solid' }
 const XV_HEX = /^#[0-9a-fA-F]{6}$/
@@ -33,7 +36,11 @@ const XV_CSS = `
 .estmere-xlsx .xv-scroll{position:absolute;inset:0;overflow:auto}
 .estmere-xlsx .xv-msg{padding:28px;color:#444;font-size:13px;max-width:640px}
 .estmere-xlsx table{border-collapse:separate;border-spacing:0;table-layout:fixed;font-family:Calibri,Carlito,"Segoe UI",system-ui,sans-serif;font-size:11pt;color:#000}
-.estmere-xlsx td,.estmere-xlsx th{height:20px;padding:0 3px;border-right:1px solid #e1e1e1;border-bottom:1px solid #e1e1e1;white-space:nowrap;overflow:hidden;text-overflow:clip;vertical-align:bottom;background:#fff}
+.estmere-xlsx td,.estmere-xlsx th{height:20px;padding:0 3px;border-right:1px solid #e1e1e1;border-bottom:1px solid #e1e1e1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom;background:#fff}
+.estmere-xlsx th{position:sticky}
+.estmere-xlsx thead th{overflow:visible}
+.estmere-xlsx .xv-grip{position:absolute;top:0;right:-4px;width:8px;height:100%;cursor:col-resize;z-index:5;touch-action:none}
+.estmere-xlsx .xv-grip:hover{background:rgba(26,115,232,.35)}
 .estmere-xlsx table.xv-nogrid td{border-color:transparent}
 .estmere-xlsx th{position:sticky;background:#f3f3f3;color:#444;font-weight:400;font-size:11px;text-align:center;z-index:2;font-family:system-ui,sans-serif}
 .estmere-xlsx thead th{top:0}
@@ -43,6 +50,7 @@ const XV_CSS = `
 .estmere-xlsx td.xv-sel{outline:2px solid #1a73e8;outline-offset:-2px}
 .estmere-xlsx td.xv-hit{background-image:linear-gradient(rgba(255,214,0,.45),rgba(255,214,0,.45))}
 .estmere-xlsx td.xv-hit.xv-cur{background-image:linear-gradient(rgba(255,140,0,.6),rgba(255,140,0,.6))}
+.estmere-xlsx td.xv-stale{box-shadow:inset 0 -2px 0 rgba(200,130,0,.55)}
 .estmere-xlsx td.xv-missing{color:#8a5a00;font-style:italic;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:10pt;text-align:left!important;background-image:repeating-linear-gradient(45deg,rgba(255,193,7,.16) 0 6px,transparent 6px 12px)}
 .estmere-xlsx .xv-acct{display:flex;justify-content:space-between;white-space:pre}
 .estmere-xlsx .xv-tabs{display:flex;gap:2px;padding:4px 8px;border-top:1px solid var(--ui-stroke-tertiary,rgba(0,0,0,.12));overflow-x:auto;flex-shrink:0}
@@ -207,7 +215,7 @@ export function openViewer({ doc, download, load, name, onClose }) {
   root.append(win)
   doc.body.appendChild(root)
 
-  const st = { book: null, closed: false, current: -1, readGen: 0, sheetGen: 0, hits: [], page: 0, revision: null, sel: null, sheet: null, sheetIndex: 0, zoom: 100, loadedAt: null }
+  const st = { book: null, closed: false, colW: new Map(), current: -1, readGen: 0, sheetGen: 0, hits: [], page: 0, revision: null, sel: null, sheet: null, sheetIndex: 0, zoom: 100, loadedAt: null }
 
   const message = text => {
     scroll.replaceChildren(xvEl(doc, 'div', { class: 'xv-msg', 'data-xv': 'message' }, text))
@@ -249,13 +257,14 @@ export function openViewer({ doc, download, load, name, onClose }) {
       const shown = cellText(cell, s, st.book?.date1904).text
       const raw = cell.kind === 'n' ? String(cell.v) : cell.kind === 'b' ? (cell.v ? 'TRUE' : 'FALSE') : String(cell.v)
 
-      fx.textContent = cell.f ? `${cell.f}   → ${shown}` : raw === shown ? shown : `${shown}   (value ${raw})`
+      fx.textContent = cell.f ? `${cell.f}   → ${shown}${st.book?.staleCache ? '   (saved result; this file asks Excel to recalculate, so it may be out of date)' : ''}` : raw === shown ? shown : `${shown}   (value ${raw})`
     }
 
     fx.title = fx.textContent
   }
 
   function render() {
+    st.endDrag?.() // a redraw replaces the header a drag was holding
     const s = st.sheet
 
     if (!s) return
@@ -282,15 +291,33 @@ export function openViewer({ doc, download, load, name, onClose }) {
 
     colgroup.append(xvEl(doc, 'col', { style: 'width:46px' }))
 
+    // widths: a column the person dragged keeps that width (per sheet); otherwise the file's width, capped so one very wide column cannot push the rest away
+    const dragged = st.colW.get(st.sheetIndex) ?? new Map()
+    const cols = []
+
     for (let c = 1; c <= maxCol; c++) {
-      const w = hiddenCol(c) ? 0 : xvPx(colInfo(c)?.width ?? s.defaultColWidth)
+      const w = hiddenCol(c) ? 0 : dragged.get(c) ?? Math.min(XV_COL_MAX, xvPx(colInfo(c)?.width ?? s.defaultColWidth))
 
       widths[c] = w
 
-      if (w) colgroup.append(xvEl(doc, 'col', { style: `width:${w}px` }))
+      if (w) {
+        const col = xvEl(doc, 'col', { 'data-col': c, style: `width:${w}px` })
+
+        cols[c] = col
+        colgroup.append(col)
+      }
     }
 
     table.append(colgroup)
+    // a fixed layout needs the table's own width: without it the browser sizes columns to their longest text
+    const fitWidth = () => {
+      let total = 46
+
+      for (let c = 1; c <= maxCol; c++) total += widths[c] || 0
+      table.style.width = `${total}px`
+    }
+
+    fitWidth()
     table.style.zoom = String(st.zoom / 100)
 
     const thead = xvEl(doc, 'thead')
@@ -298,7 +325,86 @@ export function openViewer({ doc, download, load, name, onClose }) {
 
     hr.append(xvEl(doc, 'th', { class: 'xv-corner' }, ''))
 
-    for (let c = 1; c <= maxCol; c++) if (widths[c]) hr.append(xvEl(doc, 'th', { scope: 'col' }, colName(c)))
+    for (let c = 1; c <= maxCol; c++) {
+      if (!widths[c]) continue
+
+      const th = xvEl(doc, 'th', { 'data-col': c, scope: 'col' }, colName(c))
+      const grip = xvEl(doc, 'span', { 'aria-hidden': 'true', class: 'xv-grip', 'data-xv-grip': c, title: 'Drag to resize; double-click to fit the text' })
+
+      // drag the header's right edge to resize the column (as in Excel); double-click fits it to its longest text on this page
+      grip.addEventListener('pointerdown', e => {
+        e.preventDefault()
+        e.stopPropagation()
+        st.endDrag?.()
+
+        const id = e.pointerId
+        const startX = e.clientX
+        const start = widths[c]
+        const scale = st.zoom / 100
+        let moved = false
+        const mine = ev => ev.pointerId === undefined || id === undefined || ev.pointerId === id
+        const move = ev => {
+          if (!mine(ev)) return
+          // a move with no button down means the drag ended outside the window
+          if (ev.buttons === 0 && ev.pointerType !== undefined && moved) return end()
+          moved = true
+          setWidth(c, start + (ev.clientX - startX) / scale)
+        }
+        const end = ev => {
+          if (ev && !mine(ev)) return
+          doc.removeEventListener('pointermove', move, true)
+          doc.removeEventListener('pointerup', end, true)
+          doc.removeEventListener('pointercancel', end, true)
+          if (st.endDrag === end) st.endDrag = null
+          // a frozen column's neighbours are pinned by offset: redraw so they follow its new width (only after a real drag, so a double-click still lands)
+          if (moved && c <= frozenCols && !st.closed) render()
+        }
+
+        st.endDrag = end
+        doc.addEventListener('pointermove', move, true)
+        doc.addEventListener('pointerup', end, true)
+        doc.addEventListener('pointercancel', end, true)
+      })
+      grip.addEventListener('dblclick', e => {
+        e.preventDefault()
+        e.stopPropagation()
+
+        // the widest text in the column on this page, measured in the cells' own font where the browser can measure
+        const ctx = doc.createElement('canvas').getContext?.('2d') ?? null
+        let longest = 0
+
+        for (const td of table.querySelectorAll('td[data-cell]')) {
+          if (td.colSpan > 1 || td.getAttribute('data-cell').replace(/\d+$/, '') !== colName(c)) continue
+
+          const text = td.textContent || ''
+          let w = text.length * 7.5
+
+          if (ctx) {
+            const cs = doc.defaultView?.getComputedStyle?.(td)
+
+            if (cs?.font) ctx.font = cs.font
+            w = ctx.measureText(text).width
+          }
+
+          longest = Math.max(longest, w)
+        }
+
+        setWidth(c, Math.max(longest, 15) + 12)
+        if (c <= frozenCols) render()
+      })
+      th.append(grip)
+      hr.append(th)
+    }
+
+    const setWidth = (c, px) => {
+      const w = Math.round(Math.max(XV_COL_MIN, Math.min(XV_COL_DRAG_MAX, px)))
+
+      widths[c] = w
+      cols[c]?.style && (cols[c].style.width = `${w}px`)
+      dragged.set(c, w)
+      st.colW.set(st.sheetIndex, dragged)
+      fitWidth()
+    }
 
     thead.append(hr)
     table.append(thead)
@@ -398,9 +504,10 @@ export function openViewer({ doc, download, load, name, onClose }) {
           td.append(box)
         } else {
           td.textContent = shown.text
-          if (shown.text.length > 12) td.title = shown.text
+          if (shown.text.length > 12) td.title = shown.text // the full text, when the column cuts it
         }
 
+        if (st.book?.staleCache && cell?.f && !shown.missing) td.classList.add('xv-stale')
         if (hitSet.has(key)) td.classList.add('xv-hit')
         if (cur && cur.r === r && cur.c === c) td.classList.add('xv-cur')
         if (st.sel && st.sel.r === r && st.sel.c === c) td.classList.add('xv-sel')
@@ -584,6 +691,7 @@ export function openViewer({ doc, download, load, name, onClose }) {
     if (st.closed) return
 
     st.closed = true
+    st.endDrag?.()
     doc.removeEventListener('keydown', onKey, true)
     root.remove()
 

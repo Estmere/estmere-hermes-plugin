@@ -418,3 +418,32 @@ test('csv review fixes: quote-aware delimiter choice, cap keeps parsed fields, s
   await openDelimited(new TextEncoder().encode('y'.repeat(4 * 1024 * 1024)), '/w/a.tsv').sheet(0)
   assert.ok(Date.now() - t < 1500, `took ${Date.now() - t} ms`)
 })
+
+test('parser: a cached empty-string formula result is kept; lowercase shared refs shift; an out-of-grid name is not shifted into a cell', () => {
+  const s = parseSheet('<worksheet><sheetData><row r="1"><c r="A1" t="str"><f>IF(B1,100,"")</f><v></v></c><c r="B1"><f t="shared" ref="B1:B2" si="0">a0+100</f></c></row>'
+    + '<row r="2"><c r="B2"><f t="shared" si="0"/></c><c r="C2"><f t="shared" ref="C2:C3" si="1">d2+1</f></c></row><row r="3"><c r="C3"><f t="shared" si="1"/></c></row></sheetData></worksheet>')
+
+  assert.deepEqual([s.cells.get('1,1').kind, s.cells.get('1,1').v], ['s', ''])
+  assert.equal(s.cells.get('2,2').f, '=a0+100')
+  assert.equal(s.cells.get('3,3').f, '=D3+1')
+})
+
+test('a file that asks Excel to recalculate on open (fullCalcOnLoad) is flagged: saved results may be placeholders', async () => {
+  const stale = await openWorkbook(fx('synthetic-stale.xlsx'))
+
+  assert.equal(stale.staleCache, true)
+  assert.match(stale.notes.join(' '), /recalculate its formulas when opened/)
+  assert.equal((await openWorkbook(fx('synthetic-close.xlsx'))).staleCache, false)
+})
+
+test('parser: shared formulas never shift table column names inside brackets', () => {
+  const s = parseSheet('<worksheet><sheetData><row r="1"><c r="A1"><f t="shared" ref="A1:A2" si="0">SUM(Table1[q1])+b1+SUM(T[[#This Row],[a1]])</f></c></row><row r="2"><c r="A2"><f t="shared" si="0"/></c></row></sheetData></worksheet>')
+
+  assert.equal(s.cells.get('2,1').f, '=SUM(Table1[q1])+B2+SUM(T[[#This Row],[a1]])')
+})
+
+test('parser: an escaped bracket inside a table column name does not end the reference early', () => {
+  const s = parseSheet("<worksheet><sheetData><row r=\"1\"><c r=\"A1\"><f t=\"shared\" ref=\"A1:A2\" si=\"0\">SUM(Table1[[Cost '[USD]])+b1</f></c></row><row r=\"2\"><c r=\"A2\"><f t=\"shared\" si=\"0\"/></c></row></sheetData></worksheet>")
+
+  assert.equal(s.cells.get('2,1').f, "=SUM(Table1[[Cost '[USD]])+B2")
+})

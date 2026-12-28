@@ -213,6 +213,27 @@ function xwShift(formula, dr, dc) {
   while (i < formula.length) {
     const ch = formula[i]
 
+    // a structured reference (Table1[q1], Table1[[#This Row],[Amount]]) names table columns, never cells: copied as written
+    if (ch === '[') {
+      let depth = 0
+      let k = i
+
+      for (; k < formula.length; k++) {
+        // inside a table column name an apostrophe escapes the next character ('[ '] '# '')
+        if (formula[k] === "'" && depth > 0) {
+          k++
+          continue
+        }
+
+        if (formula[k] === '[') depth++
+        else if (formula[k] === ']' && --depth === 0) break
+      }
+
+      out += formula.slice(i, k + 1)
+      i = k + 1
+      continue
+    }
+
     if (ch === '"' || ch === "'") {
       const end = formula.indexOf(ch, i + 1)
       const stop = end < 0 ? formula.length : end + 1
@@ -222,13 +243,20 @@ function xwShift(formula, dr, dc) {
       continue
     }
 
-    const m = /^(\$?)([A-Z]{1,3})(\$?)(\d{1,7})(?![A-Za-z0-9_(])/.exec(formula.slice(i))
+    const m = /^(\$?)([A-Za-z]{1,3})(\$?)(\d{1,7})(?![A-Za-z0-9_(])/.exec(formula.slice(i))
     const prev = i > 0 ? formula[i - 1] : ''
 
     if (m && !/[A-Za-z0-9_.]/.test(prev)) {
       let c = 0
 
-      for (const k of m[2]) c = c * 26 + (k.charCodeAt(0) - 64)
+      for (const k of m[2].toUpperCase()) c = c * 26 + (k.charCodeAt(0) - 64)
+
+      // past Excel's grid it is a defined name, not a cell: left as written
+      if (c > 16384 || Number(m[4]) < 1 || Number(m[4]) > 1048576) {
+        out += m[0]
+        i += m[0].length
+        continue
+      }
 
       const col = m[1] ? c : c + dc
       const row = m[3] ? Number(m[4]) : Number(m[4]) + dr
@@ -313,6 +341,10 @@ export function parseSheet(xml, { shared = [], styles = { xfs: [] }, limits = XW
         const is = xkid(c, 'is')
 
         value = is ? xwRichText(is) : ''
+        kind = 's'
+      } else if (t === 'str' && vEl) {
+        // a formula whose saved result is text, possibly empty ("" is a real result, not a missing one)
+        value = raw ?? ''
         kind = 's'
       } else if (raw === null || raw === '') {
         if (fEl) {
@@ -427,6 +459,12 @@ export async function openWorkbook(bytes, limits = XW_LIMITS) {
   if (names.some(n => /^xl\/(drawings|charts|media)\//i.test(n))) notes.push('Charts, images and shapes are not shown.')
   if (names.some(n => /^xl\/pivotTables\//i.test(n))) notes.push('Pivot tables show their last saved values.')
 
+  // fullCalcOnLoad: the program that saved the file (XlsxWriter, openpyxl scripts) asks Excel to recalculate on open, so the saved results may be
+  // placeholders (often 0) or out of date. They are still what is shown; the person is told, never handed a number that looks final.
+  const staleCache = ['1', 'true'].includes(xkid(wb, 'calcPr')?.attrs.fullCalcOnLoad)
+
+  if (staleCache) notes.push('This file asks Excel to recalculate its formulas when opened, so the saved results shown for formula cells (amber bottom line) may be placeholders or out of date. Open it in Excel, or have the agent run xlsx-recalc, for final numbers.')
+
   const sheetEls = xkids(xkid(wb, 'sheets'), 'sheet').slice(0, limits.maxSheets)
   const sheets = sheetEls.map(s => {
     const rel = rels.get(s.attrs.id ?? s.attrs['r:id'])
@@ -442,6 +480,7 @@ export async function openWorkbook(bytes, limits = XW_LIMITS) {
   return {
     date1904,
     notes,
+    staleCache,
     sheets: sheets.map(({ kind, name, state }) => ({ kind, name, state })),
     async sheet(i) {
       if (cache.has(i)) return cache.get(i)

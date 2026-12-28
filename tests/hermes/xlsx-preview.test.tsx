@@ -350,6 +350,55 @@ describe('xlsx preview in the real Desktop pieces', () => {
     expect(calls).toEqual([])
   })
 
+  it('columns keep their width (long text is cut, not widening the column), and can be dragged wider or fitted by double-click', async () => {
+    const { getByTestId } = render(<Chat id="sess-A" />)
+
+    fireEvent.click(await viewButton(getByTestId('chat-sess-A')))
+    await waitFor(() => expect(q('td[data-cell="B7"]')?.textContent).toBe('76,749.50'))
+
+    const table = q('table') as HTMLTableElement
+    const colA = () => q('col[data-col="1"]') as HTMLElement
+    const sum = () => [...viewer()!.querySelectorAll('col')].reduce((t, c) => t + parseInt((c as HTMLElement).style.width, 10), 0)
+
+    expect(colA().style.width).toBe('187px') // the file's 26-character width
+    expect(table.style.width).toBe(`${sum()}px`) // fixed layout: text never widens a column
+
+    const grip = q('[data-xv-grip="1"]')!
+
+    fireEvent.pointerDown(grip, { clientX: 100 })
+    fireEvent.pointerMove(document, { clientX: 160 })
+    fireEvent.pointerUp(document, { clientX: 160 })
+    expect(colA().style.width).toBe('247px')
+    expect(table.style.width).toBe(`${sum()}px`)
+
+    // kept when the person comes back to the sheet
+    fireEvent.click(viewer()!.querySelector('[data-sheet="1"]')!)
+    await waitFor(() => expect(q('td[data-cell="B2"]')?.textContent).toBe('4'))
+    fireEvent.click(viewer()!.querySelector('[data-sheet="0"]')!)
+    await waitFor(() => expect(q('td[data-cell="B7"]')?.textContent).toBe('76,749.50'))
+    expect(colA().style.width).toBe('247px')
+
+    // double-click fits column A to its longest text on the page ("Rent & utilities", 16 chars; the merged title does not count)
+    fireEvent.dblClick(q('[data-xv-grip="1"]')!)
+    expect(colA().style.width).toBe(`${Math.round(16 * 7.5 + 12)}px`)
+  })
+
+  it('a file saved with "recalculate on open" marks its formula results as possibly out of date', async () => {
+    const STALE = '/workspace/out/stale.xlsx'
+
+    files['sess-A'][STALE] = fx('synthetic-stale.xlsx')
+
+    const { getByTestId } = render(<Chat id="sess-A" path={STALE} />)
+
+    fireEvent.click(await viewButton(getByTestId('chat-sess-A')))
+    await waitFor(() => expect(q('td[data-cell="B7"]')?.textContent).toBe('76,749.50'))
+    expect(q('td[data-cell="B7"]')?.classList.contains('xv-stale')).toBe(true)
+    expect(q('td[data-cell="B4"]')?.classList.contains('xv-stale')).toBe(false)
+    expect(q('[data-xv="notes"]')?.textContent).toMatch(/recalculate its formulas when opened/)
+    fireEvent.click(q('td[data-cell="B7"]')!)
+    expect(q('[data-xv="fx"]')?.textContent).toMatch(/may be out of date/)
+  })
+
   it('leaves every other file card alone', async () => {
     const { getByTestId } = render(<Chat id="sess-A" path="/workspace/out/report.pdf" />)
 
