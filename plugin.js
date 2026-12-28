@@ -6981,6 +6981,2148 @@ function registerThisDevice({ ctx, sdk }) {
 
 const thisDeviceFeature = { id: 'hide-this-device', register: registerThisDevice }
 
+// ---- src/features/xlsx-preview/zip.js ----
+// A read-only ZIP reader for one workbook: the central directory, then each named part inflated with the window's own `DecompressionStream('deflate-raw')`
+// (Chromium/Electron and Node 18+). No dependency, no network, nothing written. Bounded: a part's declared and actual inflated size are both capped, and so is
+// the total, so a zip bomb stops with a plain "too large" instead of hanging the window.
+
+const XZ_LIMITS = Object.freeze({ maxEntries: 4000, maxPartBytes: 64 * 1024 * 1024, maxTotalBytes: 160 * 1024 * 1024 })
+
+class XlsxError extends Error {
+  constructor(code, message) {
+    super(message)
+    this.code = code
+  }
+}
+
+const xzU16 = (b, o) => b[o] | (b[o + 1] << 8)
+const xzU32 = (b, o) => (b[o] | (b[o + 1] << 8) | (b[o + 2] << 16)) + b[o + 3] * 0x1000000
+
+/** The entries of a ZIP archive: Map name -> {method, compressedSize, size, offset}. Throws XlsxError('not-zip') when it is not one. */
+function zipEntries(bytes, limits = XZ_LIMITS) {
+  if (!(bytes instanceof Uint8Array) || bytes.length < 22) throw new XlsxError('not-zip', 'This file is not a workbook (it is too short to be an .xlsx).')
+
+  // end of central directory: the last 22..65557 bytes
+  let eocd = -1
+
+  for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 65557); i--) {
+    if (bytes[i] === 0x50 && bytes[i + 1] === 0x4b && bytes[i + 2] === 0x05 && bytes[i + 3] === 0x06) {
+      eocd = i
+      break
+    }
+  }
+
+  if (eocd < 0) throw new XlsxError('not-zip', 'This file is not a workbook (no .xlsx structure found).')
+
+  const count = xzU16(bytes, eocd + 10)
+  let at = xzU32(bytes, eocd + 16)
+
+  if (count > limits.maxEntries) throw new XlsxError('too-large', 'This workbook has too many parts to preview.')
+
+  const out = new Map()
+  const dec = new TextDecoder()
+
+  for (let n = 0; n < count; n++) {
+    if (at + 46 > bytes.length || xzU32(bytes, at) !== 0x02014b50) throw new XlsxError('bad-zip', 'This workbook is damaged (its file table is broken).')
+
+    const flags = xzU16(bytes, at + 8)
+    const method = xzU16(bytes, at + 10)
+    const compressedSize = xzU32(bytes, at + 20)
+    const size = xzU32(bytes, at + 24)
+    const nameLen = xzU16(bytes, at + 28)
+    const extraLen = xzU16(bytes, at + 30)
+    const commentLen = xzU16(bytes, at + 32)
+    const offset = xzU32(bytes, at + 42)
+    const name = dec.decode(bytes.subarray(at + 46, at + 46 + nameLen))
+
+    if (flags & 1) throw new XlsxError('encrypted', 'This workbook is password-protected, so it cannot be previewed.')
+    out.set(name.replace(/^\/+/, ''), { compressedSize, method, offset, size })
+    at += 46 + nameLen + extraLen + commentLen
+  }
+
+  return out
+}
+
+async function xzInflateRaw(data, cap) {
+  if (typeof DecompressionStream !== 'function') throw new XlsxError('no-inflate', 'This Desktop cannot unpack a workbook (no DecompressionStream).')
+
+  const stream = new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))
+  const reader = stream.getReader()
+  const chunks = []
+  let total = 0
+
+  for (;;) {
+    const { done, value } = await reader.read()
+
+    if (done) break
+    total += value.length
+
+    if (total > cap) {
+      await reader.cancel().catch(() => {})
+      throw new XlsxError('too-large', 'This workbook unpacks to more than this preview can hold. Download it to open it in Excel.')
+    }
+
+    chunks.push(value)
+  }
+
+  const out = new Uint8Array(total)
+  let o = 0
+
+  for (const c of chunks) {
+    out.set(c, o)
+    o += c.length
+  }
+
+  return out
+}
+
+/** A reader over one archive: has(name), text(name) -> string | null (inflated, size-capped, running total capped). */
+function openZip(bytes, limits = XZ_LIMITS) {
+  const entries = zipEntries(bytes, limits)
+  let used = 0
+
+  async function raw(name) {
+    const e = entries.get(name)
+
+    if (!e) return null
+    if (e.size > limits.maxPartBytes || used + e.size > limits.maxTotalBytes) {
+      throw new XlsxError('too-large', 'This workbook unpacks to more than this preview can hold. Download it to open it in Excel.')
+    }
+
+    const o = e.offset
+
+    if (o + 30 > bytes.length || xzU32(bytes, o) !== 0x04034b50) throw new XlsxError('bad-zip', 'This workbook is damaged (a part is missing).')
+
+    const start = o + 30 + xzU16(bytes, o + 26) + xzU16(bytes, o + 28)
+    const data = bytes.subarray(start, start + e.compressedSize)
+    let out
+
+    if (e.method === 0) out = data
+    else if (e.method === 8) out = await xzInflateRaw(data, Math.min(limits.maxPartBytes, limits.maxTotalBytes - used))
+    else throw new XlsxError('bad-zip', 'This workbook uses a compression this preview does not read.')
+
+    used += out.length
+
+    return out
+  }
+
+  return {
+    has: name => entries.has(name),
+    names: () => [...entries.keys()],
+    async text(name) {
+      const b = await raw(name)
+
+      return b === null ? null : new TextDecoder().decode(b)
+    }
+  }
+}
+
+// ---- src/features/xlsx-preview/xml.js ----
+// A small XML reader for the OOXML parts of a workbook: elements, attributes, text, entities, CDATA. Element and attribute names are kept by their local name
+// (a `x:c` element is `c`; an `r:id` attribute is reachable as `id` and as `r:id`). No DTDs, no external entities, no network: anything else is skipped.
+
+const XX_ENT = { amp: '&', apos: "'", gt: '>', lt: '<', quot: '"' }
+
+function xmlUnescape(s) {
+  if (s.indexOf('&') < 0) return s
+
+  return s.replace(/&(#x[0-9a-fA-F]+|#[0-9]+|[a-zA-Z]+);/g, (all, e) => {
+    if (e[0] === '#') {
+      const cp = e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10)
+
+      return Number.isFinite(cp) && cp >= 0 && cp <= 0x10ffff ? String.fromCodePoint(cp) : ''
+    }
+
+    return XX_ENT[e] ?? all
+  })
+}
+
+const xxLocal = name => {
+  const i = name.indexOf(':')
+
+  return i < 0 ? name : name.slice(i + 1)
+}
+
+/** Parse XML text into {name, attrs, children, text}; `children` holds elements only, `text` the element's own direct character data. */
+function parseXml(src) {
+  const root = { attrs: {}, children: [], name: '#root', text: '' }
+  const stack = [root]
+  const re = /<!\[CDATA\[([\s\S]*?)\]\]>|<!--[\s\S]*?-->|<\?[\s\S]*?\?>|<!DOCTYPE[^>[]*(?:\[[\s\S]*?\])?\s*>|<\/([^\s>]+)\s*>|<([^\s/>!?]+)((?:\s+[^\s=/>]+\s*=\s*(?:"[^"]*"|'[^']*'))*)\s*(\/?)>|([^<]+)/g
+  const attrRe = /([^\s=/>]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g
+  let m
+
+  while ((m = re.exec(src))) {
+    const top = stack[stack.length - 1]
+
+    if (m[1] !== undefined) {
+      top.text += m[1]
+    } else if (m[2] !== undefined) {
+      const local = xxLocal(m[2])
+
+      // close up to the matching element (tolerates stray closers)
+      for (let i = stack.length - 1; i > 0; i--) {
+        if (stack[i].name === local) {
+          stack.length = i
+          break
+        }
+      }
+    } else if (m[3] !== undefined) {
+      const attrs = {}
+      let a
+
+      attrRe.lastIndex = 0
+
+      while ((a = attrRe.exec(m[4] || ''))) {
+        const v = xmlUnescape(a[2] ?? a[3] ?? '')
+
+        attrs[a[1]] = v
+
+        if (!(xxLocal(a[1]) in attrs)) attrs[xxLocal(a[1])] = v
+      }
+
+      const el = { attrs, children: [], name: xxLocal(m[3]), text: '' }
+
+      top.children.push(el)
+
+      if (!m[5]) stack.push(el)
+    } else if (m[6] !== undefined) {
+      if (stack.length > 1) top.text += xmlUnescape(m[6])
+    }
+  }
+
+  return root
+}
+
+const xkids = (el, name) => (el ? el.children.filter(c => c.name === name) : [])
+const xkid = (el, name) => (el ? el.children.find(c => c.name === name) ?? null : null)
+
+/** Every descendant element with this name, depth-first. */
+function xall(el, name, out = []) {
+  if (!el) return out
+
+  for (const c of el.children) {
+    if (c.name === name) out.push(c)
+    xall(c, name, out)
+  }
+
+  return out
+}
+
+// ---- src/features/xlsx-preview/numfmt.js ----
+// Excel number formats, read-only: the text a cell's cached value shows with its format code (the common subset: General, digits and grouping, decimals,
+// percent, scientific, simple fractions, currency/accounting sections, colours, conditions, dates and times in the 1900 and 1904 systems). A code this
+// does not understand falls back to General, so a value is never hidden; it is shown plainly instead.
+
+const BUILTIN_FORMATS = Object.freeze({
+  0: 'General', 1: '0', 2: '0.00', 3: '#,##0', 4: '#,##0.00',
+  5: '"$"#,##0_);\\("$"#,##0\\)', 6: '"$"#,##0_);[Red]\\("$"#,##0\\)', 7: '"$"#,##0.00_);\\("$"#,##0.00\\)', 8: '"$"#,##0.00_);[Red]\\("$"#,##0.00\\)',
+  9: '0%', 10: '0.00%', 11: '0.00E+00', 12: '# ?/?', 13: '# ??/??', 14: 'm/d/yyyy', 15: 'd-mmm-yy', 16: 'd-mmm', 17: 'mmm-yy',
+  18: 'h:mm AM/PM', 19: 'h:mm:ss AM/PM', 20: 'h:mm', 21: 'h:mm:ss', 22: 'm/d/yyyy h:mm',
+  37: '#,##0 ;(#,##0)', 38: '#,##0 ;[Red](#,##0)', 39: '#,##0.00;(#,##0.00)', 40: '#,##0.00;[Red](#,##0.00)',
+  41: '_(* #,##0_);_(* \\(#,##0\\);_(* "-"_);_(@_)', 42: '_("$"* #,##0_);_("$"* \\(#,##0\\);_("$"* "-"_);_(@_)',
+  43: '_(* #,##0.00_);_(* \\(#,##0.00\\);_(* "-"??_);_(@_)', 44: '_("$"* #,##0.00_);_("$"* \\(#,##0.00\\);_("$"* "-"??_);_(@_)',
+  45: 'mm:ss', 46: '[h]:mm:ss', 47: 'mm:ss.0', 48: '##0.0E+0', 49: '@'
+})
+
+const NF_COLORS = { black: '#000000', blue: '#0000ff', cyan: '#00ffff', green: '#008000', magenta: '#ff00ff', red: '#ff0000', white: '#ffffff', yellow: '#b8a000' }
+const NF_MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+const NF_DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+const nfCache = new Map()
+
+/** Split a format code into its sections at `;` outside quotes, brackets and escapes. */
+function nfSections(code) {
+  const out = []
+  let cur = ''
+  let q = false
+  let br = false
+
+  for (let i = 0; i < code.length; i++) {
+    const c = code[i]
+
+    if (q) {
+      cur += c
+      if (c === '"') q = false
+    } else if (c === '\\' || c === '_' || c === '*') {
+      cur += c + (code[i + 1] ?? '')
+      i++
+    } else if (c === '"') {
+      q = true
+      cur += c
+    } else if (c === '[') {
+      br = true
+      cur += c
+    } else if (c === ']') {
+      br = false
+      cur += c
+    } else if (c === ';' && !br) {
+      out.push(cur)
+      cur = ''
+    } else cur += c
+  }
+
+  out.push(cur)
+
+  return out
+}
+
+/** Tokens of one section: {t:'lit', v} | {t:'fill'} | {t:'num', v} | {t:'date', v} | {t:'text'}; plus colour and condition. */
+function nfTokens(section) {
+  const toks = []
+  let color = null
+  let cond = null
+  let elapsed = false
+  let i = 0
+  const lit = v => {
+    const last = toks[toks.length - 1]
+
+    if (last && last.t === 'lit') last.v += v
+    else toks.push({ t: 'lit', v })
+  }
+
+  while (i < section.length) {
+    const c = section[i]
+    const rest = section.slice(i)
+    let m
+
+    if (c === '"') {
+      const end = section.indexOf('"', i + 1)
+      const stop = end < 0 ? section.length : end
+
+      lit(section.slice(i + 1, stop))
+      i = stop + 1
+    } else if (c === '\\') {
+      lit(section[i + 1] ?? '')
+      i += 2
+    } else if (c === '_') {
+      lit(' ')
+      i += 2
+    } else if (c === '*') {
+      toks.push({ t: 'fill' })
+      i += 2
+    } else if (c === '[') {
+      const end = section.indexOf(']', i)
+      const inner = section.slice(i + 1, end < 0 ? section.length : end)
+
+      i = end < 0 ? section.length : end + 1
+
+      if ((m = /^(<=|>=|<>|<|>|=)\s*(-?[\d.]+(?:[eE][+-]?\d+)?)$/.exec(inner))) cond = { op: m[1], v: Number(m[2]) }
+      else if (/^(h+|m+|s+)$/i.test(inner)) {
+        elapsed = true
+        toks.push({ t: 'date', v: `[${inner.toLowerCase()}]` })
+      } else if (inner[0] === '$') {
+        const sym = inner.slice(1).split('-')[0]
+
+        if (sym) lit(sym)
+      } else if (NF_COLORS[inner.toLowerCase()]) color = NF_COLORS[inner.toLowerCase()]
+      else if (/^color\s*\d+$/i.test(inner)) color = color ?? null
+    } else if ((m = /^(am\/pm|a\/p)/i.exec(rest))) {
+      toks.push({ t: 'date', v: m[1].toLowerCase() === 'a/p' ? 'a/p' : 'am/pm', raw: m[1] })
+      i += m[1].length
+    } else if ((m = /^(y+|m+|d+|h+|s+)/i.exec(rest))) {
+      toks.push({ t: 'date', v: m[1].toLowerCase() })
+      i += m[1].length
+    } else if ((m = /^\.0+/.exec(rest)) && toks.some(t => t.t === 'date')) {
+      toks.push({ t: 'date', v: m[0] })
+      i += m[0].length
+    } else if (c === '@') {
+      toks.push({ t: 'text' })
+      i++
+    } else if ('0#?.,%'.includes(c) || ((c === 'E' || c === 'e') && /^[eE][+-]/.test(rest)) || c === '/') {
+      if (c === 'E' || c === 'e') {
+        toks.push({ t: 'num', v: rest.slice(0, 2).toUpperCase() })
+        i += 2
+      } else {
+        toks.push({ t: 'num', v: c })
+        i++
+      }
+    } else {
+      lit(c)
+      i++
+    }
+  }
+
+  const isDate = toks.some(t => t.t === 'date' && /^(\[?[ymdhs]|am\/pm|a\/p|\.0)/.test(t.v))
+
+  // m/mm after h or before s means minutes
+  if (isDate) {
+    const dates = toks.filter(t => t.t === 'date')
+
+    dates.forEach((t, k) => {
+      if (t.v === 'm' || t.v === 'mm') {
+        const prev = dates.slice(0, k).reverse().find(d => !/^(am\/pm|a\/p|\.0+)$/.test(d.v))
+        const next = dates.slice(k + 1).find(d => !/^(am\/pm|a\/p|\.0+)$/.test(d.v))
+
+        if ((prev && /^\[?h/.test(prev.v)) || (next && /^\[?s/.test(next.v))) t.minute = true
+      }
+    })
+  } else {
+    // in a number section, date-looking letters are literals
+    for (const t of toks) if (t.t === 'date') Object.assign(t, { t: 'lit', v: t.raw ?? t.v })
+  }
+
+  return { color, cond, elapsed, isDate, toks }
+}
+
+function nfCompile(code) {
+  if (nfCache.has(code)) return nfCache.get(code)
+
+  const sections = nfSections(code).map(nfTokens)
+  const out = { general: /^general$/i.test(code.trim()) || code.trim() === '', sections }
+
+  if (nfCache.size > 500) nfCache.clear()
+  nfCache.set(code, out)
+
+  return out
+}
+
+/** Excel's General: up to 11 characters, switching to scientific for very large or very small numbers. */
+function generalNumber(v) {
+  if (!Number.isFinite(v)) return String(v)
+  if (v === 0) return '0'
+
+  const a = Math.abs(v)
+
+  if (a >= 1e11 || a < 1e-9) {
+    const [mant, exp] = v.toExponential(5).split('e')
+    const e = Number(exp)
+
+    return `${String(Number(mant))}E${e < 0 ? '-' : '+'}${String(Math.abs(e)).padStart(2, '0')}`
+  }
+
+  const intDigits = a >= 1 ? Math.floor(Math.log10(a)) + 1 : 1
+  const decimals = Math.max(0, 10 - intDigits - (v < 0 ? 1 : 0))
+  let s = v.toFixed(Math.min(decimals, 20))
+
+  if (s.includes('.')) s = s.replace(/0+$/, '').replace(/\.$/, '')
+
+  return s === '-0' ? '0' : s
+}
+
+function nfGroup(intStr) {
+  return intStr.replace(/\B(?=(\d{3})+(?!\d))/g, ',')
+}
+
+function nfRound(v, decimals) {
+  // round half away from zero on the decimal string, as Excel does
+  const s = Math.abs(v).toFixed(Math.min(decimals + 2, 20))
+  const f = Number(`${Math.round(Number(`${s}e${decimals}`))}e-${decimals}`)
+
+  return f
+}
+
+function nfNumber(value, sec) {
+  const nums = sec.toks.filter(t => t.t === 'num').map(t => t.v)
+  const code = nums.join('')
+  let v = value
+  const pct = (code.match(/%/g) || []).length
+
+  v *= 100 ** pct
+
+  const first = sec.toks.findIndex(t => t.t === 'num' && t.v !== '%')
+  let last = -1
+
+  sec.toks.forEach((t, k) => {
+    if (t.t === 'num' && t.v !== '%') last = k
+  })
+
+  let body = ''
+  const sci = code.match(/^([0#?,]*)(?:\.([0#?]*))?E([+-])([0#?]+)/)
+  const frac = /\//.test(code) ? code.match(/^([0#?,]*?)([0#?]+)\/([0#?]+|\d+)$/) : null
+
+  if (sci) {
+    const decimals = (sci[2] || '').length
+    const intPh = sci[1].replace(/,/g, '').length || 1
+
+    if (v === 0) body = `${(0).toFixed(decimals)}E${sci[3] === '+' ? '+' : ''}${'0'.repeat(sci[4].length)}`
+    else {
+      let e = Math.floor(Math.log10(Math.abs(v)))
+
+      // engineering-style grouping when the integer part has several placeholders (##0.0E+0)
+      if (intPh > 1) e = Math.floor(e / intPh) * intPh
+
+      let mant = Math.abs(v) / 10 ** e
+
+      mant = nfRound(mant, decimals)
+
+      if (mant >= 10 ** Math.max(1, intPh)) {
+        mant /= 10 ** Math.max(1, intPh)
+        e += Math.max(1, intPh)
+      }
+
+      const es = String(Math.abs(e)).padStart(sci[4].length, '0')
+
+      body = `${mant.toFixed(decimals)}E${e < 0 ? '-' : sci[3] === '+' ? '+' : ''}${es}`
+    }
+  } else if (frac) {
+    const a = Math.abs(v)
+    const slash = sec.toks.findIndex(t => t.t === 'num' && t.v === '/')
+    let k = slash - 1
+
+    while (k >= 0 && sec.toks[k].t === 'num') k--
+    // a whole-number part is a group of placeholders before the numerator, separated from it by a literal (usually a space)
+    const hasWhole = k >= 0 && sec.toks[k].t === 'lit' && sec.toks.slice(0, k).some(t => t.t === 'num')
+    let whole = hasWhole ? Math.floor(a) : 0
+    const f = a - whole
+    const fixedDen = /^\d+$/.test(frac[3]) ? Number(frac[3]) : null
+    const maxDen = fixedDen ?? 10 ** frac[3].length - 1
+    let best = [0, 1]
+
+    if (fixedDen) best = [Math.round(f * fixedDen), fixedDen]
+    else {
+      let err = Infinity
+
+      for (let d = 1; d <= maxDen; d++) {
+        const n = Math.round(f * d)
+        const e = Math.abs(f - n / d)
+
+        if (e < err - 1e-12) {
+          err = e
+          best = [n, d]
+        }
+      }
+    }
+
+    if (best[0] === best[1] && best[1] > 0) {
+      whole += 1
+      best = [0, 1]
+    }
+
+    body = best[0] === 0 ? String(whole) : `${whole ? `${whole} ` : ''}${best[0]}/${best[1]}`
+  } else {
+    const dot = code.indexOf('.')
+    const intCode = dot < 0 ? code.replace(/%/g, '') : code.slice(0, dot)
+    const decCode = dot < 0 ? '' : code.slice(dot + 1).replace(/[%,]/g, '')
+    // trailing commas scale by 1000 each
+    const scale = (intCode.match(/,+$/) || [''])[0].length
+    const intPh = intCode.replace(/,+$/, '')
+    const grouping = /[0#?],[0#?]/.test(intPh)
+
+    v /= 1000 ** scale
+
+    const decPh = decCode.replace(/[^0#?]/g, '')
+    const decimals = decPh.length
+    const minDec = (decPh.match(/^0*/) || [''])[0].length
+    const r = nfRound(v, decimals)
+    let [ip, dp = ''] = r.toFixed(decimals).split('.')
+    const minInt = (intPh.match(/0/g) || []).length
+    const spaceInt = (intPh.match(/\?/g) || []).length
+
+    if (ip === '0' && minInt === 0) ip = ''
+    ip = ip.padStart(minInt, '0')
+
+    if (grouping) ip = nfGroup(ip)
+    if (ip.length < minInt + spaceInt) ip = ip.padStart(minInt + spaceInt, ' ')
+
+    // optional decimals: '#' drops a trailing zero, '?' shows a space in its place
+    let cut = dp.length
+
+    while (cut > minDec && dp[cut - 1] === '0') cut--
+    dp = dp.slice(0, cut) + [...decPh.slice(cut)].map(c => (c === '?' ? ' ' : '')).join('')
+
+    body = ip + (dot >= 0 ? `.${dp}` : '')
+    if (body === '' || body === '.') body = '0'
+  }
+
+  let pre = ''
+  let post = ''
+
+  sec.toks.forEach((t, k) => {
+    if (t.t === 'lit') {
+      if (first < 0 || k < first) pre += t.v
+      else if (k > last) post += t.v
+    } else if (t.t === 'num' && t.v === '%') {
+      if (k < first) pre += '%'
+      else post += '%'
+    } else if (t.t === 'text') post += ''
+  })
+
+  return { body, post, pre }
+}
+
+/** Excel serial date (1900 or 1904 system) -> parts, or null when out of range. */
+function serialToParts(serial, date1904 = false) {
+  if (!Number.isFinite(serial) || serial < 0 || serial > 2958465.99999) return null
+
+  let days = Math.floor(serial)
+  const frac = serial - days
+  let ms
+
+  if (date1904) ms = Date.UTC(1904, 0, 1) + days * 86400000
+  else if (days === 60) return { d: 29, dow: 4, h: 0, m: 2, ms: 0, min: 0, s: 0, y: 1900, ...nfTime(frac) }
+  else {
+    if (days > 60) days -= 1
+    ms = Date.UTC(1899, 11, 31) + days * 86400000
+  }
+
+  const dt = new Date(ms)
+
+  return { d: dt.getUTCDate(), dow: dt.getUTCDay(), m: dt.getUTCMonth() + 1, y: dt.getUTCFullYear(), ...nfTime(frac) }
+}
+
+function nfTime(frac) {
+  const totalMs = Math.round(frac * 86400000)
+  const h = Math.floor(totalMs / 3600000)
+  const min = Math.floor((totalMs % 3600000) / 60000)
+  const s = Math.floor((totalMs % 60000) / 1000)
+
+  return { h, min, ms: totalMs % 1000, s }
+}
+
+function nfDate(value, sec, date1904) {
+  const subSec = sec.toks.find(t => t.t === 'date' && /^\.0+$/.test(t.v))
+  // round to the shown precision: whole seconds unless sub-seconds are shown
+  const unit = subSec ? 86400 * 10 ** (subSec.v.length - 1) : 86400
+  const rounded = Math.round(value * unit) / unit
+  const p = serialToParts(rounded, date1904)
+
+  if (!p) return null
+
+  const ampm = sec.toks.some(t => t.t === 'date' && (t.v === 'am/pm' || t.v === 'a/p'))
+  const pad = (n, w) => String(n).padStart(w, '0')
+  let out = ''
+
+  for (const t of sec.toks) {
+    if (t.t === 'lit') out += t.v
+    else if (t.t === 'num') out += t.v
+    else if (t.t === 'date') {
+      const v = t.v
+
+      if (v === '[h]' || v === '[hh]') out += pad(Math.floor(rounded * 24), v.length - 2)
+      else if (v === '[m]' || v === '[mm]') out += pad(Math.floor(rounded * 1440), v.length - 2)
+      else if (v === '[s]' || v === '[ss]') out += pad(Math.floor(rounded * 86400), v.length - 2)
+      else if (/^y+$/.test(v)) out += v.length <= 2 ? pad(p.y % 100, 2) : String(p.y)
+      else if (/^m+$/.test(v) && t.minute) out += v.length >= 2 ? pad(p.min, 2) : String(p.min)
+      else if (v === 'm') out += String(p.m)
+      else if (v === 'mm') out += pad(p.m, 2)
+      else if (v === 'mmm') out += NF_MONTHS[p.m - 1].slice(0, 3)
+      else if (v === 'mmmmm') out += NF_MONTHS[p.m - 1][0]
+      else if (/^m+$/.test(v)) out += NF_MONTHS[p.m - 1]
+      else if (v === 'd') out += String(p.d)
+      else if (v === 'dd') out += pad(p.d, 2)
+      else if (v === 'ddd') out += NF_DAYS[p.dow].slice(0, 3)
+      else if (/^d+$/.test(v)) out += NF_DAYS[p.dow]
+      else if (/^h+$/.test(v)) {
+        const h = ampm ? ((p.h + 11) % 12) + 1 : p.h
+
+        out += v.length >= 2 ? pad(h, 2) : String(h)
+      } else if (/^s+$/.test(v)) out += v.length >= 2 ? pad(p.s, 2) : String(p.s)
+      else if (/^\.0+$/.test(v)) out += `.${pad(Math.floor(p.ms / 10 ** (4 - v.length)), v.length - 1)}`
+      else if (v === 'am/pm') out += p.h < 12 ? 'AM' : 'PM'
+      else if (v === 'a/p') out += p.h < 12 ? 'A' : 'P'
+    }
+  }
+
+  return out
+}
+
+const nfTest = (cond, v) => {
+  if (!cond) return null
+
+  switch (cond.op) {
+    case '<': return v < cond.v
+    case '<=': return v <= cond.v
+    case '>': return v > cond.v
+    case '>=': return v >= cond.v
+    case '=': return v === cond.v
+    case '<>': return v !== cond.v
+    default: return null
+  }
+}
+
+/**
+ * The text Excel shows for a cached value with a format code.
+ * @param {number|string|boolean|null} value
+ * @param {string} code
+ * @param {{date1904?: boolean}} [opts]
+ * @returns {{text: string, color: string|null}}
+ */
+function formatValue(value, code, opts = {}) {
+  const plain = text => ({ color: null, text })
+
+  if (value === null || value === undefined) return plain('')
+  if (typeof value === 'boolean') return plain(value ? 'TRUE' : 'FALSE')
+
+  const fmt = nfCompile(typeof code === 'string' ? code : 'General')
+
+  if (typeof value === 'string') {
+    const textSec = fmt.sections.length >= 4 ? fmt.sections[3] : fmt.sections.find(s => s.toks.some(t => t.t === 'text'))
+
+    if (!textSec) return plain(value)
+
+    return { color: textSec.color, text: textSec.toks.map(t => (t.t === 'lit' ? t.v : t.t === 'text' ? value : '')).join('') }
+  }
+
+  if (typeof value !== 'number' || !Number.isFinite(value)) return plain(String(value))
+  if (fmt.general) return plain(generalNumber(value))
+
+  try {
+    const secs = fmt.sections
+    let sec = secs[0]
+    let showMinus = value < 0 // a section of its own for negatives draws its own sign (parentheses), so no minus is added
+
+    if (secs.some(s => s.cond)) {
+      const hit = secs.slice(0, 3).find(s => nfTest(s.cond, value) === true)
+
+      sec = hit ?? secs.slice(0, 3).find(s => !s.cond) ?? secs[0]
+      if (hit && /</.test(hit.cond.op)) showMinus = false
+    } else if (value < 0 && secs.length >= 2) {
+      sec = secs[1]
+      showMinus = false
+    } else if (value === 0 && secs.length >= 3) {
+      sec = secs[2]
+    }
+
+    if (!sec.toks.some(t => t.t === 'num' || t.t === 'date') && sec.toks.some(t => t.t === 'lit' || t.t === 'fill')) {
+      // a section of literals only (e.g. the "-" of an accounting zero)
+      return { color: sec.color, text: sec.toks.map(t => (t.t === 'lit' ? t.v : '')).join('') }
+    }
+
+    if (sec.isDate) {
+      const text = nfDate(value, sec, !!opts.date1904)
+
+      return text === null ? plain('#######') : { color: sec.color, text }
+    }
+
+    const { body, post, pre } = nfNumber(Math.abs(value), sec)
+    // a value that rounds to zero shows no minus
+    const minus = showMinus && /[1-9]/.test(body.split('E')[0]) ? '-' : ''
+    const text = `${minus}${pre}${body}${post}`
+    const fillAt = sec.toks.findIndex(t => t.t === 'fill')
+    const firstNum = sec.toks.findIndex(t => t.t === 'num')
+
+    // a fill (`* `, accounting formats) pushes what follows it to the right edge of the cell: hand the two sides back separately
+    if (fillAt >= 0 && (firstNum < 0 || fillAt < firstNum) && !minus) {
+      const left = sec.toks.slice(0, fillAt).map(t => (t.t === 'lit' ? t.v : '')).join('')
+
+      if (text.startsWith(left)) return { color: sec.color, left, right: text.slice(left.length), text }
+    }
+
+    return { color: sec.color, text }
+  } catch {
+    return plain(generalNumber(value))
+  }
+}
+
+/** True when a format code shows dates or times. */
+function isDateFormat(code) {
+  if (typeof code !== 'string') return false
+
+  return nfCompile(code).sections[0]?.isDate === true
+}
+
+// ---- src/features/xlsx-preview/workbook.js ----
+// An .xlsx workbook read for display only: sheets, cached cell values, number formats, fonts, fills, borders, alignment, column widths, row heights, merged
+// cells and frozen panes. Formulas are shown as text next to their cached result; a formula saved without a result is marked `missing` (this preview never
+// recalculates). Macros (vbaProject.bin), external links, connections, images and charts are never run, loaded or fetched: they are only counted, so the
+// viewer can say they were left out.
+
+
+
+const XW_LIMITS = Object.freeze({ maxCellsPerSheet: 400_000, maxSheets: 250 })
+
+const XW_INDEXED = ['000000', 'FFFFFF', 'FF0000', '00FF00', '0000FF', 'FFFF00', 'FF00FF', '00FFFF', '000000', 'FFFFFF', 'FF0000', '00FF00', '0000FF', 'FFFF00', 'FF00FF',
+  '00FFFF', '800000', '008000', '000080', '808000', '800080', '008080', 'C0C0C0', '808080', '9999FF', '993366', 'FFFFCC', 'CCFFFF', '660066', 'FF8080', '0066CC',
+  'CCCCFF', '000080', 'FF00FF', 'FFFF00', '00FFFF', '800080', '800000', '008080', '0000FF', '00CCFF', 'CCFFFF', 'CCFFCC', 'FFFF99', '99CCFF', 'FF99CC', 'CC99FF',
+  'FFCC99', '3366FF', '33CCCC', '99CC00', 'FFCC00', 'FF9900', 'FF6600', '666699', '969696', '003366', '339966', '003300', '333300', '993300', '993366', '333399',
+  '333333']
+// Office default theme: lt1, dk1, lt2, dk2 order as Excel indexes theme colours (0 = lt1/window, 1 = dk1/text, 2 = lt2, 3 = dk2, 4.. accents)
+const XW_THEME = ['FFFFFF', '000000', 'E7E6E6', '44546A', '4472C4', 'ED7D31', 'A5A5A5', 'FFC000', '5B9BD5', '70AD47', '0563C1', '954F72']
+
+/** "B12" -> {r: 12, c: 2} (1-based), or null. */
+function parseRef(ref) {
+  const m = /^\$?([A-Z]{1,3})\$?(\d{1,7})$/.exec(String(ref || '').toUpperCase())
+
+  if (!m) return null
+
+  let c = 0
+
+  for (const ch of m[1]) c = c * 26 + (ch.charCodeAt(0) - 64)
+
+  return { c, r: Number(m[2]) }
+}
+
+/** 1 -> "A", 28 -> "AB". */
+function colName(c) {
+  let s = ''
+  let n = c
+
+  while (n > 0) {
+    const k = (n - 1) % 26
+
+    s = String.fromCharCode(65 + k) + s
+    n = Math.floor((n - 1) / 26)
+  }
+
+  return s
+}
+
+function xwTint(hex, tint) {
+  if (!tint) return hex
+
+  const ch = [0, 2, 4].map(i => parseInt(hex.slice(i, i + 2), 16))
+  const out = ch.map(v => Math.round(tint < 0 ? v * (1 + tint) : v + (255 - v) * tint))
+
+  return out.map(v => Math.max(0, Math.min(255, v)).toString(16).padStart(2, '0')).join('').toUpperCase()
+}
+
+function xwColor(el, theme) {
+  if (!el) return null
+
+  const a = el.attrs
+  let hex = null
+
+  if (a.rgb && /^[0-9A-Fa-f]{6,8}$/.test(a.rgb)) hex = a.rgb.slice(-6).toUpperCase()
+  else if (a.theme !== undefined) hex = theme[Number(a.theme)] ?? null
+  else if (a.indexed !== undefined) {
+    const i = Number(a.indexed)
+
+    hex = i === 64 || i === 65 ? null : (XW_INDEXED[i] ?? null)
+  }
+
+  if (!hex) return null
+
+  return `#${xwTint(hex, Number(a.tint) || 0)}`
+}
+
+function xwTheme(xml) {
+  if (!xml) return XW_THEME
+
+  const scheme = xall(parseXml(xml), 'clrScheme')[0]
+
+  if (!scheme) return XW_THEME
+
+  const pick = name => {
+    const el = xkid(scheme, name)
+    const c = el && (xkid(el, 'srgbClr') || xkid(el, 'sysClr'))
+
+    return c ? (c.attrs.val && c.name === 'srgbClr' ? c.attrs.val : c.attrs.lastClr || null) : null
+  }
+  const order = ['lt1', 'dk1', 'lt2', 'dk2', 'accent1', 'accent2', 'accent3', 'accent4', 'accent5', 'accent6', 'hlink', 'folHlink']
+  const out = order.map((n, i) => (pick(n) || XW_THEME[i]).toUpperCase())
+
+  return out
+}
+
+function xwStyles(xml, theme) {
+  const out = { xfs: [] }
+
+  if (!xml) return out
+
+  const doc = parseXml(xml)
+  const ss = xkid(doc, 'styleSheet')
+  const numFmts = new Map(Object.entries(BUILTIN_FORMATS).map(([k, v]) => [Number(k), v]))
+
+  for (const nf of xkids(xkid(ss, 'numFmts'), 'numFmt')) numFmts.set(Number(nf.attrs.numFmtId), nf.attrs.formatCode ?? 'General')
+
+  const fonts = xkids(xkid(ss, 'fonts'), 'font').map(f => {
+    const v = name => xkid(f, name)
+    const on = name => {
+      const el = v(name)
+
+      return !!el && el.attrs.val !== '0' && el.attrs.val !== 'false'
+    }
+
+    return {
+      b: on('b'),
+      color: xwColor(v('color'), theme),
+      i: on('i'),
+      name: v('name')?.attrs.val ?? null,
+      strike: on('strike'),
+      sz: Number(v('sz')?.attrs.val) || null,
+      u: !!v('u') && v('u').attrs.val !== 'none'
+    }
+  })
+  const fills = xkids(xkid(ss, 'fills'), 'fill').map(f => {
+    const p = xkid(f, 'patternFill')
+
+    if (!p || !p.attrs.patternType || p.attrs.patternType === 'none') return null
+
+    return xwColor(xkid(p, 'fgColor'), theme) ?? xwColor(xkid(p, 'bgColor'), theme)
+  })
+  const borders = xkids(xkid(ss, 'borders'), 'border').map(b => {
+    const side = name => {
+      const el = xkid(b, name)
+
+      return el && el.attrs.style && el.attrs.style !== 'none' ? { color: xwColor(xkid(el, 'color'), theme) ?? '#000000', style: el.attrs.style } : null
+    }
+
+    return { b: side('bottom'), l: side('left') ?? side('start'), r: side('right') ?? side('end'), t: side('top') }
+  })
+
+  out.xfs = xkids(xkid(ss, 'cellXfs'), 'xf').map(xf => {
+    const a = xf.attrs
+    const al = xkid(xf, 'alignment')?.attrs ?? {}
+    const id = Number(a.numFmtId) || 0
+
+    return {
+      align: { h: al.horizontal ?? null, indent: Number(al.indent) || 0, v: al.vertical ?? null, wrap: al.wrapText === '1' || al.wrapText === 'true' },
+      border: borders[Number(a.borderId) || 0] ?? null,
+      fill: fills[Number(a.fillId) || 0] ?? null,
+      font: fonts[Number(a.fontId) || 0] ?? null,
+      numFmt: numFmts.get(id) ?? 'General',
+      numFmtId: id
+    }
+  })
+
+  return out
+}
+
+function xwSharedStrings(xml) {
+  if (!xml) return []
+
+  return xkids(xkid(parseXml(xml), 'sst'), 'si').map(xwRichText)
+}
+
+function xwRichText(si) {
+  const t = xkid(si, 't')
+
+  if (t) return t.text
+
+  // rich text runs; phonetic runs (rPh) are not part of the shown text
+  return xkids(si, 'r').map(r => xkid(r, 't')?.text ?? '').join('')
+}
+
+const xwResolve = (base, target) => {
+  if (!target) return null
+  if (target.startsWith('/')) return target.slice(1)
+
+  const parts = base.split('/').slice(0, -1)
+
+  for (const seg of target.split('/')) {
+    if (seg === '..') parts.pop()
+    else if (seg !== '.') parts.push(seg)
+  }
+
+  return parts.join('/')
+}
+
+function xwRels(xml, partPath) {
+  const out = new Map()
+
+  if (!xml) return out
+
+  for (const r of xkids(xkid(parseXml(xml), 'Relationships'), 'Relationship')) {
+    out.set(r.attrs.Id, { external: r.attrs.TargetMode === 'External', target: r.attrs.TargetMode === 'External' ? r.attrs.Target : xwResolve(partPath, r.attrs.Target), type: r.attrs.Type || '' })
+  }
+
+  return out
+}
+
+const xwRelsPath = part => {
+  const i = part.lastIndexOf('/')
+
+  return `${part.slice(0, i + 1)}_rels/${part.slice(i + 1)}.rels`
+}
+
+// Shift the relative A1 references of a shared formula from its anchor cell to another cell (display only).
+function xwShift(formula, dr, dc) {
+  if (!dr && !dc) return formula
+
+  let out = ''
+  let i = 0
+
+  while (i < formula.length) {
+    const ch = formula[i]
+
+    if (ch === '"' || ch === "'") {
+      const end = formula.indexOf(ch, i + 1)
+      const stop = end < 0 ? formula.length : end + 1
+
+      out += formula.slice(i, stop)
+      i = stop
+      continue
+    }
+
+    const m = /^(\$?)([A-Z]{1,3})(\$?)(\d{1,7})(?![A-Za-z0-9_(])/.exec(formula.slice(i))
+    const prev = i > 0 ? formula[i - 1] : ''
+
+    if (m && !/[A-Za-z0-9_.]/.test(prev)) {
+      let c = 0
+
+      for (const k of m[2]) c = c * 26 + (k.charCodeAt(0) - 64)
+
+      const col = m[1] ? c : c + dc
+      const row = m[3] ? Number(m[4]) : Number(m[4]) + dr
+
+      out += col >= 1 && row >= 1 ? `${m[1]}${colName(col)}${m[3]}${row}` : '#REF!'
+      i += m[0].length
+      continue
+    }
+
+    out += ch
+    i++
+  }
+
+  return out
+}
+
+/**
+ * Parse one worksheet part into what the viewer draws.
+ * @returns {{cells: Map<string, object>, maxRow, maxCol, cols, rows, merges, frozen, truncated, cellCount, missing, defaultColWidth, defaultRowHeight}}
+ */
+function parseSheet(xml, { shared = [], styles = { xfs: [] }, limits = XW_LIMITS } = {}) {
+  const doc = parseXml(xml)
+  const ws = xkid(doc, 'worksheet') ?? xkid(doc, 'dialogsheet')
+  const cells = new Map()
+  const rows = new Map()
+  let maxRow = 0
+  let maxCol = 0
+  let truncated = false
+  let missing = 0
+  const sharedF = new Map() // si -> {f, r, c}
+  const fmt = xkid(ws, 'sheetFormatPr')?.attrs ?? {}
+  const cols = xkids(xkid(ws, 'cols'), 'col').map(c => ({ hidden: c.attrs.hidden === '1' || c.attrs.hidden === 'true', max: Number(c.attrs.max), min: Number(c.attrs.min), s: Number(c.attrs.style) || 0, width: c.attrs.width !== undefined ? Number(c.attrs.width) : null }))
+  let count = 0
+
+  for (const row of xkids(xkid(ws, 'sheetData'), 'row')) {
+    const r = Number(row.attrs.r) || maxRow + 1
+
+    if (row.attrs.ht !== undefined || row.attrs.hidden !== undefined) rows.set(r, { hidden: row.attrs.hidden === '1' || row.attrs.hidden === 'true', ht: row.attrs.ht !== undefined ? Number(row.attrs.ht) : null })
+
+    let nextC = 1
+
+    for (const c of xkids(row, 'c')) {
+      const ref = parseRef(c.attrs.r) ?? { c: nextC, r }
+
+      nextC = ref.c + 1
+
+      if (count >= limits.maxCellsPerSheet) {
+        truncated = true
+        break
+      }
+
+      const t = c.attrs.t || 'n'
+      const vEl = xkid(c, 'v')
+      const fEl = xkid(c, 'f')
+      const s = Number(c.attrs.s) || 0
+      let formula = null
+
+      if (fEl) {
+        const fa = fEl.attrs
+
+        if (fa.t === 'shared' && fa.si !== undefined) {
+          if (fEl.text) sharedF.set(fa.si, { c: ref.c, f: fEl.text, r: ref.r })
+
+          const base = sharedF.get(fa.si)
+
+          formula = base ? xwShift(base.f, ref.r - base.r, ref.c - base.c) : null
+        } else formula = fEl.text || null
+
+        if (formula !== null && fa.t === 'array') formula = `{=${formula}}`
+        else if (formula !== null) formula = `=${formula}`
+      }
+
+      let value = null
+      let kind = 'blank'
+      const raw = vEl ? vEl.text : null
+
+      if (t === 'inlineStr') {
+        const is = xkid(c, 'is')
+
+        value = is ? xwRichText(is) : ''
+        kind = 's'
+      } else if (raw === null || raw === '') {
+        if (fEl) {
+          kind = 'missing'
+          missing++
+        }
+      } else if (t === 's') {
+        const i = Number(raw)
+
+        value = Number.isInteger(i) && i >= 0 && i < shared.length ? shared[i] : ''
+        kind = 's'
+      } else if (t === 'str') {
+        value = raw
+        kind = 's'
+      } else if (t === 'b') {
+        value = raw === '1' || raw === 'true'
+        kind = 'b'
+      } else if (t === 'e') {
+        value = raw
+        kind = 'e'
+      } else if (t === 'd') {
+        value = raw
+        kind = 'd'
+      } else {
+        const n = Number(raw)
+
+        value = Number.isFinite(n) ? n : raw
+        kind = Number.isFinite(n) ? 'n' : 's'
+      }
+
+      if (kind === 'blank' && !s) continue
+
+      cells.set(`${ref.r},${ref.c}`, { f: formula, kind, s, v: value })
+      count++
+
+      if (kind !== 'blank') {
+        if (ref.r > maxRow) maxRow = ref.r
+        if (ref.c > maxCol) maxCol = ref.c
+      }
+    }
+
+    if (truncated) break
+  }
+
+  const merges = xkids(xkid(ws, 'mergeCells'), 'mergeCell').map(m => {
+    const [a, b] = String(m.attrs.ref || '').split(':')
+    const p = parseRef(a)
+    const q = parseRef(b ?? a)
+
+    return p && q ? { c1: Math.min(p.c, q.c), c2: Math.max(p.c, q.c), r1: Math.min(p.r, q.r), r2: Math.max(p.r, q.r) } : null
+  }).filter(Boolean)
+
+  for (const m of merges) {
+    if (m.r2 > maxRow) maxRow = Math.min(m.r2, maxRow + 200)
+    if (m.c2 > maxCol) maxCol = Math.min(m.c2, maxCol + 50)
+  }
+
+  const pane = xall(xkid(ws, 'sheetViews'), 'pane')[0]?.attrs
+  const frozen = pane && (pane.state === 'frozen' || pane.state === 'frozenSplit') ? { cols: Math.max(0, Math.floor(Number(pane.xSplit) || 0)), rows: Math.max(0, Math.floor(Number(pane.ySplit) || 0)) } : { cols: 0, rows: 0 }
+  const view = xall(xkid(ws, 'sheetViews'), 'sheetView')[0]?.attrs ?? {}
+
+  return {
+    cellCount: count,
+    cells,
+    cols,
+    defaultColWidth: fmt.defaultColWidth !== undefined ? Number(fmt.defaultColWidth) : fmt.baseColWidth !== undefined ? Number(fmt.baseColWidth) + 0.71 : 8.43,
+    defaultRowHeight: Number(fmt.defaultRowHeight) || 15,
+    frozen,
+    gridLines: view.showGridLines !== '0' && view.showGridLines !== 'false',
+    maxCol,
+    maxRow,
+    merges,
+    missing,
+    rows,
+    styles,
+    truncated
+  }
+}
+
+/**
+ * Open a workbook from its bytes. Sheets are parsed on demand (`sheet(i)`), the rest up front.
+ * @param {Uint8Array} bytes
+ * @returns {Promise<{sheets: Array<{name, state, kind}>, date1904: boolean, notes: string[], sheet: (i: number) => Promise<object>}>}
+ */
+async function openWorkbook(bytes, limits = XW_LIMITS) {
+  const zip = openZip(bytes)
+  const rootRels = xwRels(await zip.text('_rels/.rels'), '')
+  const officeRel = [...rootRels.values()].find(r => /\/officeDocument$/.test(r.type) && !r.external)
+  const wbPath = officeRel?.target ?? (zip.has('xl/workbook.xml') ? 'xl/workbook.xml' : null)
+  const wbXml = wbPath ? await zip.text(wbPath) : null
+
+  if (!wbXml) {
+    throw new XlsxError('not-xlsx', zip.has('word/document.xml') || zip.has('ppt/presentation.xml') ? 'This file is an Office document, not a workbook.' : 'This file is not an Excel workbook (.xlsx).')
+  }
+
+  const wb = xkid(parseXml(wbXml), 'workbook')
+
+  if (!wb) throw new XlsxError('not-xlsx', 'This file is not an Excel workbook (.xlsx).')
+
+  const rels = xwRels(await zip.text(xwRelsPath(wbPath)), wbPath)
+  const relOf = type => [...rels.values()].find(r => r.type.endsWith(`/${type}`) && !r.external)
+  const theme = xwTheme(relOf('theme') ? await zip.text(relOf('theme').target) : null)
+  const styles = xwStyles(relOf('styles') ? await zip.text(relOf('styles').target) : null, theme)
+  const shared = xwSharedStrings(relOf('sharedStrings') ? await zip.text(relOf('sharedStrings').target) : null)
+  const date1904 = ['1', 'true'].includes(xkid(wb, 'workbookPr')?.attrs.date1904)
+  const notes = []
+  const names = zip.names()
+
+  if (names.some(n => /(^|\/)vbaProject\.bin$/i.test(n))) notes.push('This workbook contains macros. They are not run here.')
+  if (names.some(n => /^xl\/externalLinks\//i.test(n))) notes.push('Links to other workbooks are not followed; their last saved values are shown.')
+  if (names.some(n => /^xl\/connections\.xml$/i.test(n) || /^xl\/queryTables\//i.test(n))) notes.push('Data connections are not refreshed.')
+  if (names.some(n => /^xl\/(drawings|charts|media)\//i.test(n))) notes.push('Charts, images and shapes are not shown.')
+  if (names.some(n => /^xl\/pivotTables\//i.test(n))) notes.push('Pivot tables show their last saved values.')
+
+  const sheetEls = xkids(xkid(wb, 'sheets'), 'sheet').slice(0, limits.maxSheets)
+  const sheets = sheetEls.map(s => {
+    const rel = rels.get(s.attrs.id ?? s.attrs['r:id'])
+    const kind = !rel ? 'missing' : /\/worksheet$/.test(rel.type) ? 'worksheet' : /\/chartsheet$/.test(rel.type) ? 'chartsheet' : 'other'
+
+    return { kind, name: s.attrs.name ?? 'Sheet', path: rel && !rel.external ? rel.target : null, state: s.attrs.state || 'visible' }
+  })
+
+  if (!sheets.length) throw new XlsxError('not-xlsx', 'This workbook has no sheets.')
+
+  const cache = new Map()
+
+  return {
+    date1904,
+    notes,
+    sheets: sheets.map(({ kind, name, state }) => ({ kind, name, state })),
+    async sheet(i) {
+      if (cache.has(i)) return cache.get(i)
+
+      const s = sheets[i]
+
+      if (!s) throw new XlsxError('no-sheet', 'That sheet does not exist.')
+      if (s.kind !== 'worksheet' || !s.path) {
+        const out = { empty: s.kind === 'chartsheet' ? 'This is a chart sheet. Charts are not shown here.' : 'This sheet could not be read.' }
+
+        cache.set(i, out)
+
+        return out
+      }
+
+      const xml = await zip.text(s.path)
+
+      if (xml === null) throw new XlsxError('bad-zip', `Sheet "${s.name}" is missing from the file.`)
+
+      const out = parseSheet(xml, { limits, shared, styles })
+
+      cache.set(i, out)
+
+      return out
+    }
+  }
+}
+
+// ---- src/features/xlsx-preview/viewer.js ----
+// The read-only workbook viewer: one overlay over the Desktop window, drawn with plain DOM (no React root needed, so it works on every Desktop the plugin
+// supports). Sheet tabs, a scrolling grid with frozen panes and merged cells, zoom, search across the whole sheet, a formula bar that shows the saved
+// result and the formula text, Refresh (reads the file again and says whether it changed) and Download (the original file). Every value is shown with
+// textContent; the workbook never supplies markup, scripts, URLs or fonts to the page.
+
+
+const XV_PAGE_ROWS = 500
+const XV_MAX_COLS = 200
+const XV_ZOOMS = [50, 67, 75, 90, 100, 110, 125, 150, 175, 200]
+const XV_BORDER = { dashDot: '1px dashed', dashDotDot: '1px dotted', dashed: '1px dashed', dotted: '1px dotted', double: '3px double', hair: '1px dotted', medium: '2px solid', mediumDashDot: '2px dashed', mediumDashDotDot: '2px dotted', mediumDashed: '2px dashed', slantDashDot: '2px dashed', thick: '3px solid', thin: '1px solid' }
+const XV_HEX = /^#[0-9a-fA-F]{6}$/
+
+const XV_CSS = `
+.estmere-xlsx{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:stretch;justify-content:center;background:rgba(0,0,0,.38);font:13px/1.35 system-ui,-apple-system,"Segoe UI",sans-serif}
+.estmere-xlsx *{box-sizing:border-box}
+.estmere-xlsx .xv-win{margin:28px;flex:1;display:flex;flex-direction:column;min-width:0;border-radius:10px;overflow:hidden;background:var(--ui-bg-primary,var(--background,#fff));color:var(--ui-text-primary,var(--foreground,#1b1b1b));border:1px solid var(--ui-stroke-tertiary,rgba(0,0,0,.15));box-shadow:0 18px 60px rgba(0,0,0,.35)}
+.estmere-xlsx .xv-head,.estmere-xlsx .xv-tools{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--ui-stroke-tertiary,rgba(0,0,0,.12));flex-wrap:wrap}
+.estmere-xlsx .xv-title{font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.estmere-xlsx .xv-rev{color:var(--ui-text-secondary,#6b6b6b);font-size:12px;white-space:nowrap}
+.estmere-xlsx .xv-badge{font-size:11px;padding:1px 6px;border-radius:99px;border:1px solid currentColor;color:var(--ui-text-secondary,#6b6b6b)}
+.estmere-xlsx .xv-sp{flex:1}
+.estmere-xlsx button{font:inherit;font-size:12px;padding:3px 9px;border-radius:6px;border:1px solid var(--ui-stroke-tertiary,rgba(0,0,0,.18));background:transparent;color:inherit;cursor:pointer}
+.estmere-xlsx button:hover{background:rgba(127,127,127,.14)}
+.estmere-xlsx button:disabled{opacity:.45;cursor:default}
+.estmere-xlsx input{font:inherit;font-size:12px;padding:3px 8px;border-radius:6px;border:1px solid var(--ui-stroke-tertiary,rgba(0,0,0,.2));background:transparent;color:inherit;width:220px}
+.estmere-xlsx .xv-fbar{display:flex;gap:8px;align-items:center;padding:4px 12px;border-bottom:1px solid var(--ui-stroke-tertiary,rgba(0,0,0,.12));font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;min-height:26px}
+.estmere-xlsx .xv-addr{min-width:56px;font-weight:600}
+.estmere-xlsx .xv-fx{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.estmere-xlsx .xv-notes{padding:6px 12px;font-size:12px;background:rgba(255,193,7,.12);border-bottom:1px solid rgba(255,193,7,.35)}
+.estmere-xlsx .xv-notes:empty{display:none}
+.estmere-xlsx .xv-body{flex:1;min-height:0;position:relative;background:#fff;color:#000}
+.estmere-xlsx .xv-scroll{position:absolute;inset:0;overflow:auto}
+.estmere-xlsx .xv-msg{padding:28px;color:#444;font-size:13px;max-width:640px}
+.estmere-xlsx table{border-collapse:separate;border-spacing:0;table-layout:fixed;font-family:Calibri,Carlito,"Segoe UI",system-ui,sans-serif;font-size:11pt;color:#000}
+.estmere-xlsx td,.estmere-xlsx th{height:20px;padding:0 3px;border-right:1px solid #e1e1e1;border-bottom:1px solid #e1e1e1;white-space:nowrap;overflow:hidden;text-overflow:clip;vertical-align:bottom;background:#fff}
+.estmere-xlsx table.xv-nogrid td{border-color:transparent}
+.estmere-xlsx th{position:sticky;background:#f3f3f3;color:#444;font-weight:400;font-size:11px;text-align:center;z-index:2;font-family:system-ui,sans-serif}
+.estmere-xlsx thead th{top:0}
+.estmere-xlsx tbody th{left:0}
+.estmere-xlsx thead th.xv-corner{left:0;z-index:4}
+.estmere-xlsx td.xv-frozen{position:sticky;z-index:1}
+.estmere-xlsx td.xv-sel{outline:2px solid #1a73e8;outline-offset:-2px}
+.estmere-xlsx td.xv-hit{background-image:linear-gradient(rgba(255,214,0,.45),rgba(255,214,0,.45))}
+.estmere-xlsx td.xv-hit.xv-cur{background-image:linear-gradient(rgba(255,140,0,.6),rgba(255,140,0,.6))}
+.estmere-xlsx td.xv-missing{color:#8a5a00;font-style:italic;background-image:repeating-linear-gradient(45deg,rgba(255,193,7,.16) 0 6px,transparent 6px 12px)}
+.estmere-xlsx .xv-acct{display:flex;justify-content:space-between;white-space:pre}
+.estmere-xlsx .xv-tabs{display:flex;gap:2px;padding:4px 8px;border-top:1px solid var(--ui-stroke-tertiary,rgba(0,0,0,.12));overflow-x:auto;flex-shrink:0}
+.estmere-xlsx .xv-tab{border-radius:0 0 6px 6px;border-top:none;white-space:nowrap}
+.estmere-xlsx .xv-tab[aria-selected=true]{font-weight:600;background:rgba(127,127,127,.16)}
+.estmere-xlsx .xv-tab.xv-hidden{font-style:italic;opacity:.7}
+.estmere-xlsx .xv-pager{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--ui-text-secondary,#6b6b6b)}
+`
+
+const xvPx = w => Math.max(0, Math.round((w ?? 8.43) * 7 + 5))
+const xvRowPx = pt => Math.max(0, Math.round((pt ?? 15) * 4 / 3))
+
+/** The displayed text of one cell: {text, color, left?, right?, missing?}. */
+function cellText(cell, sheet, date1904 = false) {
+  if (!cell) return { color: null, text: '' }
+  if (cell.kind === 'missing') return { color: null, missing: true, text: '—' }
+  if (cell.kind === 'blank') return { color: null, text: '' }
+  if (cell.kind === 'e') return { color: null, text: String(cell.v) }
+  if (cell.kind === 'd') return { color: null, text: String(cell.v) }
+
+  const xf = sheet.styles?.xfs?.[cell.s]
+
+  return formatValue(cell.v, xf?.numFmt ?? 'General', { date1904 })
+}
+
+/** Every cell whose shown text (or formula) contains the query, in reading order: [{r, c}]. */
+function searchSheet(sheet, query, date1904 = false) {
+  const q = String(query || '').trim().toLowerCase()
+
+  if (!q || !sheet?.cells) return []
+
+  const hits = []
+
+  for (const [key, cell] of sheet.cells) {
+    const shown = cellText(cell, sheet, date1904).text.toLowerCase()
+
+    if (shown.includes(q) || (cell.f && cell.f.toLowerCase().includes(q)) || (cell.kind === 's' && String(cell.v).toLowerCase().includes(q))) {
+      const [r, c] = key.split(',').map(Number)
+
+      hits.push({ c, r })
+    }
+  }
+
+  return hits.sort((a, b) => a.r - b.r || a.c - b.c)
+}
+
+function xvEl(doc, tag, attrs = {}, text) {
+  const el = doc.createElement(tag)
+
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v === undefined || v === null || v === false) continue
+    if (k === 'class') el.className = v
+    else el.setAttribute(k, v === true ? '' : String(v))
+  }
+
+  if (text !== undefined) el.textContent = text
+
+  return el
+}
+
+function xvCellStyle(td, xf, cell, shown) {
+  const st = td.style
+  const font = xf?.font
+
+  if (font) {
+    if (font.b) st.fontWeight = '700'
+    if (font.i) st.fontStyle = 'italic'
+    if (font.u || font.strike) st.textDecoration = `${font.u ? 'underline' : ''} ${font.strike ? 'line-through' : ''}`.trim()
+    if (font.sz && font.sz > 3 && font.sz < 80) st.fontSize = `${font.sz}pt`
+    if (font.color && XV_HEX.test(font.color)) st.color = font.color
+  }
+
+  if (shown.color && XV_HEX.test(shown.color)) st.color = shown.color
+  if (xf?.fill && XV_HEX.test(xf.fill)) st.backgroundColor = xf.fill
+
+  const b = xf?.border
+
+  if (b) {
+    for (const [side, prop] of [['t', 'borderTop'], ['r', 'borderRight'], ['b', 'borderBottom'], ['l', 'borderLeft']]) {
+      const s = b[side]
+
+      if (s && XV_BORDER[s.style]) st[prop] = `${XV_BORDER[s.style]} ${XV_HEX.test(s.color) ? s.color : '#000'}`
+    }
+  }
+
+  const al = xf?.align ?? {}
+  let h = al.h
+
+  if (!h || h === 'general') h = cell && (cell.kind === 'n' || cell.kind === 'missing') ? 'right' : cell && (cell.kind === 'b' || cell.kind === 'e') ? 'center' : 'left'
+  if (h === 'centerContinuous' || h === 'distributed') h = 'center'
+  if (h === 'fill' || h === 'justify') h = 'left'
+  st.textAlign = h
+  if (al.v === 'top') st.verticalAlign = 'top'
+  else if (al.v === 'center') st.verticalAlign = 'middle'
+  if (al.wrap) {
+    st.whiteSpace = 'pre-wrap'
+    st.wordBreak = 'break-word'
+  }
+
+  if (al.indent) st.paddingLeft = `${3 + al.indent * 9}px`
+}
+
+/**
+ * Open the viewer.
+ * @param {object} a
+ * @param {Document} a.doc
+ * @param {string} a.name                 file name shown in the title
+ * @param {() => Promise<{workbook: object, revision: {sha256: string, size: number, readAt: number}}>} a.load   read + parse the file (again, on Refresh)
+ * @param {() => Promise<{ok: boolean, note: string}>} a.download   save the original file
+ * @param {() => void} [a.onClose]
+ * @returns {{close: () => void, root: HTMLElement, ready: Promise<void>, state: () => object}}
+ */
+function openViewer({ doc, download, load, name, onClose }) {
+  if (!doc.getElementById('estmere-xlsx-css')) {
+    const style = xvEl(doc, 'style', { id: 'estmere-xlsx-css' })
+
+    style.textContent = XV_CSS
+    doc.head.appendChild(style)
+  }
+
+  const previouslyFocused = doc.activeElement
+  const root = xvEl(doc, 'div', { 'aria-label': `${name} (read-only preview)`, 'aria-modal': 'true', class: 'estmere-xlsx', 'data-estmere-xlsx-viewer': '', role: 'dialog' })
+  const win = xvEl(doc, 'div', { class: 'xv-win' })
+  const head = xvEl(doc, 'div', { class: 'xv-head' })
+  const title = xvEl(doc, 'span', { class: 'xv-title', title: name }, name)
+  const badge = xvEl(doc, 'span', { class: 'xv-badge' }, 'Read-only')
+  const rev = xvEl(doc, 'span', { class: 'xv-rev', 'data-xv': 'revision' }, 'Reading…')
+  const btnRefresh = xvEl(doc, 'button', { 'data-xv': 'refresh', title: 'Read the file again', type: 'button' }, 'Refresh')
+  const btnDownload = xvEl(doc, 'button', { 'data-xv': 'download', title: 'Save the original file', type: 'button' }, 'Download')
+  const btnClose = xvEl(doc, 'button', { 'aria-label': 'Close', 'data-xv': 'close', type: 'button' }, 'Close')
+
+  head.append(title, badge, rev, xvEl(doc, 'span', { class: 'xv-sp' }), btnRefresh, btnDownload, btnClose)
+
+  const tools = xvEl(doc, 'div', { class: 'xv-tools' })
+  const search = xvEl(doc, 'input', { 'aria-label': 'Search this sheet', 'data-xv': 'search', placeholder: 'Search this sheet', type: 'search' })
+  const hitsLabel = xvEl(doc, 'span', { class: 'xv-rev', 'data-xv': 'hits' }, '')
+  const btnPrev = xvEl(doc, 'button', { 'aria-label': 'Previous match', 'data-xv': 'prev', type: 'button' }, '↑')
+  const btnNext = xvEl(doc, 'button', { 'aria-label': 'Next match', 'data-xv': 'next', type: 'button' }, '↓')
+  const btnOut = xvEl(doc, 'button', { 'aria-label': 'Zoom out', 'data-xv': 'zoom-out', type: 'button' }, '−')
+  const zoomLabel = xvEl(doc, 'button', { 'aria-label': 'Reset zoom', 'data-xv': 'zoom', type: 'button' }, '100%')
+  const btnIn = xvEl(doc, 'button', { 'aria-label': 'Zoom in', 'data-xv': 'zoom-in', type: 'button' }, '+')
+  const pager = xvEl(doc, 'span', { class: 'xv-pager', 'data-xv': 'pager' })
+
+  tools.append(search, btnPrev, btnNext, hitsLabel, xvEl(doc, 'span', { class: 'xv-sp' }), pager, btnOut, zoomLabel, btnIn)
+
+  const fbar = xvEl(doc, 'div', { class: 'xv-fbar' })
+  const addr = xvEl(doc, 'span', { class: 'xv-addr', 'data-xv': 'addr' }, '')
+  const fx = xvEl(doc, 'span', { class: 'xv-fx', 'data-xv': 'fx' }, '')
+
+  fbar.append(addr, fx)
+
+  const notes = xvEl(doc, 'div', { class: 'xv-notes', 'data-xv': 'notes', role: 'note' })
+  const body = xvEl(doc, 'div', { class: 'xv-body' })
+  const scroll = xvEl(doc, 'div', { class: 'xv-scroll', 'data-xv': 'grid', tabindex: '0' })
+
+  body.append(scroll)
+
+  const tabs = xvEl(doc, 'div', { 'aria-label': 'Sheets', class: 'xv-tabs', 'data-xv': 'tabs', role: 'tablist' })
+
+  win.append(head, tools, fbar, notes, body, tabs)
+  root.append(win)
+  doc.body.appendChild(root)
+
+  const st = { book: null, closed: false, current: -1, hits: [], page: 0, revision: null, sel: null, sheet: null, sheetIndex: 0, zoom: 100, loadedAt: null }
+
+  const message = text => {
+    scroll.replaceChildren(xvEl(doc, 'div', { class: 'xv-msg', 'data-xv': 'message' }, text))
+  }
+
+  const revText = () => {
+    const r = st.revision
+
+    if (!r) return ''
+
+    const kb = r.size < 1024 * 1024 ? `${Math.max(1, Math.round(r.size / 1024))} KB` : `${(r.size / (1024 * 1024)).toFixed(1)} MB`
+    const at = new Date(r.readAt)
+
+    return `${kb} · rev ${r.sha256.slice(0, 12)} · read ${at.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' })}`
+  }
+
+  function setNotes(extra = []) {
+    const s = st.sheet
+    const lines = [...(st.book?.notes ?? []), ...extra]
+
+    if (s && !s.empty) {
+      if (s.missing) lines.push(`${s.missing} formula cell${s.missing === 1 ? ' has' : 's have'} no saved result (striped, shown as —). This preview never recalculates: open it in Excel to calculate.`)
+      if (s.truncated) lines.push(`This sheet is very large: only its first ${s.cellCount.toLocaleString()} cells are shown. Download it for the rest.`)
+      if (s.maxCol > XV_MAX_COLS) lines.push(`Only the first ${XV_MAX_COLS} columns are shown.`)
+    }
+
+    notes.textContent = lines.join(' ')
+  }
+
+  function describe(r, c) {
+    const s = st.sheet
+    const cell = s?.cells?.get(`${r},${c}`)
+
+    addr.textContent = `${colName(c)}${r}`
+
+    if (!cell || cell.kind === 'blank') fx.textContent = ''
+    else if (cell.kind === 'missing') fx.textContent = `${cell.f}   (no saved result; not recalculated here)`
+    else {
+      const shown = cellText(cell, s, st.book?.date1904).text
+      const raw = cell.kind === 'n' ? String(cell.v) : cell.kind === 'b' ? (cell.v ? 'TRUE' : 'FALSE') : String(cell.v)
+
+      fx.textContent = cell.f ? `${cell.f}   → ${shown}` : raw === shown ? shown : `${shown}   (value ${raw})`
+    }
+
+    fx.title = fx.textContent
+  }
+
+  function render() {
+    const s = st.sheet
+
+    if (!s) return
+    if (s.empty) {
+      message(s.empty)
+      pager.textContent = ''
+
+      return
+    }
+
+    const maxRow = Math.max(1, s.maxRow)
+    const maxCol = Math.max(1, Math.min(s.maxCol, XV_MAX_COLS))
+    const pages = Math.max(1, Math.ceil(maxRow / XV_PAGE_ROWS))
+
+    st.page = Math.min(Math.max(0, st.page), pages - 1)
+
+    const r0 = st.page * XV_PAGE_ROWS + 1
+    const r1 = Math.min(maxRow, r0 + XV_PAGE_ROWS - 1)
+    const colInfo = c => s.cols.find(k => c >= k.min && c <= k.max) ?? null
+    const hiddenCol = c => !!colInfo(c)?.hidden
+    const widths = []
+    const table = xvEl(doc, 'table', { class: s.gridLines ? '' : 'xv-nogrid', 'data-xv': 'table' })
+    const colgroup = xvEl(doc, 'colgroup')
+
+    colgroup.append(xvEl(doc, 'col', { style: 'width:46px' }))
+
+    for (let c = 1; c <= maxCol; c++) {
+      const w = hiddenCol(c) ? 0 : xvPx(colInfo(c)?.width ?? s.defaultColWidth)
+
+      widths[c] = w
+
+      if (w) colgroup.append(xvEl(doc, 'col', { style: `width:${w}px` }))
+    }
+
+    table.append(colgroup)
+    table.style.zoom = String(st.zoom / 100)
+
+    const thead = xvEl(doc, 'thead')
+    const hr = xvEl(doc, 'tr')
+
+    hr.append(xvEl(doc, 'th', { class: 'xv-corner' }, ''))
+
+    for (let c = 1; c <= maxCol; c++) if (widths[c]) hr.append(xvEl(doc, 'th', { scope: 'col' }, colName(c)))
+
+    thead.append(hr)
+    table.append(thead)
+
+    // merged ranges: the anchor spans, the rest is skipped
+    const covered = new Set()
+    const anchors = new Map()
+
+    for (const m of s.merges) {
+      if (m.r2 < r0 || m.r1 > r1) continue
+
+      const ar = Math.max(m.r1, r0)
+
+      anchors.set(`${ar},${m.c1}`, m)
+
+      for (let r = ar; r <= Math.min(m.r2, r1); r++) for (let c = m.c1; c <= Math.min(m.c2, maxCol); c++) if (r !== ar || c !== m.c1) covered.add(`${r},${c}`)
+    }
+
+    // frozen panes: sticky offsets
+    const frozenCols = Math.min(s.frozen.cols, maxCol)
+    const frozenRows = s.frozen.rows
+    const leftOf = []
+    let acc = 46
+
+    for (let c = 1; c <= frozenCols; c++) {
+      leftOf[c] = acc
+      acc += widths[c] ?? 0
+    }
+
+    const topOf = []
+    let accTop = 21
+
+    for (let r = 1; r <= Math.min(frozenRows, maxRow); r++) {
+      topOf[r] = accTop
+      accTop += s.rows.get(r)?.hidden ? 0 : xvRowPx(s.rows.get(r)?.ht ?? s.defaultRowHeight)
+    }
+
+    const hitSet = new Set(st.hits.map(h => `${h.r},${h.c}`))
+    const cur = st.current >= 0 ? st.hits[st.current] : null
+    const tbody = xvEl(doc, 'tbody')
+    const rowsToDraw = []
+
+    // frozen rows stay on every page
+    for (let r = 1; r <= Math.min(frozenRows, r0 - 1); r++) rowsToDraw.push(r)
+    for (let r = r0; r <= r1; r++) rowsToDraw.push(r)
+
+    for (const r of rowsToDraw) {
+      const info = s.rows.get(r)
+
+      if (info?.hidden) continue
+
+      const tr = xvEl(doc, 'tr', { 'data-row': r })
+      const hpx = xvRowPx(info?.ht ?? s.defaultRowHeight)
+
+      tr.style.height = `${hpx}px`
+
+      const th = xvEl(doc, 'th', { scope: 'row' }, String(r))
+
+      if (r <= frozenRows) {
+        th.style.top = `${topOf[r]}px`
+        th.style.zIndex = '3'
+      }
+
+      tr.append(th)
+
+      for (let c = 1; c <= maxCol; c++) {
+        if (!widths[c]) continue
+
+        const key = `${r},${c}`
+
+        if (covered.has(key)) continue
+
+        const cell = s.cells.get(key)
+        const shown = cellText(cell, s, st.book?.date1904)
+        const td = xvEl(doc, 'td', { 'data-cell': `${colName(c)}${r}` })
+        const m = anchors.get(key)
+
+        if (m) {
+          const rs = Math.min(m.r2, r1) - r + 1
+          let cs = 0
+
+          for (let k = m.c1; k <= Math.min(m.c2, maxCol); k++) if (widths[k]) cs++
+          if (rs > 1) td.rowSpan = rs
+          if (cs > 1) td.colSpan = cs
+        }
+
+        xvCellStyle(td, s.styles?.xfs?.[cell?.s ?? 0], cell, shown)
+
+        if (shown.missing) {
+          td.classList.add('xv-missing')
+          td.title = `${cell.f}: no saved result. This preview never recalculates.`
+          td.textContent = shown.text
+        } else if (shown.left !== undefined) {
+          const box = xvEl(doc, 'span', { class: 'xv-acct' })
+
+          box.append(xvEl(doc, 'span', {}, shown.left), xvEl(doc, 'span', {}, shown.right))
+          td.append(box)
+        } else {
+          td.textContent = shown.text
+          if (shown.text.length > 12) td.title = shown.text
+        }
+
+        if (hitSet.has(key)) td.classList.add('xv-hit')
+        if (cur && cur.r === r && cur.c === c) td.classList.add('xv-cur')
+        if (st.sel && st.sel.r === r && st.sel.c === c) td.classList.add('xv-sel')
+
+        const fr = r <= frozenRows
+        const fc = c <= frozenCols
+
+        if (fr || fc) {
+          td.classList.add('xv-frozen')
+          if (fr) td.style.top = `${topOf[r]}px`
+          if (fc) td.style.left = `${leftOf[c]}px`
+          if (fr && fc) td.style.zIndex = '2'
+        }
+
+        tr.append(td)
+      }
+
+      tbody.append(tr)
+    }
+
+    table.append(tbody)
+    scroll.replaceChildren(table)
+
+    pager.replaceChildren()
+
+    if (pages > 1) {
+      const prev = xvEl(doc, 'button', { 'aria-label': 'Previous rows', 'data-xv': 'page-prev', type: 'button' }, '‹')
+      const next = xvEl(doc, 'button', { 'aria-label': 'Next rows', 'data-xv': 'page-next', type: 'button' }, '›')
+
+      prev.disabled = st.page === 0
+      next.disabled = st.page >= pages - 1
+      prev.onclick = () => {
+        st.page -= 1
+        render()
+        scroll.scrollTop = 0
+      }
+      next.onclick = () => {
+        st.page += 1
+        render()
+        scroll.scrollTop = 0
+      }
+      pager.append(prev, xvEl(doc, 'span', { 'data-xv': 'rows' }, `Rows ${r0.toLocaleString()}–${r1.toLocaleString()} of ${maxRow.toLocaleString()}`), next)
+    }
+  }
+
+  function drawTabs() {
+    tabs.replaceChildren()
+    ;(st.book?.sheets ?? []).forEach((sh, i) => {
+      const hidden = sh.state !== 'visible'
+      const tab = xvEl(doc, 'button', { 'aria-selected': i === st.sheetIndex ? 'true' : 'false', class: `xv-tab${hidden ? ' xv-hidden' : ''}`, 'data-sheet': i, role: 'tab', title: hidden ? `${sh.name} (hidden in Excel)` : sh.name, type: 'button' }, hidden ? `${sh.name} · hidden` : sh.name)
+
+      tab.onclick = () => void showSheet(i)
+      tabs.append(tab)
+    })
+  }
+
+  async function showSheet(i, { keepView = false } = {}) {
+    st.sheetIndex = i
+    drawTabs()
+
+    if (!keepView) {
+      st.page = 0
+      st.sel = null
+      st.hits = []
+      st.current = -1
+    }
+
+    message('Reading sheet…')
+
+    try {
+      st.sheet = await st.book.sheet(i)
+    } catch (error) {
+      st.sheet = { empty: error?.message || 'This sheet could not be read.' }
+    }
+
+    if (st.closed) return
+
+    if (search.value.trim()) runSearch(false)
+    setNotes()
+    render()
+    if (st.sel) describe(st.sel.r, st.sel.c)
+    else {
+      addr.textContent = ''
+      fx.textContent = ''
+    }
+  }
+
+  function runSearch(jump = true) {
+    st.hits = searchSheet(st.sheet, search.value, st.book?.date1904)
+    st.current = st.hits.length ? 0 : -1
+    hitsLabel.textContent = search.value.trim() ? (st.hits.length ? `1 of ${st.hits.length}` : 'No matches') : ''
+    if (jump) goto(st.current)
+  }
+
+  function goto(k) {
+    if (!st.hits.length) {
+      render()
+
+      return
+    }
+
+    st.current = (k + st.hits.length) % st.hits.length
+
+    const h = st.hits[st.current]
+
+    hitsLabel.textContent = `${st.current + 1} of ${st.hits.length}`
+    st.sel = h
+    st.page = Math.floor((h.r - 1) / XV_PAGE_ROWS)
+    render()
+    describe(h.r, h.c)
+    scroll.querySelector(`td[data-cell="${colName(h.c)}${h.r}"]`)?.scrollIntoView?.({ block: 'center', inline: 'center' })
+  }
+
+  async function read(refresh) {
+    btnRefresh.disabled = true
+    rev.textContent = refresh ? 'Reading again…' : 'Reading…'
+
+    let got
+
+    try {
+      got = await load()
+    } catch (error) {
+      if (st.closed) return
+
+      btnRefresh.disabled = false
+
+      if (refresh && st.book) {
+        rev.textContent = `${revText()} · refresh failed`
+        setNotes([`Refresh failed: ${error?.message || 'the file could not be read'}. Still showing the copy read earlier.`])
+
+        return
+      }
+
+      rev.textContent = 'Not opened'
+      message(`${error?.message || 'This file could not be opened.'} You can still Download the original file.`)
+
+      return
+    }
+
+    if (st.closed) return
+
+    btnRefresh.disabled = false
+
+    const changed = refresh && st.revision && got.revision.sha256 !== st.revision.sha256
+
+    if (refresh && st.revision && !changed) {
+      st.revision = { ...st.revision, readAt: got.revision.readAt }
+      rev.textContent = `${revText()} · unchanged`
+
+      return
+    }
+
+    st.book = got.workbook
+    st.revision = got.revision
+    rev.textContent = `${revText()}${changed ? ' · updated' : ''}`
+
+    const keep = refresh && st.sheetIndex < st.book.sheets.length
+    const first = st.book.sheets.findIndex(s => s.state === 'visible' && s.kind === 'worksheet')
+
+    await showSheet(keep ? st.sheetIndex : first >= 0 ? first : 0, { keepView: !!keep })
+  }
+
+  function close() {
+    if (st.closed) return
+
+    st.closed = true
+    doc.removeEventListener('keydown', onKey, true)
+    root.remove()
+
+    try {
+      previouslyFocused?.focus?.()
+    } catch {
+      // the element is gone
+    }
+
+    onClose?.()
+  }
+
+  function setZoom(z) {
+    st.zoom = z
+    zoomLabel.textContent = `${z}%`
+    scroll.querySelector('table')?.style && (scroll.querySelector('table').style.zoom = String(z / 100))
+  }
+
+  function onKey(e) {
+    if (st.closed) return
+    if (e.key === 'Escape') {
+      e.stopPropagation()
+      e.preventDefault()
+      close()
+    } else if ((e.ctrlKey || e.metaKey) && (e.key === '=' || e.key === '+')) {
+      e.preventDefault()
+      setZoom(XV_ZOOMS[Math.min(XV_ZOOMS.length - 1, XV_ZOOMS.indexOf(st.zoom) + 1)])
+    } else if ((e.ctrlKey || e.metaKey) && e.key === '-') {
+      e.preventDefault()
+      setZoom(XV_ZOOMS[Math.max(0, XV_ZOOMS.indexOf(st.zoom) - 1)])
+    } else if ((e.ctrlKey || e.metaKey) && e.key === 'f') {
+      e.preventDefault()
+      search.focus()
+    }
+  }
+
+  doc.addEventListener('keydown', onKey, true)
+  root.addEventListener('mousedown', e => {
+    if (e.target === root) close()
+  })
+  btnClose.onclick = close
+  btnRefresh.onclick = () => void read(true)
+  btnDownload.onclick = async () => {
+    btnDownload.disabled = true
+
+    try {
+      const res = await download()
+
+      btnDownload.textContent = res?.ok ? 'Saved' : 'Download'
+      if (!res?.ok && res?.note) setNotes([res.note])
+    } catch (error) {
+      setNotes([`Download failed: ${error?.message || 'unknown error'}`])
+    } finally {
+      btnDownload.disabled = false
+      setTimeout(() => {
+        if (!st.closed) btnDownload.textContent = 'Download'
+      }, 2000)
+    }
+  }
+  btnIn.onclick = () => setZoom(XV_ZOOMS[Math.min(XV_ZOOMS.length - 1, XV_ZOOMS.indexOf(st.zoom) + 1)])
+  btnOut.onclick = () => setZoom(XV_ZOOMS[Math.max(0, XV_ZOOMS.indexOf(st.zoom) - 1)])
+  zoomLabel.onclick = () => setZoom(100)
+  search.addEventListener('keydown', e => {
+    if (e.key === 'Enter') {
+      e.preventDefault()
+
+      if (e.shiftKey) goto(st.current - 1)
+      else if (st.hits.length && st.lastQuery === search.value) goto(st.current + 1)
+      else {
+        st.lastQuery = search.value
+        runSearch(true)
+      }
+    }
+  })
+  search.addEventListener('input', () => {
+    st.lastQuery = search.value
+    runSearch(true)
+  })
+  btnNext.onclick = () => goto(st.current + 1)
+  btnPrev.onclick = () => goto(st.current - 1)
+  scroll.addEventListener('click', e => {
+    const td = e.target?.closest?.('td[data-cell]')
+
+    if (!td) return
+
+    const m = /^([A-Z]+)(\d+)$/.exec(td.getAttribute('data-cell'))
+
+    if (!m) return
+
+    let c = 0
+
+    for (const ch of m[1]) c = c * 26 + (ch.charCodeAt(0) - 64)
+
+    scroll.querySelector('td.xv-sel')?.classList.remove('xv-sel')
+    td.classList.add('xv-sel')
+    st.sel = { c, r: Number(m[2]) }
+    describe(st.sel.r, c)
+  })
+
+  message('Reading…')
+
+  const ready = read(false)
+
+  setTimeout(() => search.focus?.(), 0)
+
+  return { close, ready, refresh: () => read(true), root, state: () => ({ ...st }) }
+}
+
+// ---- src/features/xlsx-preview/cards.js ----
+// xlsx-preview, the parts that need no React (tested in plain Node). Feature: open an Excel workbook from a chat in one click, read-only.
+//
+// Where: every .xlsx/.xlsm file card Desktop draws in a chat transcript (the card with the file name, Download and "Open preview") gets a "View" button. One
+// click opens the workbook in a read-only viewer over the window: sheet tabs, scroll, zoom, search, number formats and fonts, the formula text beside each
+// cached result, an explicit mark on a formula that was saved without a result, Refresh, and Download of the original file.
+//
+// Which chat a card belongs to: the plugin's `composer.top` contribution (the app's official per-chat mount, told its own chat's session id) leaves one
+// hidden marker inside each chat's own view. A card belongs to the chat whose marker shares its nearest ancestor; a card with no marker or with markers of
+// more than one chat around it is refused (nothing is read). The bytes are read from THAT chat's backend with the session's own owner route
+// (`/api/fs/read-data-url`, the read Desktop's own preview pane uses, with `session_id` so the backend checks the chat belongs to that profile); a chat that
+// is not the focused one or the window's active chat is refused rather than read through some other connection.
+//
+// Never: an upload, a network fetch other than that one read, a macro, a recalculation, an edit or a write. A file the viewer cannot read (not a workbook,
+// damaged, password-protected, too large) shows why, and Download still saves the original through Desktop's own save path.
+
+
+
+const XP_MAX_BYTES = 25 * 1024 * 1024
+const XP_EXT = /\.(xlsx|xlsm)$/i
+const XP_MARK = 'data-estmere-xlsx-session'
+const XP_DONE = 'data-estmere-xlsx-card'
+
+const xpBase = path => String(path).split(/[\\/]/).pop()
+
+/** Is this element Desktop's file card for a workbook? -> {path, card, anchor} or null. The card: a div whose children are an icon, a `span[title=<path>]`
+ *  showing the file's base name, and its buttons (Download / Reveal, Open preview). */
+function workbookCardOf(span) {
+  if (!span || span.tagName !== 'SPAN') return null
+
+  const path = span.getAttribute('title') || ''
+
+  if (!XP_EXT.test(path) || path.length > 2000 || /[\n\r\0]/.test(path)) return null
+  if ((span.textContent || '').trim() !== xpBase(path)) return null
+
+  const card = span.parentElement
+
+  if (!card || card.tagName !== 'DIV') return null
+
+  const buttons = [...card.children].filter(el => el.tagName === 'BUTTON')
+
+  if (!buttons.length || buttons.length > 3) return null
+
+  return { anchor: buttons[buttons.length - 1], card, path }
+}
+
+/** The chat a card sits in: the session id of the composer marker(s) under its nearest ancestor that has any; null when none or more than one chat. */
+function sessionOfCard(card, root) {
+  for (let el = card?.parentElement; el && el !== root?.parentElement; el = el.parentElement) {
+    const marks = el.querySelectorAll(`[${XP_MARK}]`)
+
+    if (!marks.length) continue
+
+    const ids = new Set([...marks].map(m => m.getAttribute(XP_MARK)).filter(Boolean))
+
+    return ids.size === 1 ? [...ids][0] : null
+  }
+
+  return null
+}
+
+/** The owner route to read a chat's files with, or null when this window cannot say which connection holds that chat. */
+function routeForSession(host, sid) {
+  const get = atom => (atom && typeof atom.get === 'function' ? atom.get() : undefined)
+  const st = host?.state ?? {}
+  const focused = [get(st.focusedSessionId), get(st.focusedStoredSessionId)].filter(Boolean)
+  const owner = get(st.focusedSessionOwner)
+
+  if (focused.includes(sid) && owner && typeof owner.connectionId === 'string' && typeof owner.profile === 'string') {
+    return { connectionId: owner.connectionId, profile: owner.profile }
+  }
+
+  // an older Desktop without focus owners: the window's own active chat only, on the active connection
+  if (get(st.activeSessionId) === sid || (owner === undefined && focused.includes(sid))) return {}
+
+  return null
+}
+
+async function xpSha256(bytes) {
+  const subtle = globalThis.crypto?.subtle
+
+  if (!subtle) return null
+
+  const d = new Uint8Array(await subtle.digest('SHA-256', bytes))
+
+  return Array.from(d, b => b.toString(16).padStart(2, '0')).join('')
+}
+
+function xpBytes(dataUrl) {
+  const m = typeof dataUrl === 'string' ? /^data:[^,]*;base64,([A-Za-z0-9+/=\s]*)$/.exec(dataUrl) : null
+
+  if (!m) return null
+
+  const bin = atob(m[1].replace(/\s+/g, ''))
+  const out = new Uint8Array(bin.length)
+
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i)
+
+  return out
+}
+
+const xpReadError = error => {
+  const msg = String(error?.message || error || '')
+
+  if (/413|too large/i.test(msg)) return new XlsxError('too-large', 'This workbook is too large to preview here.')
+  if (/404|not found/i.test(msg)) return new XlsxError('missing', 'This file is no longer in the chat\'s workspace, or this chat cannot read it.')
+  if (/403|forbidden|denied/i.test(msg)) return new XlsxError('denied', 'This chat is not allowed to read that file.')
+
+  return new XlsxError('read', `The file could not be read from the chat's server${msg ? ` (${msg.slice(0, 120)})` : ''}.`)
+}
+
+/** Read + parse one workbook of one chat: {workbook, revision}. Throws an XlsxError with a sentence for the person. */
+async function loadWorkbook({ desk, path, route, sid, now = Date.now }) {
+  if (!desk || typeof desk.api !== 'function') throw new XlsxError('no-desktop', 'This Desktop cannot read files for plugins.')
+
+  let result
+
+  try {
+    result = await desk.api({ ...route, path: `/api/fs/read-data-url?path=${encodeURIComponent(path)}&session_id=${encodeURIComponent(sid)}` })
+  } catch (error) {
+    throw xpReadError(error)
+  }
+
+  const bytes = xpBytes(typeof result === 'string' ? result : result?.dataUrl)
+
+  if (!bytes) throw new XlsxError('read', 'The chat\'s server did not return the file.')
+  if (bytes.length > XP_MAX_BYTES) throw new XlsxError('too-large', `This workbook is larger than ${XP_MAX_BYTES / (1024 * 1024)} MB, too large to preview here.`)
+
+  const sha256 = (await xpSha256(bytes)) ?? `size-${bytes.length}`
+  const workbook = await openWorkbook(bytes)
+
+  return { bytes, revision: { readAt: now(), sha256, size: bytes.length }, workbook }
+}
+
+/** Save the original file through Desktop's own save path for that chat (no size cap); else the bytes last read. */
+async function saveOriginal({ desk, doc, lastBytes, path, route, sid }) {
+  if (desk && typeof desk.saveGatewayFile === 'function') {
+    const res = await desk.saveGatewayFile({ ...route, path, sessionId: sid, suggestedName: xpBase(path) })
+
+    return { note: res?.saved ? 'Saved.' : '', ok: !!res?.saved }
+  }
+
+  if (lastBytes && doc?.body && typeof URL?.createObjectURL === 'function') {
+    const href = URL.createObjectURL(new Blob([lastBytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }))
+    const a = doc.createElement('a')
+
+    a.href = href
+    a.download = xpBase(path)
+    a.style.display = 'none'
+    doc.body.appendChild(a)
+    a.click()
+    a.remove()
+    setTimeout(() => URL.revokeObjectURL(href), 60_000)
+
+    return { note: '', ok: true }
+  }
+
+  return { note: 'This Desktop cannot save the file from here: use the card\'s Download button.', ok: false }
+}
+
+/** Watch the page for workbook cards and add the View button. Returns dispose. */
+function installCardButtons({ doc, MutationObserverImpl, onOpen, log = () => {} }) {
+  if (!doc?.body || !MutationObserverImpl) return () => {}
+
+  let scheduled = null
+  const scan = () => {
+    scheduled = null
+
+    for (const span of doc.querySelectorAll('span[title]')) {
+      const hit = workbookCardOf(span)
+
+      if (!hit || hit.card.hasAttribute(XP_DONE)) continue
+
+      hit.card.setAttribute(XP_DONE, '')
+
+      const btn = doc.createElement('button')
+
+      btn.type = 'button'
+      btn.textContent = 'View'
+      btn.title = 'Open this workbook read-only'
+      btn.setAttribute('data-estmere-xlsx-open', '')
+      btn.className = hit.anchor.className
+      btn.addEventListener('click', event => {
+        event.preventDefault()
+        event.stopPropagation()
+        onOpen({ card: hit.card, path: hit.path })
+      })
+      hit.card.insertBefore(btn, hit.anchor)
+    }
+  }
+  const schedule = () => {
+    if (scheduled === null) scheduled = setTimeout(scan, 150)
+  }
+  const obs = new MutationObserverImpl(schedule)
+
+  obs.observe(doc.body, { childList: true, subtree: true })
+  scan()
+  log('xlsx-preview: watching for workbook cards')
+
+  return () => {
+    obs.disconnect()
+    if (scheduled !== null) clearTimeout(scheduled)
+    for (const b of doc.querySelectorAll('[data-estmere-xlsx-open]')) b.remove()
+    for (const c of doc.querySelectorAll(`[${XP_DONE}]`)) c.removeAttribute(XP_DONE)
+  }
+}
+
+/** Open one card's workbook in the viewer, scoped to the card's chat. */
+function openCard({ card, path, doc, host, desk, notify = () => {} }) {
+  const sid = sessionOfCard(card, doc.body)
+  const route = sid ? routeForSession(host, sid) : null
+
+  let lastBytes = null
+  const viewer = openViewer({
+    doc,
+    download: () => (sid && route ? saveOriginal({ desk, doc, lastBytes, path, route, sid }) : Promise.resolve({ note: 'Use the card\'s Download button.', ok: false })),
+    load: async () => {
+      if (!sid) throw new XlsxError('no-chat', 'Which chat this file belongs to is not clear here, so it was not opened. Click into that chat and try again.')
+      if (!route) throw new XlsxError('no-route', 'Click inside that chat first, then View again (it is not the focused chat).')
+
+      const got = await loadWorkbook({ desk, path, route, sid })
+
+      lastBytes = got.bytes
+
+      return got
+    },
+    name: xpBase(path)
+  })
+
+  viewer.ready.catch(error => notify(error))
+
+  return viewer
+}
+
+// ---- src/features/xlsx-preview/index.js ----
+// Feature registration for xlsx-preview (see cards.js for what it does and why it is scoped the way it is).
+
+
+function registerXlsxPreview({ ctx, sdk }) {
+  const doc = typeof document === 'undefined' ? null : document
+  const desk = typeof window === 'undefined' ? undefined : window.hermesDesktop
+  const canMark = typeof sdk.useComposerSession === 'function' && typeof sdk.COMPOSER_AREAS?.top === 'string'
+
+  if (!doc || !canMark || typeof MutationObserver === 'undefined') return
+
+  // one hidden marker per chat view: the chat's durable id (Desktop's own file reads use storedId || runtimeId)
+  const Marker = () => {
+    const info = sdk.useComposerSession() ?? {}
+    const sid = info.storedSessionId || info.sessionId
+
+    return sid ? h('span', { [XP_MARK]: sid, hidden: true }) : null
+  }
+
+  ctx.register({ area: sdk.COMPOSER_AREAS.top, id: 'xlsx-chat-marker', render: () => h(Marker) })
+
+  let open = null
+
+  ctx.onDispose(() => open?.close())
+  ctx.onDispose(installCardButtons({
+    doc,
+    MutationObserverImpl: MutationObserver,
+    onOpen: ({ card, path }) => {
+      open?.close()
+      open = openCard({ card, desk, doc, host: sdk.host, path })
+    }
+  }))
+}
+
+const xlsxPreviewFeature = { id: 'xlsx-preview', register: registerXlsxPreview }
+
 // ---- src/index.js ----
 // estmere: the one Hermes Desktop plugin every Estmere person has. Features are added as folders under src/features/ and listed below; a feature that
 // throws while registering (or an older Desktop that lacks an area it needs) never takes the others down.
@@ -6990,9 +9132,10 @@ const thisDeviceFeature = { id: 'hide-this-device', register: registerThisDevice
 
 
 
+
 export const VERSION = "0.1.25"
 
-const FEATURES = [qboChangeSetsFeature, doubleCardsFeature, thisDeviceFeature]
+const FEATURES = [qboChangeSetsFeature, doubleCardsFeature, thisDeviceFeature, xlsxPreviewFeature]
 
 export default {
   id: 'estmere',
