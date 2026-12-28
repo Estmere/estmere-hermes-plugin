@@ -154,6 +154,8 @@ function nfTokens(section) {
 
 function nfCompile(code) {
   if (nfCache.has(code)) return nfCache.get(code)
+  // a code longer than any real one is shown as General rather than parsed
+  if (code.length > 255) return { general: true, sections: [] }
 
   const sections = nfSections(code).map(nfTokens)
   const out = { general: /^general$/i.test(code.trim()) || code.trim() === '', sections }
@@ -192,11 +194,13 @@ function nfGroup(intStr) {
 }
 
 function nfRound(v, decimals) {
-  // round half away from zero on the decimal string, as Excel does
-  const s = Math.abs(v).toFixed(Math.min(decimals + 2, 20))
-  const f = Number(`${Math.round(Number(`${s}e${decimals}`))}e-${decimals}`)
+  // once, at the shown precision, from the value as Excel holds it (15 significant digits), half away from zero
+  if (Math.abs(v) >= 1e15) return Math.abs(v)
 
-  return f
+  const s = Math.abs(v).toPrecision(15)
+  const n = Number(`${s}e${decimals}`)
+
+  return Number.isFinite(n) ? Number(`${Math.round(n)}e-${decimals}`) : Math.abs(v)
 }
 
 function nfNumber(value, sec) {
@@ -253,10 +257,10 @@ function nfNumber(value, sec) {
     let whole = hasWhole ? Math.floor(a) : 0
     const f = a - whole
     const fixedDen = /^\d+$/.test(frac[3]) ? Number(frac[3]) : null
-    const maxDen = fixedDen ?? 10 ** frac[3].length - 1
+    const maxDen = fixedDen ? Math.min(fixedDen, 100000) : 10 ** Math.min(frac[3].length, 3) - 1
     let best = [0, 1]
 
-    if (fixedDen) best = [Math.round(f * fixedDen), fixedDen]
+    if (fixedDen) best = [Math.round(f * maxDen), maxDen]
     else {
       let err = Infinity
 
@@ -282,8 +286,8 @@ function nfNumber(value, sec) {
     const intCode = dot < 0 ? code.replace(/%/g, '') : code.slice(0, dot)
     const decCode = dot < 0 ? '' : code.slice(dot + 1).replace(/[%,]/g, '')
     // trailing commas scale by 1000 each
-    const scale = (intCode.match(/,+$/) || [''])[0].length
-    const intPh = intCode.replace(/,+$/, '')
+    const scale = (code.replace(/%/g, '').match(/,+$/) || [''])[0].length
+    const intPh = dot < 0 ? intCode.replace(/,+$/, '') : intCode
     const grouping = /[0#?],[0#?]/.test(intPh)
 
     v /= 1000 ** scale
@@ -442,7 +446,8 @@ export function formatValue(value, code, opts = {}) {
   }
 
   if (typeof value !== 'number' || !Number.isFinite(value)) return plain(String(value))
-  if (fmt.general) return plain(generalNumber(value))
+  // General, and beyond the digits a number format can spell out
+  if (fmt.general || Math.abs(value) >= 1e21) return plain(generalNumber(value))
 
   try {
     const secs = fmt.sections

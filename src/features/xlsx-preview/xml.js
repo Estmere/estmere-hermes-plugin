@@ -23,9 +23,11 @@ const xxLocal = name => {
   return i < 0 ? name : name.slice(i + 1)
 }
 
-/** Parse XML text into {name, attrs, children, text}; `children` holds elements only, `text` the element's own direct character data. */
-export function parseXml(src) {
-  const root = { attrs: {}, children: [], name: '#root', text: '' }
+/** Parse XML text into {name, attrs, children, text}; `children` holds elements only, `text` the element's own direct character data. With `maxNodes`, parsing
+ *  stops after that many elements and the root says `truncated: true` (a huge part never builds an unbounded tree). */
+export function parseXml(src, { maxNodes = Infinity } = {}) {
+  const root = { attrs: {}, children: [], name: '#root', text: '', truncated: false }
+  let nodes = 0
   const stack = [root]
   const re = /<!\[CDATA\[([\s\S]*?)\]\]>|<!--[\s\S]*?-->|<\?[\s\S]*?\?>|<!DOCTYPE[^>[]*(?:\[[\s\S]*?\])?\s*>|<\/([^\s>]+)\s*>|<([^\s/>!?]+)((?:\s+[^\s=/>]+\s*=\s*(?:"[^"]*"|'[^']*'))*)\s*(\/?)>|([^<]+)/g
   const attrRe = /([^\s=/>]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g
@@ -58,6 +60,11 @@ export function parseXml(src) {
         attrs[a[1]] = v
 
         if (!(xxLocal(a[1]) in attrs)) attrs[xxLocal(a[1])] = v
+      }
+
+      if (++nodes > maxNodes) {
+        root.truncated = true
+        break
       }
 
       const el = { attrs, children: [], name: xxLocal(m[3]), text: '' }

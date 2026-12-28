@@ -7,6 +7,7 @@ import { parseXml, xall, xkid, xkids } from './xml.js'
 import { BUILTIN_FORMATS } from './numfmt.js'
 
 export const XW_LIMITS = Object.freeze({ maxCellsPerSheet: 400_000, maxSheets: 250 })
+const XW_FORMULA_BUDGET = 32 * 1024 * 1024
 
 const XW_INDEXED = ['000000', 'FFFFFF', 'FF0000', '00FF00', '0000FF', 'FFFF00', 'FF00FF', '00FFFF', '000000', 'FFFFFF', 'FF0000', '00FF00', '0000FF', 'FFFF00', 'FF00FF',
   '00FFFF', '800000', '008000', '000080', '808000', '800080', '008080', 'C0C0C0', '808080', '9999FF', '993366', 'FFFFCC', 'CCFFFF', '660066', 'FF8080', '0066CC',
@@ -249,14 +250,16 @@ function xwShift(formula, dr, dc) {
  * @returns {{cells: Map<string, object>, maxRow, maxCol, cols, rows, merges, frozen, truncated, cellCount, missing, defaultColWidth, defaultRowHeight}}
  */
 export function parseSheet(xml, { shared = [], styles = { xfs: [] }, limits = XW_LIMITS } = {}) {
-  const doc = parseXml(xml)
+  // about four elements per kept cell (row, c, v, f) plus the sheet's other parts; past that the sheet is truncated, not built
+  const doc = parseXml(xml, { maxNodes: limits.maxCellsPerSheet * 4 + 20_000 })
   const ws = xkid(doc, 'worksheet') ?? xkid(doc, 'dialogsheet')
   const cells = new Map()
   const rows = new Map()
   let maxRow = 0
   let maxCol = 0
-  let truncated = false
+  let truncated = doc.truncated === true
   let missing = 0
+  let formulaChars = 0
   const sharedF = new Map() // si -> {f, r, c}
   const fmt = xkid(ws, 'sheetFormatPr')?.attrs ?? {}
   const cols = xkids(xkid(ws, 'cols'), 'col').map(c => ({ hidden: c.attrs.hidden === '1' || c.attrs.hidden === 'true', max: Number(c.attrs.max), min: Number(c.attrs.min), s: Number(c.attrs.style) || 0, width: c.attrs.width !== undefined ? Number(c.attrs.width) : null }))
@@ -293,11 +296,13 @@ export function parseSheet(xml, { shared = [], styles = { xfs: [] }, limits = XW
 
           const base = sharedF.get(fa.si)
 
-          formula = base ? xwShift(base.f, ref.r - base.r, ref.c - base.c) : null
+          // shown shifted to its own cell, within a budget; a very long one is named by its anchor instead of copied into every cell
+          formula = !base ? null : base.f.length > 2000 || formulaChars > XW_FORMULA_BUDGET ? `${base.f.slice(0, 200)}… (shared from ${colName(base.c)}${base.r})` : xwShift(base.f, ref.r - base.r, ref.c - base.c)
         } else formula = fEl.text || null
 
         if (formula !== null && fa.t === 'array') formula = `{=${formula}}`
         else if (formula !== null) formula = `=${formula}`
+        if (formula !== null) formulaChars += formula.length
       }
 
       let value = null

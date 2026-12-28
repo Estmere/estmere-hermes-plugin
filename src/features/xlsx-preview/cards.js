@@ -47,42 +47,57 @@ export function workbookCardOf(span) {
   return { anchor: buttons[buttons.length - 1], card, path }
 }
 
-/** The chat a card sits in: {sid, runtime} of the composer marker(s) under its nearest ancestor that has any; null when none or more than one chat. */
+const XP_SURFACE = '[data-chat-surface]'
+
+/** The chat a card sits in: {sid, runtime} from the composer marker of the card's own chat view, or null.
+ *  Desktop marks every chat view (main and tiles) `[data-chat-surface]`: the card and exactly one chat's marker must share the card's NEAREST surface (markers
+ *  of a surface nested inside it do not count). A card outside any surface on a Desktop that has surfaces is refused. Only on a Desktop with no surfaces at
+ *  all (older builds) is the nearest ancestor holding markers used. */
 export function sessionOfCard(card, root) {
-  for (let el = card?.parentElement; el && el !== root?.parentElement; el = el.parentElement) {
-    const marks = el.querySelectorAll(`[${XP_MARK}]`)
-
-    if (!marks.length) continue
-
-    const ids = new Set([...marks].map(m => m.getAttribute(XP_MARK)).filter(Boolean))
+  const doc = card?.ownerDocument
+  const surface = typeof card?.closest === 'function' ? card.closest(XP_SURFACE) : null
+  const pick = marks => {
+    const ids = new Set(marks.map(m => m.getAttribute(XP_MARK)).filter(Boolean))
 
     if (ids.size !== 1) return null
 
     const sid = [...ids][0]
-    const runtime = marks[0].getAttribute(XP_RUNTIME) || sid
 
-    return { runtime, sid }
+    return { runtime: marks[0].getAttribute(XP_RUNTIME) || sid, sid }
+  }
+
+  if (surface) return pick([...surface.querySelectorAll(`[${XP_MARK}]`)].filter(m => typeof m.closest !== 'function' || m.closest(XP_SURFACE) === surface))
+  if (doc && typeof doc.querySelector === 'function' && doc.querySelector(XP_SURFACE)) return null
+
+  for (let el = card?.parentElement; el && el !== root?.parentElement; el = el.parentElement) {
+    const marks = [...el.querySelectorAll(`[${XP_MARK}]`)]
+
+    if (marks.length) return pick(marks)
   }
 
   return null
 }
 
-/** The owner route to read a chat's files with, or null when this window cannot say which connection holds that chat. Only the focused chat (or, on a
- *  Desktop without focus owners, the window's active chat) is read: its owner connection and profile when the app knows them, else the active connection. A
- *  wrong guess cannot read another chat's file: the backend refuses a session_id its profile does not own. */
+/** The owner route to read a chat's files with, or null (refused). On a Desktop with focus owners (v1.x): only the focused chat, and only once the app has
+ *  resolved which connection and profile own it. On an older Desktop without them: only the window's active chat, on the active connection. The backend
+ *  also refuses a session_id its profile does not own. */
 export function routeForSession(host, chat) {
   if (!chat?.sid) return null
 
   const get = atom => (atom && typeof atom.get === 'function' ? atom.get() : undefined)
   const st = host?.state ?? {}
   const mine = id => !!id && (id === chat.sid || id === chat.runtime)
-  const focused = mine(get(st.focusedSessionId)) || mine(get(st.focusedStoredSessionId))
-  const owner = get(st.focusedSessionOwner)
 
-  if (focused && owner && typeof owner.connectionId === 'string' && typeof owner.profile === 'string') return { connectionId: owner.connectionId, profile: owner.profile }
-  if (focused || mine(get(st.activeSessionId))) return {}
+  if (st.focusedSessionId || st.focusedStoredSessionId || st.focusedSessionOwner) {
+    const owner = get(st.focusedSessionOwner)
+    const focused = mine(get(st.focusedSessionId)) || mine(get(st.focusedStoredSessionId))
 
-  return null
+    return focused && owner && typeof owner.connectionId === 'string' && owner.connectionId && typeof owner.profile === 'string'
+      ? { connectionId: owner.connectionId, profile: owner.profile }
+      : null
+  }
+
+  return mine(get(st.activeSessionId)) ? {} : null
 }
 
 async function xpSha256(bytes) {
@@ -167,6 +182,21 @@ export async function saveOriginal({ desk, doc, lastBytes, path, route, sid }) {
   return { note: 'This Desktop cannot save the file from here: use the card\'s Download button.', ok: false }
 }
 
+/** The card's file as it is NOW (Desktop may reuse a card's DOM for another file): {card, path} or null. */
+export function currentCard(card) {
+  if (!card || card.isConnected === false) return null
+
+  for (const el of card.children ?? []) {
+    if (el.tagName === 'SPAN' && el.hasAttribute?.('title')) {
+      const hit = workbookCardOf(el)
+
+      return hit && hit.card === card ? { card, path: hit.path } : null
+    }
+  }
+
+  return null
+}
+
 /** Watch the page for workbook cards and add the View button. Returns dispose. */
 export function installCardButtons({ doc, MutationObserverImpl, onOpen, log = () => {} }) {
   if (!doc?.body || !MutationObserverImpl) return () => {}
@@ -174,6 +204,14 @@ export function installCardButtons({ doc, MutationObserverImpl, onOpen, log = ()
   let scheduled = null
   const scan = () => {
     scheduled = null
+
+    // a card Desktop reused for a file that is not a workbook loses its button
+    for (const card of doc.querySelectorAll(`[${XP_DONE}]`)) {
+      if (!currentCard(card)) {
+        card.querySelector(':scope > [data-estmere-xlsx-open]')?.remove()
+        card.removeAttribute(XP_DONE)
+      }
+    }
 
     for (const span of doc.querySelectorAll('span[title]')) {
       const hit = workbookCardOf(span)
@@ -183,6 +221,7 @@ export function installCardButtons({ doc, MutationObserverImpl, onOpen, log = ()
       hit.card.setAttribute(XP_DONE, '')
 
       const btn = doc.createElement('button')
+      const card = hit.card
 
       btn.type = 'button'
       btn.textContent = 'View'
@@ -192,9 +231,13 @@ export function installCardButtons({ doc, MutationObserverImpl, onOpen, log = ()
       btn.addEventListener('click', event => {
         event.preventDefault()
         event.stopPropagation()
-        onOpen({ card: hit.card, path: hit.path })
+
+        // the file the card shows at the moment of the click, never the one it showed when the button was added
+        const now = currentCard(card)
+
+        if (now) onOpen(now)
       })
-      hit.card.insertBefore(btn, hit.anchor)
+      card.insertBefore(btn, hit.anchor)
     }
   }
   const schedule = () => {
@@ -202,7 +245,7 @@ export function installCardButtons({ doc, MutationObserverImpl, onOpen, log = ()
   }
   const obs = new MutationObserverImpl(schedule)
 
-  obs.observe(doc.body, { childList: true, subtree: true })
+  obs.observe(doc.body, { childList: true, subtree: true, attributeFilter: ['title'], attributes: true })
   scan()
   log('xlsx-preview: watching for workbook cards')
 
@@ -214,21 +257,41 @@ export function installCardButtons({ doc, MutationObserverImpl, onOpen, log = ()
   }
 }
 
-/** Open one card's workbook in the viewer, scoped to the card's chat. */
+/** Open one card's workbook in the viewer, scoped to the card's chat. The chat, its route and the card's file are checked again before every read and save
+ *  (Refresh, Download): if focus moved to another chat, or the card now shows another file, nothing is read. */
 export function openCard({ card, path, doc, host, desk, notify = () => {} }) {
-  const chat = sessionOfCard(card, doc.body)
-  const sid = chat?.sid ?? null
-  const route = chat ? routeForSession(host, chat) : null
+  const resolve = () => {
+    const now = currentCard(card)
+
+    if (!now || now.path !== path) throw new XlsxError('changed', 'This card now shows a different file. Close this and click View on it again.')
+
+    const chat = sessionOfCard(card, doc.body)
+
+    if (!chat) throw new XlsxError('no-chat', 'Which chat this file belongs to is not clear here, so it was not opened. Click into that chat and try again.')
+
+    const route = routeForSession(host, chat)
+
+    if (!route) throw new XlsxError('no-route', 'Click inside that chat first, then View again (it is not the focused chat, or its server is not known yet).')
+
+    return { route, sid: chat.sid }
+  }
 
   let lastBytes = null
   const viewer = openViewer({
     doc,
-    download: () => (sid && route ? saveOriginal({ desk, doc, lastBytes, path, route, sid }) : Promise.resolve({ note: 'Use the card\'s Download button.', ok: false })),
-    load: async () => {
-      if (!sid) throw new XlsxError('no-chat', 'Which chat this file belongs to is not clear here, so it was not opened. Click into that chat and try again.')
-      if (!route) throw new XlsxError('no-route', 'Click inside that chat first, then View again (it is not the focused chat).')
+    download: async () => {
+      let where
 
-      const got = await loadWorkbook({ desk, path, route, sid })
+      try {
+        where = resolve()
+      } catch (error) {
+        return { note: `${error.message} Or use the card's Download button.`, ok: false }
+      }
+
+      return saveOriginal({ desk, doc, lastBytes, path, ...where })
+    },
+    load: async () => {
+      const got = await loadWorkbook({ desk, path, ...resolve() })
 
       lastBytes = got.bytes
 

@@ -6,10 +6,10 @@ import { dirname, join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
-import { loadWorkbook, routeForSession, saveOriginal, sessionOfCard, workbookCardOf, XP_MAX_BYTES } from '../../src/features/xlsx-preview/cards.js'
+import { currentCard, loadWorkbook, routeForSession, saveOriginal, sessionOfCard, workbookCardOf, XP_MAX_BYTES } from '../../src/features/xlsx-preview/cards.js'
 import { BUILTIN_FORMATS, formatValue } from '../../src/features/xlsx-preview/numfmt.js'
 import { cellText, searchSheet } from '../../src/features/xlsx-preview/viewer.js'
-import { colName, openWorkbook, parseRef } from '../../src/features/xlsx-preview/workbook.js'
+import { colName, openWorkbook, parseRef, parseSheet } from '../../src/features/xlsx-preview/workbook.js'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const fx = name => new Uint8Array(readFileSync(join(here, '../fixtures/xlsx', name)))
@@ -140,7 +140,22 @@ function el(tag, attrs = {}, children = [], text = '') {
   const node = {
     attrs,
     children,
+    closest(sel) {
+      const key = /^\[([^\]]+)\]$/.exec(sel)?.[1]
+
+      for (let n = node; n; n = n.parentElement) if (key && key in n.attrs) return n
+
+      return null
+    },
+    get ownerDocument() {
+      let n = node
+
+      while (n.parentElement) n = n.parentElement
+
+      return { querySelector: sel => (n.closest(sel) ? n : n.querySelectorAll(sel)[0] ?? null) }
+    },
     getAttribute: k => (k in attrs ? attrs[k] : null),
+    hasAttribute: k => k in attrs,
     parentElement: null,
     tagName: tag.toUpperCase(),
     textContent: text,
@@ -199,18 +214,90 @@ test('chat scoping: a card belongs to the one chat whose marker shares its neare
   assert.equal(sessionOfCard(orphan.card, el('body', {}, [el('div', {}, [orphan.card])])), null)
 })
 
-test('route: the focused chat reads through its own owner; any other chat is refused', () => {
+test('route: v1.x reads only the focused chat once its owner is resolved; an older Desktop only its active chat', () => {
   const atom = v => ({ get: () => v })
-  const host = { state: { activeSessionId: atom('run-2'), focusedSessionId: atom('run-2'), focusedSessionOwner: atom({ connectionId: 'conn-b', profile: 'lead' }), focusedStoredSessionId: atom('sess-2') } }
+  const v1 = (focusedRun, focusedStored, owner, active = 'run-1') => ({ state: { activeSessionId: atom(active), focusedSessionId: atom(focusedRun), focusedSessionOwner: atom(owner), focusedStoredSessionId: atom(focusedStored) } })
+  const owner = { connectionId: 'conn-b', profile: 'lead' }
 
-  assert.deepEqual(routeForSession(host, { runtime: 'run-2', sid: 'sess-2' }), { connectionId: 'conn-b', profile: 'lead' })
-  assert.equal(routeForSession(host, { runtime: 'run-9', sid: 'sess-9' }), null)
-  assert.equal(routeForSession(host, null), null)
-  // focused but owner unresolved: the active connection (the backend still checks the session belongs to it)
-  assert.deepEqual(routeForSession({ state: { focusedSessionId: atom('run-2'), focusedSessionOwner: atom(null) } }, { runtime: 'run-2', sid: 'sess-2' }), {})
+  assert.deepEqual(routeForSession(v1('run-2', 'sess-2', owner), { runtime: 'run-2', sid: 'sess-2' }), { connectionId: 'conn-b', profile: 'lead' })
+  // a focused tile B with the primary chat A active: A is refused
+  assert.equal(routeForSession(v1('run-2', 'sess-2', owner, 'run-1'), { runtime: 'run-1', sid: 'sess-1' }), null)
+  // focused but the app has not resolved which connection owns it: refused
+  assert.equal(routeForSession(v1('run-2', 'sess-2', null), { runtime: 'run-2', sid: 'sess-2' }), null)
+  assert.equal(routeForSession(v1('run-2', 'sess-2', owner), null), null)
   // an older Desktop (no focus atoms): only the window's active chat
   assert.deepEqual(routeForSession({ state: { activeSessionId: atom('run-1') } }, { runtime: 'run-1', sid: 'sess-1' }), {})
   assert.equal(routeForSession({ state: { activeSessionId: atom('run-1') } }, { runtime: 'run-2', sid: 'sess-2' }), null)
+})
+
+test('chat surfaces: a card takes the marker of its OWN chat view only; a chat view without a composer marker is refused, not given its neighbour\'s', () => {
+  const a = card('/workspace/a.xlsx')
+  const b = card('/workspace/b.xlsx')
+  const surfaceA = el('div', { 'data-chat-surface': '' }, [el('div', {}, [a.card])]) // composer not mounted: no marker
+  const surfaceB = el('div', { 'data-chat-surface': '' }, [el('div', {}, [b.card]), el('span', { 'data-estmere-xlsx-session': 'sess-B' })])
+  const root = el('body', {}, [el('main', {}, [surfaceA, surfaceB])])
+
+  assert.equal(sessionOfCard(a.card, root), null)
+  assert.deepEqual(sessionOfCard(b.card, root), { runtime: 'sess-B', sid: 'sess-B' })
+
+  // on a Desktop with chat surfaces, a card outside any surface is refused
+  const stray = card('/workspace/c.xlsx')
+
+  el('div', {}, [stray.card, el('span', { 'data-estmere-xlsx-session': 'sess-B' })]).parentElement = root
+  root.children.push(stray.card.parentElement)
+  assert.equal(sessionOfCard(stray.card, root), null)
+})
+
+test('a card Desktop reuses for another file is read as it is at click time', () => {
+  const a = card('/workspace/a.xlsx')
+
+  assert.deepEqual(currentCard(a.card), { card: a.card, path: '/workspace/a.xlsx' })
+  a.name.attrs.title = '/workspace/b.xlsx'
+  a.name.textContent = 'b.xlsx'
+  assert.deepEqual(currentCard(a.card), { card: a.card, path: '/workspace/b.xlsx' })
+  a.name.attrs.title = '/workspace/b.pdf'
+  a.name.textContent = 'b.pdf'
+  assert.equal(currentCard(a.card), null)
+})
+
+test('review fixes: rounding once, scaling commas after decimals, bounded fractions and format length, CRC-checked parts, bounded sheet parse', async () => {
+  assert.equal(formatValue(1234.499, '#,##0').text, '1,234')
+  assert.equal(formatValue(4.99499, BUILTIN_FORMATS[44]).right, '4.99 ')
+  assert.equal(formatValue(1.005, '0.00').text, '1.01')
+  assert.equal(formatValue(1234567, '0.0,,"M"').text, '1.2M')
+  assert.equal(formatValue(1e22, '#,##0.00').text, '1E+22')
+
+  const t = Date.now()
+
+  formatValue(0.123456789, '# ??????????/??????????')
+  formatValue(5, `0${'0'.repeat(400)}`)
+  assert.ok(Date.now() - t < 500, `formats took ${Date.now() - t} ms`)
+
+  // a part whose CRC does not match the file table is damaged, never shown
+  const bad = fx('synthetic-close.xlsx').slice()
+  const dv = new DataView(bad.buffer)
+
+  for (let i = bad.length - 22; i > 0; i--) {
+    if (dv.getUint32(i, true) !== 0x02014b50) continue
+
+    const name = new TextDecoder().decode(bad.subarray(i + 46, i + 46 + dv.getUint16(i + 28, true)))
+
+    if (name === 'xl/worksheets/sheet1.xml') dv.setUint32(i + 16, dv.getUint32(i + 16, true) ^ 1, true)
+  }
+
+  await assert.rejects((await openWorkbook(bad)).sheet(0), e => e.code === 'bad-zip')
+
+  // the cell budget also bounds the XML tree: a sheet past it is truncated, quickly
+  const wide = await openWorkbook(fx('synthetic-wide.xlsx'))
+  const t2 = Date.now()
+  const small = await wide.sheet(0).then(() => null)
+  const xml = '<worksheet><sheetData>' + Array.from({ length: 50000 }, (_, i) => `<row r="${i + 1}"><c r="A${i + 1}"><v>${i}</v></c></row>`).join('') + '</sheetData></worksheet>'
+  const parsed = parseSheet(xml, { limits: { maxCellsPerSheet: 100, maxSheets: 1 } })
+
+  assert.equal(small, null)
+  assert.equal(parsed.truncated, true)
+  assert.ok(parsed.cellCount <= 100)
+  assert.ok(Date.now() - t2 < 3000)
 })
 
 test('read: one /api/fs/read-data-url call on the chat\'s route with its session id; revision = SHA-256; refusals become sentences', async () => {

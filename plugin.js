@@ -6995,6 +6995,27 @@ class XlsxError extends Error {
   }
 }
 
+let xzCrcTable = null
+
+function xzCrc32(bytes) {
+  if (!xzCrcTable) {
+    xzCrcTable = new Uint32Array(256)
+
+    for (let n = 0; n < 256; n++) {
+      let c = n
+
+      for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1
+      xzCrcTable[n] = c >>> 0
+    }
+  }
+
+  let crc = 0xffffffff
+
+  for (let i = 0; i < bytes.length; i++) crc = xzCrcTable[(crc ^ bytes[i]) & 0xff] ^ (crc >>> 8)
+
+  return (crc ^ 0xffffffff) >>> 0
+}
+
 const xzU16 = (b, o) => b[o] | (b[o + 1] << 8)
 const xzU32 = (b, o) => (b[o] | (b[o + 1] << 8) | (b[o + 2] << 16)) + b[o + 3] * 0x1000000
 
@@ -7027,6 +7048,7 @@ function zipEntries(bytes, limits = XZ_LIMITS) {
 
     const flags = xzU16(bytes, at + 8)
     const method = xzU16(bytes, at + 10)
+    const crc = xzU32(bytes, at + 16)
     const compressedSize = xzU32(bytes, at + 20)
     const size = xzU32(bytes, at + 24)
     const nameLen = xzU16(bytes, at + 28)
@@ -7036,7 +7058,7 @@ function zipEntries(bytes, limits = XZ_LIMITS) {
     const name = dec.decode(bytes.subarray(at + 46, at + 46 + nameLen))
 
     if (flags & 1) throw new XlsxError('encrypted', 'This workbook is password-protected, so it cannot be previewed.')
-    out.set(name.replace(/^\/+/, ''), { compressedSize, method, offset, size })
+    out.set(name.replace(/^\/+/, ''), { compressedSize, crc, method, offset, size })
     at += 46 + nameLen + extraLen + commentLen
   }
 
@@ -7105,12 +7127,17 @@ function openZip(bytes, limits = XZ_LIMITS) {
     if (o + 30 > bytes.length || xzU32(bytes, o) !== 0x04034b50) throw new XlsxError('bad-zip', 'This workbook is damaged (a part is missing).')
 
     const start = o + 30 + xzU16(bytes, o + 26) + xzU16(bytes, o + 28)
+    if (start + e.compressedSize > bytes.length) throw new XlsxError('bad-zip', 'This workbook is damaged (a part is cut short).')
+
     const data = bytes.subarray(start, start + e.compressedSize)
     let out
 
     if (e.method === 0) out = data
     else if (e.method === 8) out = await xzInflateRaw(data, Math.min(limits.maxPartBytes, limits.maxTotalBytes - used))
     else throw new XlsxError('bad-zip', 'This workbook uses a compression this preview does not read.')
+
+    // a damaged part never shows as data: its length and CRC-32 must be what the file table says
+    if (out.length !== e.size || xzCrc32(out) !== e.crc) throw new XlsxError('bad-zip', 'This workbook is damaged (a part does not match its checksum).')
 
     used += out.length
 
@@ -7154,9 +7181,11 @@ const xxLocal = name => {
   return i < 0 ? name : name.slice(i + 1)
 }
 
-/** Parse XML text into {name, attrs, children, text}; `children` holds elements only, `text` the element's own direct character data. */
-function parseXml(src) {
-  const root = { attrs: {}, children: [], name: '#root', text: '' }
+/** Parse XML text into {name, attrs, children, text}; `children` holds elements only, `text` the element's own direct character data. With `maxNodes`, parsing
+ *  stops after that many elements and the root says `truncated: true` (a huge part never builds an unbounded tree). */
+function parseXml(src, { maxNodes = Infinity } = {}) {
+  const root = { attrs: {}, children: [], name: '#root', text: '', truncated: false }
+  let nodes = 0
   const stack = [root]
   const re = /<!\[CDATA\[([\s\S]*?)\]\]>|<!--[\s\S]*?-->|<\?[\s\S]*?\?>|<!DOCTYPE[^>[]*(?:\[[\s\S]*?\])?\s*>|<\/([^\s>]+)\s*>|<([^\s/>!?]+)((?:\s+[^\s=/>]+\s*=\s*(?:"[^"]*"|'[^']*'))*)\s*(\/?)>|([^<]+)/g
   const attrRe = /([^\s=/>]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g
@@ -7189,6 +7218,11 @@ function parseXml(src) {
         attrs[a[1]] = v
 
         if (!(xxLocal(a[1]) in attrs)) attrs[xxLocal(a[1])] = v
+      }
+
+      if (++nodes > maxNodes) {
+        root.truncated = true
+        break
       }
 
       const el = { attrs, children: [], name: xxLocal(m[3]), text: '' }
@@ -7376,6 +7410,8 @@ function nfTokens(section) {
 
 function nfCompile(code) {
   if (nfCache.has(code)) return nfCache.get(code)
+  // a code longer than any real one is shown as General rather than parsed
+  if (code.length > 255) return { general: true, sections: [] }
 
   const sections = nfSections(code).map(nfTokens)
   const out = { general: /^general$/i.test(code.trim()) || code.trim() === '', sections }
@@ -7414,11 +7450,13 @@ function nfGroup(intStr) {
 }
 
 function nfRound(v, decimals) {
-  // round half away from zero on the decimal string, as Excel does
-  const s = Math.abs(v).toFixed(Math.min(decimals + 2, 20))
-  const f = Number(`${Math.round(Number(`${s}e${decimals}`))}e-${decimals}`)
+  // once, at the shown precision, from the value as Excel holds it (15 significant digits), half away from zero
+  if (Math.abs(v) >= 1e15) return Math.abs(v)
 
-  return f
+  const s = Math.abs(v).toPrecision(15)
+  const n = Number(`${s}e${decimals}`)
+
+  return Number.isFinite(n) ? Number(`${Math.round(n)}e-${decimals}`) : Math.abs(v)
 }
 
 function nfNumber(value, sec) {
@@ -7475,10 +7513,10 @@ function nfNumber(value, sec) {
     let whole = hasWhole ? Math.floor(a) : 0
     const f = a - whole
     const fixedDen = /^\d+$/.test(frac[3]) ? Number(frac[3]) : null
-    const maxDen = fixedDen ?? 10 ** frac[3].length - 1
+    const maxDen = fixedDen ? Math.min(fixedDen, 100000) : 10 ** Math.min(frac[3].length, 3) - 1
     let best = [0, 1]
 
-    if (fixedDen) best = [Math.round(f * fixedDen), fixedDen]
+    if (fixedDen) best = [Math.round(f * maxDen), maxDen]
     else {
       let err = Infinity
 
@@ -7504,8 +7542,8 @@ function nfNumber(value, sec) {
     const intCode = dot < 0 ? code.replace(/%/g, '') : code.slice(0, dot)
     const decCode = dot < 0 ? '' : code.slice(dot + 1).replace(/[%,]/g, '')
     // trailing commas scale by 1000 each
-    const scale = (intCode.match(/,+$/) || [''])[0].length
-    const intPh = intCode.replace(/,+$/, '')
+    const scale = (code.replace(/%/g, '').match(/,+$/) || [''])[0].length
+    const intPh = dot < 0 ? intCode.replace(/,+$/, '') : intCode
     const grouping = /[0#?],[0#?]/.test(intPh)
 
     v /= 1000 ** scale
@@ -7664,7 +7702,8 @@ function formatValue(value, code, opts = {}) {
   }
 
   if (typeof value !== 'number' || !Number.isFinite(value)) return plain(String(value))
-  if (fmt.general) return plain(generalNumber(value))
+  // General, and beyond the digits a number format can spell out
+  if (fmt.general || Math.abs(value) >= 1e21) return plain(generalNumber(value))
 
   try {
     const secs = fmt.sections
@@ -7730,6 +7769,7 @@ function isDateFormat(code) {
 
 
 const XW_LIMITS = Object.freeze({ maxCellsPerSheet: 400_000, maxSheets: 250 })
+const XW_FORMULA_BUDGET = 32 * 1024 * 1024
 
 const XW_INDEXED = ['000000', 'FFFFFF', 'FF0000', '00FF00', '0000FF', 'FFFF00', 'FF00FF', '00FFFF', '000000', 'FFFFFF', 'FF0000', '00FF00', '0000FF', 'FFFF00', 'FF00FF',
   '00FFFF', '800000', '008000', '000080', '808000', '800080', '008080', 'C0C0C0', '808080', '9999FF', '993366', 'FFFFCC', 'CCFFFF', '660066', 'FF8080', '0066CC',
@@ -7972,14 +8012,16 @@ function xwShift(formula, dr, dc) {
  * @returns {{cells: Map<string, object>, maxRow, maxCol, cols, rows, merges, frozen, truncated, cellCount, missing, defaultColWidth, defaultRowHeight}}
  */
 function parseSheet(xml, { shared = [], styles = { xfs: [] }, limits = XW_LIMITS } = {}) {
-  const doc = parseXml(xml)
+  // about four elements per kept cell (row, c, v, f) plus the sheet's other parts; past that the sheet is truncated, not built
+  const doc = parseXml(xml, { maxNodes: limits.maxCellsPerSheet * 4 + 20_000 })
   const ws = xkid(doc, 'worksheet') ?? xkid(doc, 'dialogsheet')
   const cells = new Map()
   const rows = new Map()
   let maxRow = 0
   let maxCol = 0
-  let truncated = false
+  let truncated = doc.truncated === true
   let missing = 0
+  let formulaChars = 0
   const sharedF = new Map() // si -> {f, r, c}
   const fmt = xkid(ws, 'sheetFormatPr')?.attrs ?? {}
   const cols = xkids(xkid(ws, 'cols'), 'col').map(c => ({ hidden: c.attrs.hidden === '1' || c.attrs.hidden === 'true', max: Number(c.attrs.max), min: Number(c.attrs.min), s: Number(c.attrs.style) || 0, width: c.attrs.width !== undefined ? Number(c.attrs.width) : null }))
@@ -8016,11 +8058,13 @@ function parseSheet(xml, { shared = [], styles = { xfs: [] }, limits = XW_LIMITS
 
           const base = sharedF.get(fa.si)
 
-          formula = base ? xwShift(base.f, ref.r - base.r, ref.c - base.c) : null
+          // shown shifted to its own cell, within a budget; a very long one is named by its anchor instead of copied into every cell
+          formula = !base ? null : base.f.length > 2000 || formulaChars > XW_FORMULA_BUDGET ? `${base.f.slice(0, 200)}… (shared from ${colName(base.c)}${base.r})` : xwShift(base.f, ref.r - base.r, ref.c - base.c)
         } else formula = fEl.text || null
 
         if (formula !== null && fa.t === 'array') formula = `{=${formula}}`
         else if (formula !== null) formula = `=${formula}`
+        if (formula !== null) formulaChars += formula.length
       }
 
       let value = null
@@ -8396,7 +8440,7 @@ function openViewer({ doc, download, load, name, onClose }) {
   root.append(win)
   doc.body.appendChild(root)
 
-  const st = { book: null, closed: false, current: -1, hits: [], page: 0, revision: null, sel: null, sheet: null, sheetIndex: 0, zoom: 100, loadedAt: null }
+  const st = { book: null, closed: false, current: -1, gen: 0, hits: [], page: 0, revision: null, sel: null, sheet: null, sheetIndex: 0, zoom: 100, loadedAt: null }
 
   const message = text => {
     scroll.replaceChildren(xvEl(doc, 'div', { class: 'xv-msg', 'data-xv': 'message' }, text))
@@ -8647,6 +8691,10 @@ function openViewer({ doc, download, load, name, onClose }) {
   }
 
   async function showSheet(i, { keepView = false } = {}) {
+    // a later tab click or refresh wins: a slower load that finishes after it is dropped
+    const gen = ++st.gen
+    const book = st.book
+
     st.sheetIndex = i
     drawTabs()
 
@@ -8659,13 +8707,17 @@ function openViewer({ doc, download, load, name, onClose }) {
 
     message('Reading sheet…')
 
+    let sheet
+
     try {
-      st.sheet = await st.book.sheet(i)
+      sheet = await book.sheet(i)
     } catch (error) {
-      st.sheet = { empty: error?.message || 'This sheet could not be read.' }
+      sheet = { empty: error?.message || 'This sheet could not be read.' }
     }
 
-    if (st.closed) return
+    if (st.closed || gen !== st.gen || book !== st.book) return
+
+    st.sheet = sheet
 
     if (search.value.trim()) runSearch(false)
     setNotes()
@@ -8704,6 +8756,8 @@ function openViewer({ doc, download, load, name, onClose }) {
   }
 
   async function read(refresh) {
+    const gen = ++st.gen
+
     btnRefresh.disabled = true
     rev.textContent = refresh ? 'Reading again…' : 'Reading…'
 
@@ -8729,7 +8783,7 @@ function openViewer({ doc, download, load, name, onClose }) {
       return
     }
 
-    if (st.closed) return
+    if (st.closed || gen !== st.gen) return
 
     btnRefresh.disabled = false
 
@@ -8913,42 +8967,57 @@ function workbookCardOf(span) {
   return { anchor: buttons[buttons.length - 1], card, path }
 }
 
-/** The chat a card sits in: {sid, runtime} of the composer marker(s) under its nearest ancestor that has any; null when none or more than one chat. */
+const XP_SURFACE = '[data-chat-surface]'
+
+/** The chat a card sits in: {sid, runtime} from the composer marker of the card's own chat view, or null.
+ *  Desktop marks every chat view (main and tiles) `[data-chat-surface]`: the card and exactly one chat's marker must share the card's NEAREST surface (markers
+ *  of a surface nested inside it do not count). A card outside any surface on a Desktop that has surfaces is refused. Only on a Desktop with no surfaces at
+ *  all (older builds) is the nearest ancestor holding markers used. */
 function sessionOfCard(card, root) {
-  for (let el = card?.parentElement; el && el !== root?.parentElement; el = el.parentElement) {
-    const marks = el.querySelectorAll(`[${XP_MARK}]`)
-
-    if (!marks.length) continue
-
-    const ids = new Set([...marks].map(m => m.getAttribute(XP_MARK)).filter(Boolean))
+  const doc = card?.ownerDocument
+  const surface = typeof card?.closest === 'function' ? card.closest(XP_SURFACE) : null
+  const pick = marks => {
+    const ids = new Set(marks.map(m => m.getAttribute(XP_MARK)).filter(Boolean))
 
     if (ids.size !== 1) return null
 
     const sid = [...ids][0]
-    const runtime = marks[0].getAttribute(XP_RUNTIME) || sid
 
-    return { runtime, sid }
+    return { runtime: marks[0].getAttribute(XP_RUNTIME) || sid, sid }
+  }
+
+  if (surface) return pick([...surface.querySelectorAll(`[${XP_MARK}]`)].filter(m => typeof m.closest !== 'function' || m.closest(XP_SURFACE) === surface))
+  if (doc && typeof doc.querySelector === 'function' && doc.querySelector(XP_SURFACE)) return null
+
+  for (let el = card?.parentElement; el && el !== root?.parentElement; el = el.parentElement) {
+    const marks = [...el.querySelectorAll(`[${XP_MARK}]`)]
+
+    if (marks.length) return pick(marks)
   }
 
   return null
 }
 
-/** The owner route to read a chat's files with, or null when this window cannot say which connection holds that chat. Only the focused chat (or, on a
- *  Desktop without focus owners, the window's active chat) is read: its owner connection and profile when the app knows them, else the active connection. A
- *  wrong guess cannot read another chat's file: the backend refuses a session_id its profile does not own. */
+/** The owner route to read a chat's files with, or null (refused). On a Desktop with focus owners (v1.x): only the focused chat, and only once the app has
+ *  resolved which connection and profile own it. On an older Desktop without them: only the window's active chat, on the active connection. The backend
+ *  also refuses a session_id its profile does not own. */
 function routeForSession(host, chat) {
   if (!chat?.sid) return null
 
   const get = atom => (atom && typeof atom.get === 'function' ? atom.get() : undefined)
   const st = host?.state ?? {}
   const mine = id => !!id && (id === chat.sid || id === chat.runtime)
-  const focused = mine(get(st.focusedSessionId)) || mine(get(st.focusedStoredSessionId))
-  const owner = get(st.focusedSessionOwner)
 
-  if (focused && owner && typeof owner.connectionId === 'string' && typeof owner.profile === 'string') return { connectionId: owner.connectionId, profile: owner.profile }
-  if (focused || mine(get(st.activeSessionId))) return {}
+  if (st.focusedSessionId || st.focusedStoredSessionId || st.focusedSessionOwner) {
+    const owner = get(st.focusedSessionOwner)
+    const focused = mine(get(st.focusedSessionId)) || mine(get(st.focusedStoredSessionId))
 
-  return null
+    return focused && owner && typeof owner.connectionId === 'string' && owner.connectionId && typeof owner.profile === 'string'
+      ? { connectionId: owner.connectionId, profile: owner.profile }
+      : null
+  }
+
+  return mine(get(st.activeSessionId)) ? {} : null
 }
 
 async function xpSha256(bytes) {
@@ -9033,6 +9102,21 @@ async function saveOriginal({ desk, doc, lastBytes, path, route, sid }) {
   return { note: 'This Desktop cannot save the file from here: use the card\'s Download button.', ok: false }
 }
 
+/** The card's file as it is NOW (Desktop may reuse a card's DOM for another file): {card, path} or null. */
+function currentCard(card) {
+  if (!card || card.isConnected === false) return null
+
+  for (const el of card.children ?? []) {
+    if (el.tagName === 'SPAN' && el.hasAttribute?.('title')) {
+      const hit = workbookCardOf(el)
+
+      return hit && hit.card === card ? { card, path: hit.path } : null
+    }
+  }
+
+  return null
+}
+
 /** Watch the page for workbook cards and add the View button. Returns dispose. */
 function installCardButtons({ doc, MutationObserverImpl, onOpen, log = () => {} }) {
   if (!doc?.body || !MutationObserverImpl) return () => {}
@@ -9040,6 +9124,14 @@ function installCardButtons({ doc, MutationObserverImpl, onOpen, log = () => {} 
   let scheduled = null
   const scan = () => {
     scheduled = null
+
+    // a card Desktop reused for a file that is not a workbook loses its button
+    for (const card of doc.querySelectorAll(`[${XP_DONE}]`)) {
+      if (!currentCard(card)) {
+        card.querySelector(':scope > [data-estmere-xlsx-open]')?.remove()
+        card.removeAttribute(XP_DONE)
+      }
+    }
 
     for (const span of doc.querySelectorAll('span[title]')) {
       const hit = workbookCardOf(span)
@@ -9049,6 +9141,7 @@ function installCardButtons({ doc, MutationObserverImpl, onOpen, log = () => {} 
       hit.card.setAttribute(XP_DONE, '')
 
       const btn = doc.createElement('button')
+      const card = hit.card
 
       btn.type = 'button'
       btn.textContent = 'View'
@@ -9058,9 +9151,13 @@ function installCardButtons({ doc, MutationObserverImpl, onOpen, log = () => {} 
       btn.addEventListener('click', event => {
         event.preventDefault()
         event.stopPropagation()
-        onOpen({ card: hit.card, path: hit.path })
+
+        // the file the card shows at the moment of the click, never the one it showed when the button was added
+        const now = currentCard(card)
+
+        if (now) onOpen(now)
       })
-      hit.card.insertBefore(btn, hit.anchor)
+      card.insertBefore(btn, hit.anchor)
     }
   }
   const schedule = () => {
@@ -9068,7 +9165,7 @@ function installCardButtons({ doc, MutationObserverImpl, onOpen, log = () => {} 
   }
   const obs = new MutationObserverImpl(schedule)
 
-  obs.observe(doc.body, { childList: true, subtree: true })
+  obs.observe(doc.body, { childList: true, subtree: true, attributeFilter: ['title'], attributes: true })
   scan()
   log('xlsx-preview: watching for workbook cards')
 
@@ -9080,21 +9177,41 @@ function installCardButtons({ doc, MutationObserverImpl, onOpen, log = () => {} 
   }
 }
 
-/** Open one card's workbook in the viewer, scoped to the card's chat. */
+/** Open one card's workbook in the viewer, scoped to the card's chat. The chat, its route and the card's file are checked again before every read and save
+ *  (Refresh, Download): if focus moved to another chat, or the card now shows another file, nothing is read. */
 function openCard({ card, path, doc, host, desk, notify = () => {} }) {
-  const chat = sessionOfCard(card, doc.body)
-  const sid = chat?.sid ?? null
-  const route = chat ? routeForSession(host, chat) : null
+  const resolve = () => {
+    const now = currentCard(card)
+
+    if (!now || now.path !== path) throw new XlsxError('changed', 'This card now shows a different file. Close this and click View on it again.')
+
+    const chat = sessionOfCard(card, doc.body)
+
+    if (!chat) throw new XlsxError('no-chat', 'Which chat this file belongs to is not clear here, so it was not opened. Click into that chat and try again.')
+
+    const route = routeForSession(host, chat)
+
+    if (!route) throw new XlsxError('no-route', 'Click inside that chat first, then View again (it is not the focused chat, or its server is not known yet).')
+
+    return { route, sid: chat.sid }
+  }
 
   let lastBytes = null
   const viewer = openViewer({
     doc,
-    download: () => (sid && route ? saveOriginal({ desk, doc, lastBytes, path, route, sid }) : Promise.resolve({ note: 'Use the card\'s Download button.', ok: false })),
-    load: async () => {
-      if (!sid) throw new XlsxError('no-chat', 'Which chat this file belongs to is not clear here, so it was not opened. Click into that chat and try again.')
-      if (!route) throw new XlsxError('no-route', 'Click inside that chat first, then View again (it is not the focused chat).')
+    download: async () => {
+      let where
 
-      const got = await loadWorkbook({ desk, path, route, sid })
+      try {
+        where = resolve()
+      } catch (error) {
+        return { note: `${error.message} Or use the card's Download button.`, ok: false }
+      }
+
+      return saveOriginal({ desk, doc, lastBytes, path, ...where })
+    },
+    load: async () => {
+      const got = await loadWorkbook({ desk, path, ...resolve() })
 
       lastBytes = got.bytes
 

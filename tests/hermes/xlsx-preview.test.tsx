@@ -9,7 +9,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 
 import { ComposerTopSlot } from '@/app/chat/composer/composer-top-slot'
 import { PreviewAttachment } from '@/components/chat/preview-attachment'
-import { $activeSessionId, $selectedStoredSessionId } from '@/store/session'
+import { $activeSessionId, $selectedStoredSessionId, setSessionOwnerHint } from '@/store/session'
 import { stubMenuDomApis, stubResizeObserver } from '@/test/jsdom'
 
 import { loadRuntimePlugin, unloadRuntimePlugin } from './runtime-loader'
@@ -54,17 +54,26 @@ function fakeBridge() {
   }
 }
 
-function Chat({ id, path = PATH }: { id: string; path?: string }) {
+// a chat view as Desktop draws it: `[data-chat-surface]` around the transcript and (when mounted) the composer
+function Chat({ id, path = PATH, composer = true }: { id: string; path?: string; composer?: boolean }) {
   return (
-    <div data-testid={`chat-${id}`}>
+    <div data-chat-surface="" data-testid={`chat-${id}`}>
       <div className="transcript">
         <PreviewAttachment target={path} />
       </div>
-      <div className="composer">
-        <ComposerTopSlot sessionId={id} />
-      </div>
+      {composer ? (
+        <div className="composer">
+          <ComposerTopSlot sessionId={id} />
+        </div>
+      ) : null}
     </div>
   )
+}
+
+const ROUTE = { connectionId: 'conn-seat', profile: 'lead' }
+const focus = (id: string) => {
+  $activeSessionId.set(id)
+  $selectedStoredSessionId.set(id)
 }
 
 const viewButton = async (chat: HTMLElement) => waitFor(() => {
@@ -88,8 +97,10 @@ beforeEach(async () => {
   calls.length = 0
   saves.length = 0
   files = { 'sess-A': { [PATH]: fx('synthetic-close.xlsx') }, 'sess-B': { [PATH]: fx('synthetic-macro.xlsm') } }
-  $activeSessionId.set('sess-A')
-  $selectedStoredSessionId.set('sess-A')
+  // the app knows which connection and profile own these chats (as it does for every chat in its session list)
+  setSessionOwnerHint('sess-A', ROUTE)
+  setSessionOwnerHint('sess-B', ROUTE)
+  focus('sess-A')
   expect(await loadRuntimePlugin(source, 'estmere test')).toBe('estmere')
 })
 
@@ -108,8 +119,8 @@ describe('xlsx preview in the real Desktop pieces', () => {
     await waitFor(() => expect(q('[data-xv="revision"]')?.textContent).toMatch(/rev [0-9a-f]{12}/))
     await waitFor(() => expect(q('td[data-cell="B7"]')?.textContent).toBe('76,749.50'))
 
-    // exactly one read, on the active connection, with chat A's session id
-    expect(calls).toEqual([{ path: `/api/fs/read-data-url?path=${encodeURIComponent(PATH)}&session_id=sess-A` }])
+    // exactly one read, on chat A's own connection and profile, with chat A's session id
+    expect(calls).toEqual([{ ...ROUTE, path: `/api/fs/read-data-url?path=${encodeURIComponent(PATH)}&session_id=sess-A` }])
     expect([...viewer()!.querySelectorAll('[role="tab"]')].map(t => t.textContent)).toEqual(['Close', 'Detail', 'Hidden calc · hidden'])
     expect(q('td[data-cell="A1"]')?.textContent).toBe('Synthetic Co. — November close')
     expect(q('td[data-cell="A1"]')?.getAttribute('colspan')).toBe('4')
@@ -147,7 +158,7 @@ describe('xlsx preview in the real Desktop pieces', () => {
     expect(calls.every(c => String(c.path).endsWith('&session_id=sess-A'))).toBe(true)
 
     fireEvent.click(q('[data-xv="download"]')!)
-    await waitFor(() => expect(saves).toEqual([{ path: PATH, sessionId: 'sess-A', suggestedName: 'synthetic-close.xlsx' }]))
+    await waitFor(() => expect(saves).toEqual([{ ...ROUTE, path: PATH, sessionId: 'sess-A', suggestedName: 'synthetic-close.xlsx' }]))
 
     // the viewer's own title is never taken for a file card (no View button inside the viewer)
     await new Promise(r => setTimeout(r, 300))
@@ -170,13 +181,10 @@ describe('xlsx preview in the real Desktop pieces', () => {
     fireEvent.click(q('[data-xv="close"]')!)
 
     // focus moves to B: B's own file (the macro workbook) through B's session
-    act(() => {
-      $activeSessionId.set('sess-B')
-      $selectedStoredSessionId.set('sess-B')
-    })
+    act(() => focus('sess-B'))
     fireEvent.click(await viewButton(getByTestId('chat-sess-B')))
     await waitFor(() => expect(q('[data-xv="notes"]')?.textContent).toMatch(/contains macros\. They are not run here/))
-    expect(calls).toEqual([{ path: `/api/fs/read-data-url?path=${encodeURIComponent(PATH)}&session_id=sess-B` }])
+    expect(calls).toEqual([{ ...ROUTE, path: `/api/fs/read-data-url?path=${encodeURIComponent(PATH)}&session_id=sess-B` }])
   })
 
   it('fallbacks: not a workbook, damaged, too large, gone: a sentence and Download still offered', async () => {
@@ -197,7 +205,7 @@ describe('xlsx preview in the real Desktop pieces', () => {
       await waitFor(() => expect(q('[data-xv="message"]')?.textContent).toMatch(want))
       expect(q('[data-xv="message"]')?.textContent).toMatch(/Download the original/)
       fireEvent.click(q('[data-xv="download"]')!)
-      await waitFor(() => expect(saves.at(-1)).toEqual({ path, sessionId: 'sess-A', suggestedName: path.split('/').pop() }))
+      await waitFor(() => expect(saves.at(-1)).toEqual({ ...ROUTE, path, sessionId: 'sess-A', suggestedName: path.split('/').pop() }))
       fireEvent.click(q('[data-xv="close"]')!)
       unmount()
     }
@@ -209,6 +217,33 @@ describe('xlsx preview in the real Desktop pieces', () => {
 
     fireEvent.click(await viewButton(getByTestId('chat-sess-A')))
     await waitFor(() => expect(q('[data-xv="message"]')?.textContent).toMatch(/more than this preview can hold/))
+  })
+
+  it('a chat view without its composer marker is refused, never given its neighbour\'s session; nor is a chat whose owner the app has not resolved', async () => {
+    files['sess-C'] = { [PATH]: fx('synthetic-close.xlsx') }
+
+    const { getByTestId } = render(<><Chat composer={false} id="sess-A" /><Chat id="sess-B" /><Chat id="sess-C" path="/workspace/out/synthetic-close.xlsx" /></>)
+
+    fireEvent.click(await viewButton(getByTestId('chat-sess-A')))
+    await waitFor(() => expect(q('[data-xv="message"]')?.textContent).toMatch(/Which chat this file belongs to is not clear/))
+    fireEvent.click(q('[data-xv="close"]')!)
+
+    act(() => focus('sess-C')) // no owner hint for sess-C
+    fireEvent.click(await viewButton(getByTestId('chat-sess-C')))
+    await waitFor(() => expect(q('[data-xv="message"]')?.textContent).toMatch(/its server is not known yet/))
+    expect(calls).toEqual([])
+  })
+
+  it('Refresh re-checks focus: after focus moves to another chat, the open viewer reads nothing', async () => {
+    const { getByTestId } = render(<><Chat id="sess-A" /><Chat id="sess-B" /></>)
+
+    fireEvent.click(await viewButton(getByTestId('chat-sess-A')))
+    await waitFor(() => expect(q('td[data-cell="B7"]')?.textContent).toBe('76,749.50'))
+    act(() => focus('sess-B'))
+    fireEvent.click(q('[data-xv="refresh"]')!)
+    await waitFor(() => expect(q('[data-xv="revision"]')?.textContent).toMatch(/refresh failed/))
+    expect(q('[data-xv="notes"]')?.textContent).toMatch(/Click inside that chat first/)
+    expect(calls.length).toBe(1)
   })
 
   it('leaves every other file card alone', async () => {

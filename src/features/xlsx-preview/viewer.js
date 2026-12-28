@@ -206,7 +206,7 @@ export function openViewer({ doc, download, load, name, onClose }) {
   root.append(win)
   doc.body.appendChild(root)
 
-  const st = { book: null, closed: false, current: -1, hits: [], page: 0, revision: null, sel: null, sheet: null, sheetIndex: 0, zoom: 100, loadedAt: null }
+  const st = { book: null, closed: false, current: -1, gen: 0, hits: [], page: 0, revision: null, sel: null, sheet: null, sheetIndex: 0, zoom: 100, loadedAt: null }
 
   const message = text => {
     scroll.replaceChildren(xvEl(doc, 'div', { class: 'xv-msg', 'data-xv': 'message' }, text))
@@ -457,6 +457,10 @@ export function openViewer({ doc, download, load, name, onClose }) {
   }
 
   async function showSheet(i, { keepView = false } = {}) {
+    // a later tab click or refresh wins: a slower load that finishes after it is dropped
+    const gen = ++st.gen
+    const book = st.book
+
     st.sheetIndex = i
     drawTabs()
 
@@ -469,13 +473,17 @@ export function openViewer({ doc, download, load, name, onClose }) {
 
     message('Reading sheet…')
 
+    let sheet
+
     try {
-      st.sheet = await st.book.sheet(i)
+      sheet = await book.sheet(i)
     } catch (error) {
-      st.sheet = { empty: error?.message || 'This sheet could not be read.' }
+      sheet = { empty: error?.message || 'This sheet could not be read.' }
     }
 
-    if (st.closed) return
+    if (st.closed || gen !== st.gen || book !== st.book) return
+
+    st.sheet = sheet
 
     if (search.value.trim()) runSearch(false)
     setNotes()
@@ -514,6 +522,8 @@ export function openViewer({ doc, download, load, name, onClose }) {
   }
 
   async function read(refresh) {
+    const gen = ++st.gen
+
     btnRefresh.disabled = true
     rev.textContent = refresh ? 'Reading again…' : 'Reading…'
 
@@ -539,7 +549,7 @@ export function openViewer({ doc, download, load, name, onClose }) {
       return
     }
 
-    if (st.closed) return
+    if (st.closed || gen !== st.gen) return
 
     btnRefresh.disabled = false
 

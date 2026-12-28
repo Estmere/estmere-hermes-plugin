@@ -61,7 +61,7 @@ const page = await context.newPage()
 const errors = []
 
 page.on('pageerror', e => errors.push(String(e)))
-page.on('console', m => (/estmere/i.test(m.text()) || m.type() === 'error') && console.log('   console:', m.text().slice(0, 200)))
+page.on('console', m => (/estmere/i.test(m.text()) || (m.type() === 'error' && !/ERR_NETWORK_CHANGED/.test(m.text()))) && console.log('   console:', m.text().slice(0, 200)))
 
 const shot = async name => page.screenshot({ path: path.join(out, `${name}-${mode}.png`) })
 const vtext = sel => page.evaluate(s => document.querySelector(`[data-estmere-xlsx-viewer] ${s}`)?.textContent ?? null, sel)
@@ -95,13 +95,23 @@ const step = async (name, fn) => {
   }
 }
 
-await page.goto(`${base}/harness/xlsx.html?a=${encodeURIComponent(CHAT_A)}&b=${encodeURIComponent(CHAT_B)}&dir=${encodeURIComponent(DIR)}`, { timeout: 180000, waitUntil: 'load' })
-try {
-  await page.waitForSelector('[data-harness-ready="yes"],[data-harness-ready="error"]', { timeout: 300000 })
-} catch (error) {
+// a cold Vite or Chrome's ERR_NETWORK_CHANGED can drop one of the page's many module loads: reload a few times before giving up
+const url = `${base}/harness/xlsx.html?a=${encodeURIComponent(CHAT_A)}&b=${encodeURIComponent(CHAT_B)}&dir=${encodeURIComponent(DIR)}`
+let ready = false
+
+for (let attempt = 1; attempt <= 6 && !ready; attempt++) {
+  try {
+    await page.goto(url, { timeout: 180000, waitUntil: 'load' })
+    await page.waitForSelector('[data-harness-ready="yes"],[data-harness-ready="error"]', { timeout: 90000 })
+    ready = true
+  } catch (error) {
+    console.log(`page not ready (attempt ${attempt}): ${String(error).split('\n')[0].slice(0, 160)}`)
+  }
+}
+
+if (!ready) {
   await shot('00-not-ready').catch(() => undefined)
-  console.log('NOT READY', errors.slice(0, 3), (await page.content()).slice(0, 600))
-  throw error
+  throw new Error(`harness never became ready: ${errors.slice(0, 2).join(' | ')}`)
 }
 
 if ((await page.getAttribute('[data-harness-ready]', 'data-harness-ready')) === 'error') throw new Error(await page.textContent('[data-harness-error]'))

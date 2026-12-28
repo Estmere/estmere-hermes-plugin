@@ -11,6 +11,27 @@ export class XlsxError extends Error {
   }
 }
 
+let xzCrcTable = null
+
+function xzCrc32(bytes) {
+  if (!xzCrcTable) {
+    xzCrcTable = new Uint32Array(256)
+
+    for (let n = 0; n < 256; n++) {
+      let c = n
+
+      for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1
+      xzCrcTable[n] = c >>> 0
+    }
+  }
+
+  let crc = 0xffffffff
+
+  for (let i = 0; i < bytes.length; i++) crc = xzCrcTable[(crc ^ bytes[i]) & 0xff] ^ (crc >>> 8)
+
+  return (crc ^ 0xffffffff) >>> 0
+}
+
 const xzU16 = (b, o) => b[o] | (b[o + 1] << 8)
 const xzU32 = (b, o) => (b[o] | (b[o + 1] << 8) | (b[o + 2] << 16)) + b[o + 3] * 0x1000000
 
@@ -43,6 +64,7 @@ export function zipEntries(bytes, limits = XZ_LIMITS) {
 
     const flags = xzU16(bytes, at + 8)
     const method = xzU16(bytes, at + 10)
+    const crc = xzU32(bytes, at + 16)
     const compressedSize = xzU32(bytes, at + 20)
     const size = xzU32(bytes, at + 24)
     const nameLen = xzU16(bytes, at + 28)
@@ -52,7 +74,7 @@ export function zipEntries(bytes, limits = XZ_LIMITS) {
     const name = dec.decode(bytes.subarray(at + 46, at + 46 + nameLen))
 
     if (flags & 1) throw new XlsxError('encrypted', 'This workbook is password-protected, so it cannot be previewed.')
-    out.set(name.replace(/^\/+/, ''), { compressedSize, method, offset, size })
+    out.set(name.replace(/^\/+/, ''), { compressedSize, crc, method, offset, size })
     at += 46 + nameLen + extraLen + commentLen
   }
 
@@ -121,12 +143,17 @@ export function openZip(bytes, limits = XZ_LIMITS) {
     if (o + 30 > bytes.length || xzU32(bytes, o) !== 0x04034b50) throw new XlsxError('bad-zip', 'This workbook is damaged (a part is missing).')
 
     const start = o + 30 + xzU16(bytes, o + 26) + xzU16(bytes, o + 28)
+    if (start + e.compressedSize > bytes.length) throw new XlsxError('bad-zip', 'This workbook is damaged (a part is cut short).')
+
     const data = bytes.subarray(start, start + e.compressedSize)
     let out
 
     if (e.method === 0) out = data
     else if (e.method === 8) out = await xzInflateRaw(data, Math.min(limits.maxPartBytes, limits.maxTotalBytes - used))
     else throw new XlsxError('bad-zip', 'This workbook uses a compression this preview does not read.')
+
+    // a damaged part never shows as data: its length and CRC-32 must be what the file table says
+    if (out.length !== e.size || xzCrc32(out) !== e.crc) throw new XlsxError('bad-zip', 'This workbook is damaged (a part does not match its checksum).')
 
     used += out.length
 

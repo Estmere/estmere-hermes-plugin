@@ -18,7 +18,7 @@ import { RootTooltipProvider } from '../src/components/ui/tooltip'
 import { loadRuntimePlugin } from '../src/contrib/runtime-loader'
 import { renderMediaTags } from '../src/lib/chat-messages/parts'
 import { ProfileI18nProvider as I18nProvider } from '../src/i18n/profile-provider'
-import { $activeSessionId, $gatewayState, $selectedStoredSessionId } from '../src/store/session'
+import { $activeSessionId, $gatewayState, $selectedStoredSessionId, setSessionOwnerHint } from '../src/store/session'
 import { ThemeProvider } from '../src/themes/context'
 
 import plugin from './plugin.js?raw'
@@ -36,6 +36,9 @@ w.hermesDesktop = {
   api: (req: unknown) => w.__bridgeApi(req),
   saveGatewayFile: (req: unknown) => w.__bridgeSave(req)
 }
+// the owner the app's session list gives these chats: the gateway's own profile on this connection
+for (const id of [A, B]) if (id) setSessionOwnerHint(id, { connectionId: 'gw-live', profile: 'default' })
+
 w.__focus = (id: string) => {
   $activeSessionId.set(id)
   $selectedStoredSessionId.set(id)
@@ -51,7 +54,7 @@ function Pane({ id, label, messages, pane }: { id: string; label: string; messag
   const view = { ...PRIMARY_SESSION_VIEW, $runtimeId: atom<null | string>(id), $storedId: atom<null | string>(id) }
 
   return (
-    <section data-pane={pane} style={{ border: '1px solid var(--ui-stroke-secondary)', borderRadius: 8, display: 'flex', flex: 1, flexDirection: 'column', minWidth: 0, padding: 8 }}>
+    <section data-chat-surface="" data-pane={pane} style={{ border: '1px solid var(--ui-stroke-secondary)', borderRadius: 8, display: 'flex', flex: 1, flexDirection: 'column', minWidth: 0, padding: 8 }}>
       <div style={{ color: 'var(--ui-text-tertiary)', fontSize: 11, paddingBottom: 6 }}>{label} · chat {id.slice(0, 18)}…</div>
       <SessionViewProvider value={view}>
         <AssistantRuntimeProvider runtime={runtime}>
