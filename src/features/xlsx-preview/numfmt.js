@@ -329,6 +329,32 @@ function nfNumber(value, sec) {
     } else if (t.t === 'text') post += ''
   })
 
+  // literals between whole-number placeholders (zip+4 00000-0000, phone (000) 000-0000, 000-00-0000): the digits are laid into the pattern from the right,
+  // any extra leading digits going before the first placeholder (as Excel does)
+  const inner = first >= 0 ? sec.toks.slice(first, last + 1) : []
+
+  // only plain zero/#/? masks with real separators: grouping or scaling commas, decimals, empty literals keep the ordinary path
+  if (inner.some(t => t.t === 'lit' && t.v !== '') && !inner.some(t => t.t === 'lit' && t.v === '') && !inner.some(t => t.t === 'num' && /[.E/%,]/.test(t.v)) && !inner.some(t => t.t === 'fill' || t.t === 'date')) {
+    const digits = body.replace(/\D/g, '')
+    let d = digits.length - 1
+    let laid = ''
+
+    for (let k = inner.length - 1; k >= 0; k--) {
+      const t = inner[k]
+
+      if (t.t === 'lit') laid = t.v + laid
+      else if (t.t === 'num' && /[0#?]/.test(t.v)) {
+        const ch = d >= 0 ? digits[d--] : t.v === '0' ? '0' : t.v === '?' ? ' ' : ''
+
+        laid = ch + laid
+      }
+    }
+
+    if (d >= 0) laid = digits.slice(0, d + 1) + laid
+
+    return { body: laid, post, pre }
+  }
+
   return { body, post, pre }
 }
 
@@ -341,10 +367,20 @@ export function serialToParts(serial, date1904 = false) {
   let ms
 
   if (date1904) ms = Date.UTC(1904, 0, 1) + days * 86400000
-  else if (days === 60) return { d: 29, dow: 4, h: 0, m: 2, ms: 0, min: 0, s: 0, y: 1900, ...nfTime(frac) }
+  // serial 0 is Excel's "January 0, 1900" (a time on its own shows as that date)
+  else if (days === 0) return { d: 0, dow: 6, m: 1, y: 1900, ...nfTime(frac) }
+  else if (days === 60) return { d: 29, dow: 3, m: 2, y: 1900, ...nfTime(frac) }
   else {
+    const serialDays = days
+
     if (days > 60) days -= 1
     ms = Date.UTC(1899, 11, 31) + days * 86400000
+
+    const dt = new Date(ms)
+    // Excel counts 1900 as a leap year, so before March 1900 its weekdays are one off the real calendar (1/1/1900 is a Sunday in Excel)
+    const dow = serialDays < 61 ? (serialDays + 6) % 7 : dt.getUTCDay()
+
+    return { d: dt.getUTCDate(), dow, m: dt.getUTCMonth() + 1, y: dt.getUTCFullYear(), ...nfTime(frac) }
   }
 
   const dt = new Date(ms)
@@ -408,6 +444,14 @@ function nfDate(value, sec, date1904) {
   return out
 }
 
+// a section draws its own sign when a "-" or "(" is written before its first digit placeholder ("-0.00", "(0.00)", "-$0.00"); a unit after the number
+// (0" (USD)", 0" post-tax") does not count
+const nfOwnSign = sec => {
+  const first = sec.toks.findIndex(t => t.t === 'num')
+
+  return first > 0 && /[-(]/.test(sec.toks.slice(0, first).map(t => (t.t === 'lit' ? t.v : '')).join(''))
+}
+
 const nfTest = (cond, v) => {
   if (!cond) return null
 
@@ -458,7 +502,10 @@ export function formatValue(value, code, opts = {}) {
       const hit = secs.slice(0, 3).find(s => nfTest(s.cond, value) === true)
 
       sec = hit ?? secs.slice(0, 3).find(s => !s.cond) ?? secs[0]
+      // a section for values below a bound ([<0], [<=-100]) draws its own sign; so does any section that writes its own - or ( (never a double sign).
+      // Otherwise a negative keeps its minus, so a fallback section never hides that a number is negative.
       if (hit && /</.test(hit.cond.op)) showMinus = false
+      if (nfOwnSign(sec)) showMinus = false
     } else if (value < 0 && secs.length >= 2) {
       sec = secs[1]
       showMinus = false
@@ -478,15 +525,16 @@ export function formatValue(value, code, opts = {}) {
     }
 
     const { body, post, pre } = nfNumber(Math.abs(value), sec)
-    // a value that rounds to zero shows no minus
-    const minus = showMinus && /[1-9]/.test(body.split('E')[0]) ? '-' : ''
+    // a negative value keeps its minus even when it rounds to zero (Excel shows -0.00 for -0.001)
+    const minus = showMinus ? '-' : ''
     const text = `${minus}${pre}${body}${post}`
     const fillAt = sec.toks.findIndex(t => t.t === 'fill')
     const firstNum = sec.toks.findIndex(t => t.t === 'num')
 
     // a fill (`* `, accounting formats) pushes what follows it to the right edge of the cell: hand the two sides back separately
-    if (fillAt >= 0 && (firstNum < 0 || fillAt < firstNum) && !minus) {
-      const left = sec.toks.slice(0, fillAt).map(t => (t.t === 'lit' ? t.v : '')).join('')
+    if (fillAt >= 0 && (firstNum < 0 || fillAt < firstNum)) {
+      // an automatic minus goes at the left edge with what precedes the fill (Excel: "-$      0.00")
+      const left = minus + sec.toks.slice(0, fillAt).map(t => (t.t === 'lit' ? t.v : '')).join('')
 
       if (text.startsWith(left)) return { color: sec.color, left, right: text.slice(left.length), text }
     }

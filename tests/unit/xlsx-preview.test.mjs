@@ -115,7 +115,7 @@ test('number formats: the common Excel codes', () => {
     [1234.567, 'General', '1234.567'], [1 / 3, 'General', '0.333333333'], [123456789012, 'General', '1.23457E+11'], [-1234.5, '#,##0.00', '-1,234.50'],
     [-1234.5, BUILTIN_FORMATS[39], '(1,234.50)'], [0.1234, '0.0%', '12.3%'], [45291, 'm/d/yyyy', '12/31/2023'], [45291.75, 'yyyy-mm-dd hh:mm', '2023-12-31 18:00'],
     [45291.75, 'h:mm AM/PM', '6:00 PM'], [1.5, '[h]:mm:ss', '36:00:00'], [123456789, '0.00E+00', '1.23E+08'], [1234567, '#,##0,"K"', '1,235K'],
-    [2.5, '# ??/??', '2 1/2'], [-1234.5, '$#,##0.00', '-$1,234.50'], [42, '000000', '000042'], [-0.001, '0.00', '0.00'], [60, 'm/d/yyyy', '2/29/1900'],
+    [2.5, '# ??/??', '2 1/2'], [-1234.5, '$#,##0.00', '-$1,234.50'], [42, '000000', '000042'], [-0.001, '0.00', '-0.00'], [0, 'm/d/yyyy', '1/0/1900'], [1, 'ddd', 'Sun'], [12345, '00000-0000', '00001-2345'], [5551234567, '(000) 000-0000', '(555) 123-4567'], [60, 'm/d/yyyy', '2/29/1900'],
     [100, '[>=100]"big";"small"', 'big'], ['abc', '"Name: "@', 'Name: abc']
   ]
 
@@ -446,4 +446,21 @@ test('parser: an escaped bracket inside a table column name does not end the ref
   const s = parseSheet("<worksheet><sheetData><row r=\"1\"><c r=\"A1\"><f t=\"shared\" ref=\"A1:A2\" si=\"0\">SUM(Table1[[Cost '[USD]])+b1</f></c></row><row r=\"2\"><c r=\"A2\"><f t=\"shared\" si=\"0\"/></c></row></sheetData></worksheet>")
 
   assert.equal(s.cells.get('2,1').f, "=SUM(Table1[[Cost '[USD]])+B2")
+})
+
+test('number formats: sign ownership in conditional formats, automatic minus with an accounting fill, masks only for plain whole-number placeholders', () => {
+  const t = (v, c) => formatValue(v, c).text
+
+  assert.equal(t(-5, '[>=0]0.00;[Red]-0.00'), '-5.00')
+  assert.equal(t(-0.001, '[>=0]0.00;[Red]-0.00'), '-0.00')
+  assert.equal(t(-5, '[>=0]0.00;(0.00)'), '(5.00)')
+  assert.equal(t(-500, '[>=1000]#,##0,"K";0'), '-500')
+  assert.equal(t(-500, '[>100]0;[<-100]0;0.00'), '500')
+  assert.equal(t(-0.001, '#,##0;(#,##0)'), '(0)')
+  assert.equal(t(-5, '[>=-100]0" (USD)"'), '-5 (USD)')
+  assert.equal(t(-5, '[>=-100]0" post-tax"'), '-5 post-tax')
+  assert.equal(t(-5, '[>=0]0.00;-$0.00'), '-$5.00')
+  assert.deepEqual([formatValue(-0.001, '$* 0.00').left, formatValue(-0.001, '$* 0.00').right], ['-$', '0.00'])
+  assert.equal(t(1234567, '#,##0""000'), '1,234,567')
+  assert.equal(t(12345678, '#,##0-000'), '12,345,678')
 })
