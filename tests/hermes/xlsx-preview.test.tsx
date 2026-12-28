@@ -1,0 +1,255 @@
+// Runs inside a Hermes Desktop checkout (v1.1.1, what RJ runs): `sh scripts/test-in-hermes.sh <hermes checkout> xlsx-preview.test.tsx`.
+// The plugin is loaded through the app's REAL runtime loader; the workbook cards are the app's REAL `PreviewAttachment` (what a `MEDIA:` .xlsx renders as in a
+// transcript); each chat's marker comes from the app's REAL `composer.top` slot (`ComposerTopSlot`, told its chat's session id). Only Electron's bridge
+// (`window.hermesDesktop.api` / `saveGatewayFile`) is a fake that serves the synthetic workbooks per session, the way the backend's read route answers.
+import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+
+import { ComposerTopSlot } from '@/app/chat/composer/composer-top-slot'
+import { PreviewAttachment } from '@/components/chat/preview-attachment'
+import { $activeSessionId, $selectedStoredSessionId, setSessionOwnerHint } from '@/store/session'
+import { stubMenuDomApis, stubResizeObserver } from '@/test/jsdom'
+
+import { loadRuntimePlugin, unloadRuntimePlugin } from './runtime-loader'
+import { routeBlobImportsToDataUrls } from './runtime-loader.test-helpers'
+
+const base = process.env.ESTMERE_PLUGIN_REPO
+
+if (!base) throw new Error('set ESTMERE_PLUGIN_REPO to the estmere-hermes-plugin checkout')
+
+const source = readFileSync(join(base, 'plugin.js'), 'utf8')
+const fx = (name: string) => readFileSync(join(base, 'tests/fixtures/xlsx', name))
+const PATH = '/workspace/out/synthetic-close.xlsx'
+
+// what each session's workspace holds (the same path in two sandboxed chats is two different files)
+let files: Record<string, Record<string, Buffer>> = {}
+const calls: Array<Record<string, unknown>> = []
+const saves: Array<Record<string, unknown>> = []
+
+function fakeBridge() {
+  ;(window as unknown as { hermesDesktop: unknown }).hermesDesktop = {
+    ...((window as unknown as { hermesDesktop?: object }).hermesDesktop ?? {}),
+    api: async (req: { path: string; connectionId?: string; profile?: string }) => {
+      calls.push(req)
+      const url = new URL(`http://x${req.path}`)
+
+      if (url.pathname !== '/api/fs/read-data-url') throw new Error(`HTTP 404: ${url.pathname}`)
+
+      const sid = url.searchParams.get('session_id') ?? ''
+      const bytes = files[sid]?.[url.searchParams.get('path') ?? '']
+
+      if (!files[sid]) throw new Error('HTTP 404: Session not found')
+      if (!bytes) throw new Error('HTTP 404: File not found')
+      if (bytes.length > 26 * 1024 * 1024) throw new Error('HTTP 413: File too large')
+
+      return { dataUrl: `data:application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;base64,${bytes.toString('base64')}` }
+    },
+    saveGatewayFile: async (req: Record<string, unknown>) => {
+      saves.push(req)
+
+      return { saved: true }
+    }
+  }
+}
+
+// a chat view as Desktop draws it: `[data-chat-surface]` around the transcript and (when mounted) the composer
+function Chat({ id, path = PATH, composer = true }: { id: string; path?: string; composer?: boolean }) {
+  return (
+    <div data-chat-surface="" data-testid={`chat-${id}`}>
+      <div className="transcript">
+        <PreviewAttachment target={path} />
+      </div>
+      {composer ? (
+        <div className="composer">
+          <ComposerTopSlot sessionId={id} />
+        </div>
+      ) : null}
+    </div>
+  )
+}
+
+const ROUTE = { connectionId: 'conn-seat', profile: 'lead' }
+const focus = (id: string) => {
+  $activeSessionId.set(id)
+  $selectedStoredSessionId.set(id)
+}
+
+const viewButton = async (chat: HTMLElement) => waitFor(() => {
+  const b = chat.querySelector<HTMLButtonElement>('[data-estmere-xlsx-open]')
+
+  expect(b).toBeTruthy()
+
+  return b as HTMLButtonElement
+})
+const viewer = () => document.querySelector<HTMLElement>('[data-estmere-xlsx-viewer]')
+const q = (sel: string) => viewer()?.querySelector<HTMLElement>(sel) ?? null
+
+beforeAll(() => {
+  stubMenuDomApis()
+  stubResizeObserver()
+})
+
+beforeEach(async () => {
+  routeBlobImportsToDataUrls()
+  fakeBridge()
+  calls.length = 0
+  saves.length = 0
+  files = { 'sess-A': { [PATH]: fx('synthetic-close.xlsx') }, 'sess-B': { [PATH]: fx('synthetic-macro.xlsm') } }
+  // the app knows which connection and profile own these chats (as it does for every chat in its session list)
+  setSessionOwnerHint('sess-A', ROUTE)
+  setSessionOwnerHint('sess-B', ROUTE)
+  focus('sess-A')
+  expect(await loadRuntimePlugin(source, 'estmere test')).toBe('estmere')
+})
+
+afterEach(() => {
+  viewer()?.remove()
+  cleanup()
+  unloadRuntimePlugin('estmere')
+})
+
+describe('xlsx preview in the real Desktop pieces', () => {
+  it('one click on the card opens the chat\'s own workbook read-only: tabs, formats, formula bar, missing result, search, zoom, refresh, download', async () => {
+    const { getByTestId } = render(<><Chat id="sess-A" /><Chat id="sess-B" /></>)
+    const chatA = getByTestId('chat-sess-A')
+
+    fireEvent.click(await viewButton(chatA))
+    await waitFor(() => expect(q('[data-xv="revision"]')?.textContent).toMatch(/rev [0-9a-f]{12}/))
+    await waitFor(() => expect(q('td[data-cell="B7"]')?.textContent).toBe('76,749.50'))
+
+    // exactly one read, on chat A's own connection and profile, with chat A's session id
+    expect(calls).toEqual([{ ...ROUTE, path: `/api/fs/read-data-url?path=${encodeURIComponent(PATH)}&session_id=sess-A` }])
+    expect([...viewer()!.querySelectorAll('[role="tab"]')].map(t => t.textContent)).toEqual(['Close', 'Detail', 'Hidden calc · hidden'])
+    expect(q('td[data-cell="A1"]')?.textContent).toBe('Synthetic Co. — November close')
+    expect(q('td[data-cell="A1"]')?.getAttribute('colspan')).toBe('4')
+    expect(q('td[data-cell="B4"]')?.textContent).toBe(' $125,000.00 ')
+    expect(q('td[data-cell="B8"]')?.textContent).toBe('(1,234.50)')
+    expect(q('td[data-cell="B8"]')?.style.color).toBe('rgb(255, 0, 0)')
+    expect(q('td[data-cell="C7"]')?.classList.contains('xv-missing')).toBe(true)
+    expect(q('[data-xv="notes"]')?.textContent).toMatch(/1 formula cell has no saved result/)
+    expect(viewer()!.querySelector('tr[data-row="9"]')).toBeNull() // hidden row stays hidden
+
+    fireEvent.click(q('td[data-cell="C7"]')!)
+    expect(q('[data-xv="fx"]')?.textContent).toContain('=B7/B4')
+    expect(q('[data-xv="fx"]')?.textContent).toContain('no saved result')
+    fireEvent.click(q('td[data-cell="C6"]')!)
+    expect(q('[data-xv="fx"]')?.textContent).toBe('=B6/$B$4   → 0.00%')
+
+    fireEvent.input(q('[data-xv="search"]')!, { target: { value: 'margin' } })
+    expect(q('[data-xv="hits"]')?.textContent).toBe('1 of 1')
+    expect(q('td[data-cell="A7"]')?.classList.contains('xv-cur')).toBe(true)
+
+    fireEvent.click(q('[data-xv="zoom-in"]')!)
+    expect(q('[data-xv="zoom"]')?.textContent).toBe('110%')
+    expect((q('table') as HTMLTableElement).style.zoom).toBe('1.1')
+
+    fireEvent.click(viewer()!.querySelector('[data-sheet="1"]')!)
+    await waitFor(() => expect(q('td[data-cell="B2"]')?.textContent).toBe('4'))
+
+    // Refresh: unchanged, then changed on disk
+    fireEvent.click(q('[data-xv="refresh"]')!)
+    await waitFor(() => expect(q('[data-xv="revision"]')?.textContent).toMatch(/unchanged/))
+    files['sess-A'][PATH] = fx('synthetic-wide.xlsx')
+    fireEvent.click(q('[data-xv="refresh"]')!)
+    await waitFor(() => expect(q('[data-xv="revision"]')?.textContent).toMatch(/updated/))
+    expect(calls.length).toBe(3)
+    expect(calls.every(c => String(c.path).endsWith('&session_id=sess-A'))).toBe(true)
+
+    fireEvent.click(q('[data-xv="download"]')!)
+    await waitFor(() => expect(saves).toEqual([{ ...ROUTE, path: PATH, sessionId: 'sess-A', suggestedName: 'synthetic-close.xlsx' }]))
+
+    // the viewer's own title is never taken for a file card (no View button inside the viewer)
+    await new Promise(r => setTimeout(r, 300))
+    expect(viewer()!.querySelector('[data-estmere-xlsx-open]')).toBeNull()
+
+    // nothing in the viewer writes, recalculates or links out
+    expect(viewer()!.querySelector('a[href], iframe, script, input:not([type="search"]), [contenteditable="true"]')).toBeNull()
+
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(viewer()).toBeNull()
+  })
+
+  it('isolation: the same path in another chat is that chat\'s file, and an unfocused chat is refused, not read', async () => {
+    const { getByTestId } = render(<><Chat id="sess-A" /><Chat id="sess-B" /></>)
+
+    // chat B is not focused: nothing is read
+    fireEvent.click(await viewButton(getByTestId('chat-sess-B')))
+    await waitFor(() => expect(q('[data-xv="message"]')?.textContent).toMatch(/Click inside that chat first/))
+    expect(calls).toEqual([])
+    fireEvent.click(q('[data-xv="close"]')!)
+
+    // focus moves to B: B's own file (the macro workbook) through B's session
+    act(() => focus('sess-B'))
+    fireEvent.click(await viewButton(getByTestId('chat-sess-B')))
+    await waitFor(() => expect(q('[data-xv="notes"]')?.textContent).toMatch(/contains macros\. They are not run here/))
+    expect(calls).toEqual([{ ...ROUTE, path: `/api/fs/read-data-url?path=${encodeURIComponent(PATH)}&session_id=sess-B` }])
+  })
+
+  it('fallbacks: not a workbook, damaged, too large, gone: a sentence and Download still offered', async () => {
+    const cases: Array<[string, Buffer | null, RegExp]> = [
+      ['/workspace/out/notes.xlsx', fx('bad-not-zip.xlsx'), /not a workbook/],
+      ['/workspace/out/half.xlsx', fx('bad-truncated.xlsx'), /not a workbook/],
+      ['/workspace/out/word.xlsx', fx('bad-docx.xlsx'), /Office document, not a workbook/],
+      ['/workspace/out/huge.xlsx', Buffer.alloc(27 * 1024 * 1024), /too large to preview/],
+      ['/workspace/out/gone.xlsx', null, /no longer in the chat's workspace/]
+    ]
+
+    for (const [path, bytes, want] of cases) {
+      if (bytes) files['sess-A'][path] = bytes
+
+      const { getByTestId, unmount } = render(<Chat id="sess-A" path={path} />)
+
+      fireEvent.click(await viewButton(getByTestId('chat-sess-A')))
+      await waitFor(() => expect(q('[data-xv="message"]')?.textContent).toMatch(want))
+      expect(q('[data-xv="message"]')?.textContent).toMatch(/Download the original/)
+      fireEvent.click(q('[data-xv="download"]')!)
+      await waitFor(() => expect(saves.at(-1)).toEqual({ ...ROUTE, path, sessionId: 'sess-A', suggestedName: path.split('/').pop() }))
+      fireEvent.click(q('[data-xv="close"]')!)
+      unmount()
+    }
+
+    // the zip bomb opens the book, then stops on the sheet with a sentence
+    files['sess-A']['/workspace/out/bomb.xlsx'] = fx('bomb.xlsx')
+
+    const { getByTestId } = render(<Chat id="sess-A" path="/workspace/out/bomb.xlsx" />)
+
+    fireEvent.click(await viewButton(getByTestId('chat-sess-A')))
+    await waitFor(() => expect(q('[data-xv="message"]')?.textContent).toMatch(/more than this preview can hold/))
+  })
+
+  it('a chat view without its composer marker is refused, never given its neighbour\'s session; nor is a chat whose owner the app has not resolved', async () => {
+    files['sess-C'] = { [PATH]: fx('synthetic-close.xlsx') }
+
+    const { getByTestId } = render(<><Chat composer={false} id="sess-A" /><Chat id="sess-B" /><Chat id="sess-C" path="/workspace/out/synthetic-close.xlsx" /></>)
+
+    fireEvent.click(await viewButton(getByTestId('chat-sess-A')))
+    await waitFor(() => expect(q('[data-xv="message"]')?.textContent).toMatch(/Which chat this file belongs to is not clear/))
+    fireEvent.click(q('[data-xv="close"]')!)
+
+    act(() => focus('sess-C')) // no owner hint for sess-C
+    fireEvent.click(await viewButton(getByTestId('chat-sess-C')))
+    await waitFor(() => expect(q('[data-xv="message"]')?.textContent).toMatch(/its server is not known yet/))
+    expect(calls).toEqual([])
+  })
+
+  it('Refresh re-checks focus: after focus moves to another chat, the open viewer reads nothing', async () => {
+    const { getByTestId } = render(<><Chat id="sess-A" /><Chat id="sess-B" /></>)
+
+    fireEvent.click(await viewButton(getByTestId('chat-sess-A')))
+    await waitFor(() => expect(q('td[data-cell="B7"]')?.textContent).toBe('76,749.50'))
+    act(() => focus('sess-B'))
+    fireEvent.click(q('[data-xv="refresh"]')!)
+    await waitFor(() => expect(q('[data-xv="revision"]')?.textContent).toMatch(/refresh failed/))
+    expect(q('[data-xv="notes"]')?.textContent).toMatch(/Click inside that chat first/)
+    expect(calls.length).toBe(1)
+  })
+
+  it('leaves every other file card alone', async () => {
+    const { getByTestId } = render(<Chat id="sess-A" path="/workspace/out/report.pdf" />)
+
+    await new Promise(r => setTimeout(r, 400))
+    expect(getByTestId('chat-sess-A').querySelector('[data-estmere-xlsx-open]')).toBeNull()
+  })
+})

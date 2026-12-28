@@ -7,10 +7,11 @@ import * as sdk from '@hermes/plugin-sdk'
 import { doubleCardsFeature } from './features/double-cards/index.js'
 import { thisDeviceFeature } from './features/hide-this-device/index.js'
 import { qboChangeSetsFeature } from './features/qbo-change-sets/index.js'
+import { xlsxPreviewFeature } from './features/xlsx-preview/index.js'
 
 export const VERSION = '__VERSION__'
 
-const FEATURES = [qboChangeSetsFeature, doubleCardsFeature, thisDeviceFeature]
+const FEATURES = [qboChangeSetsFeature, doubleCardsFeature, thisDeviceFeature, xlsxPreviewFeature]
 
 export default {
   id: 'estmere',

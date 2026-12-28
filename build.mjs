@@ -28,6 +28,13 @@ const ORDER = [
   'src/features/double-cards/index.js',
   'src/features/hide-this-device/model.js',
   'src/features/hide-this-device/index.js',
+  'src/features/xlsx-preview/zip.js',
+  'src/features/xlsx-preview/xml.js',
+  'src/features/xlsx-preview/numfmt.js',
+  'src/features/xlsx-preview/workbook.js',
+  'src/features/xlsx-preview/viewer.js',
+  'src/features/xlsx-preview/cards.js',
+  'src/features/xlsx-preview/index.js',
   'src/index.js'
 ]
 const LOCAL_IMPORT = /^import\s+(?:\*\s+as\s+\w+|\{[^}]*\}|\w+)\s+from\s+'\.[^']*'\s*;?\s*$/gm
