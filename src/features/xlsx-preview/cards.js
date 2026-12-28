@@ -18,6 +18,8 @@ import { openViewer } from './viewer.js'
 import { XlsxError } from './zip.js'
 
 export const XP_MAX_BYTES = 25 * 1024 * 1024
+const XP_SETTLE_MS = 2500
+const XP_SETTLE_STEP_MS = 150
 const XP_EXT = /\.(xlsx|xlsm|csv|tsv)$/i
 const XP_TEXT = /\.(csv|tsv)$/i
 export const XP_MARK = 'data-estmere-xlsx-session'
@@ -278,6 +280,18 @@ export function openCard({ card, path, doc, host, desk, notify = () => {} }) {
     return { route, sid: chat.sid }
   }
 
+  // Right after a chat opens, Desktop can draw the file card before the chat's composer (and its marker) settles. Ask again for a moment before refusing.
+  const resolveSoon = async () => {
+    for (let waited = 0; ; waited += XP_SETTLE_STEP_MS) {
+      try {
+        return resolve()
+      } catch (error) {
+        if (waited >= XP_SETTLE_MS || error?.code === 'changed') throw error
+        await new Promise(r => setTimeout(r, XP_SETTLE_STEP_MS))
+      }
+    }
+  }
+
   let lastBytes = null
   const viewer = openViewer({
     doc,
@@ -293,7 +307,7 @@ export function openCard({ card, path, doc, host, desk, notify = () => {} }) {
       return saveOriginal({ desk, doc, lastBytes, path, ...where })
     },
     load: async () => {
-      const got = await loadWorkbook({ desk, path, ...resolve() })
+      const got = await loadWorkbook({ desk, path, ...(await resolveSoon()) })
 
       lastBytes = got.bytes
 
