@@ -264,13 +264,15 @@ describe('bundle: several sets under one approval, a page per set', () => {
     assert.ok(textRows.every(p => p.card && p.card.problems.length === 0))
   })
 
-  it('bundle-4 (gateway 9200b6b87: its three journal-entry deletes keep their own short journal summary) is the native card', () => {
+  it('bundle-4 (gateway 9200b6b87: its journal-entry deletes keep their own short journal summary, `brief`) is drawn, the brief page read against its text', () => {
     const f = fx('bundle-4')
     const set = parseChangeSetCard(wireOf(f))
 
     assert.equal(f.sets[0].ledger_change_set.brief, true)
-    assert.ok(!drawn(set))
-    assert.deepEqual(set.pages.slice(1).map(p => p.card ? p.card.kind ?? 'full' : 'text'), ['full', 'rows', 'text'])
+    assert.ok(drawn(set))
+    assert.deepEqual(set.pages.map(p => p.card ? p.card.kind ?? 'full' : 'text'), ['journal', 'full', 'rows', 'text'])
+    assert.deepEqual(set.pages[0].card.problems, [])
+    assert.ok(set.pages[0].card.items.some(item => item.brief))
   })
 
   it('a bundle refused as too large to show (bundle_too_large_to_show) draws no card at all', () => {
@@ -283,11 +285,22 @@ describe('bundle: several sets under one approval, a page per set', () => {
     assert.equal(previewFromEvent(event), null, 'nothing reaches the store, so no card is drawn and the native card is untouched')
   })
 
-  it('a page this plugin cannot draw (the short journal summary, `brief`) is the native card for the WHOLE bundle', () => {
+  it('a page with the short journal summary (`brief`) is drawn (0.1.34: before, the whole bundle fell to the native card, which 0.1.31 made Reject-only)', () => {
     const set = parseChangeSetCard(wireOf(fx('bundle-brief-10')))
 
     assert.equal(fx('bundle-brief-10').sets[0].ledger_change_set.brief, true)
-    assert.ok(!drawn(set))
+    assert.ok(drawn(set))
+    assert.equal(set.pages[0].card.items.filter(item => item.brief).length, 3)
+  })
+
+  it('a brief page whose table no longer adds up is not drawn, and neither is the bundle', () => {
+    const f = fx('bundle-brief-10')
+    const lines = f.change_set.split('\n')
+    const at = lines.findIndex(line => /^6000 Job Costs:Job Cost 1000 \(id 1000\) +\d+ +[\d,]+\.\d\d +[\d,]+\.\d\d$/.test(line))
+    assert.ok(at > 0)
+    const bumped = lines[at].replace(/(\d)\.(\d\d)( +[\d,]+\.\d\d)$/, (m, a, b, rest) => `${(Number(a) + 1) % 10}.${b}${rest}`)
+    assert.notEqual(bumped, lines[at])
+    assert.ok(!drawn(parseChangeSetCard(wireOf(f, { text: [...lines.slice(0, at), bumped, ...lines.slice(at + 1)].join('\n') }))))
   })
 
   it('falls back to the native card on any mismatch', () => {

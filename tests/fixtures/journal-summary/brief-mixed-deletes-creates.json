@@ -1,0 +1,454 @@
+{
+ "operation": "preview",
+ "preview_id": "f383ed3432b448fab4b986fb173f3dad",
+ "expires_in_seconds": 2400,
+ "change_set": "QUICKBOOKS CHANGE SET [qbo-change-set/2] 15 changes fingerprint fa218130b963\nClient:  Acme Co (acme-co)\nCompany: Acme Co (realm 9130350000000001)\nBooks:   QuickBooks has the books closed through 2026-08-31 and refuses\n         changes on or before it\nSet:     12 create JournalEntry, 3 delete JournalEntry. One yes approves ALL\n         of them, in this order.\nSmall journal entries are summarized by account so the set fits one card:\nevery line is in the review PDF and CSV (when available) and is covered by\nits item's fingerprint.\n============================================================================\nITEM 1 of 15   fingerprint 7b542537b2d0\nChange:  DELETE JournalEntry Id 901 (TU-901), dated 2026-10-31, 40 lines\n*** DELETE: this removes the entry from the books. QuickBooks' API cannot\nrestore a deleted entry. ***\nReason:  Delete the superseded true-up\nAdjustment: True\nCurrencyRef: id USD\nPrivateNote: TU-901 month-end adjustments\nTotalAmt: 0\nLinkedTxn: 2 Payment: 61000, 61001\nAccount                                  Lines          Debit         Credit\n6000 Job Costs:Job Cost 1000 (id 1000)      10       4,330.90           0.00\n6001 Job Costs:Job Cost 1001 (id 1001)      10           0.00       4,330.90\n6002 Job Costs:Job Cost 1002 (id 1002)      10       4,701.00           0.00\n6003 Job Costs:Job Cost 1003 (id 1003)      10           0.00       4,701.00\nTotal                                       40       9,031.90       9,031.90\nDebits and credits are equal: balanced. Names: 40 customers (all verified in\nQuickBooks). Lines with a memo: 40. ProjectRef on 31 lines (31 different\nvalues).\nWARNING: This entry is linked to 2 other entries (2 Payment). QuickBooks\n         decides what happens to those links.\n============================================================================\nITEM 2 of 15   fingerprint 17a260f3f712\nChange:  DELETE JournalEntry Id 902 (TU-902), dated 2026-10-31, 12 lines\n*** DELETE: this removes the entry from the books. QuickBooks' API cannot\nrestore a deleted entry. ***\nReason:  Delete the superseded true-up\nAdjustment: True\nCurrencyRef: id USD\nPrivateNote: TU-902 month-end adjustments\nTotalAmt: 0\nLinkedTxn: 3 Payment: 61010, 61011, 61012\nAccount                                  Lines          Debit         Credit\n6000 Job Costs:Job Cost 1000 (id 1000)       3         522.06           0.00\n6001 Job Costs:Job Cost 1001 (id 1001)       3           0.00         522.06\n6002 Job Costs:Job Cost 1002 (id 1002)       3         633.09           0.00\n6003 Job Costs:Job Cost 1003 (id 1003)       3           0.00         633.09\nTotal                                       12       1,155.15       1,155.15\nDebits and credits are equal: balanced. Names: 12 customers (all verified in\nQuickBooks). Lines with a memo: 12. ProjectRef on 3 lines: id 9009; id 9010;\nid 9011.\nWARNING: This entry is linked to 3 other entries (3 Payment). QuickBooks\n         decides what happens to those links.\n============================================================================\nITEM 3 of 15   fingerprint b3c0a8130738\nChange:  DELETE JournalEntry Id 903 (TU-903), dated 2026-10-31, 9 lines\n*** DELETE: this removes the entry from the books. QuickBooks' API cannot\nrestore a deleted entry. ***\nReason:  Delete the superseded true-up\nAdjustment: True\nCurrencyRef: id USD\nPrivateNote: TU-903 month-end adjustments\nTotalAmt: 0\nLinkedTxn: 4 Payment: 61020, 61021, 61022, 61023\nAccount                                  Lines          Debit         Credit\n6000 Job Costs:Job Cost 1000 (id 1000)       3         274.02         248.04\n6001 Job Costs:Job Cost 1001 (id 1001)       2           0.00         274.02\n6002 Job Costs:Job Cost 1002 (id 1002)       2         596.08           0.00\n6003 Job Costs:Job Cost 1003 (id 1003)       2           0.00         348.04\nTotal                                        9         870.10         870.10\nDebits and credits are equal: balanced. Names: 9 customers (all verified in\nQuickBooks). Lines with a memo: 9.\nWARNING: This entry is linked to 4 other entries (4 Payment). QuickBooks\n         decides what happens to those links.\n============================================================================\nITEM 4 of 15   fingerprint f0552514c509\nChange:  CREATE JournalEntry (TU-NEW-0), dated 2026-10-31, 8 lines\nReason:  Post the replacement true-up\nAdjustment: True\nPrivateNote: TU-NEW-0 month-end adjustments\nAccount                                  Lines          Debit         Credit\n6000 Job Costs:Job Cost 1000 (id 1000)       2         274.02           0.00\n6001 Job Costs:Job Cost 1001 (id 1001)       2           0.00         274.02\n6002 Job Costs:Job Cost 1002 (id 1002)       2         348.04           0.00\n6003 Job Costs:Job Cost 1003 (id 1003)       2           0.00         348.04\nTotal                                        8         622.06         622.06\nDebits and credits are equal: balanced. Names: 4 customers (all verified in\nQuickBooks). Lines with a memo: 8.\n============================================================================\nITEM 5 of 15   fingerprint 8c936f21fcae\nChange:  CREATE JournalEntry (TU-NEW-1), dated 2026-10-31, 10 lines\nReason:  Post the replacement true-up\nAdjustment: True\nPrivateNote: TU-NEW-1 month-end adjustments\nAccount                                  Lines          Debit         Credit\n6000 Job Costs:Job Cost 1000 (id 1000)       2           0.00         348.04\n6001 Job Costs:Job Cost 1001 (id 1001)       3         522.06           0.00\n6002 Job Costs:Job Cost 1002 (id 1002)       3           0.00         522.06\n6003 Job Costs:Job Cost 1003 (id 1003)       2         348.04           0.00\nTotal                                       10         870.10         870.10\nDebits and credits are equal: balanced. Names: 5 customers (all verified in\nQuickBooks). Lines with a memo: 10.\n============================================================================\nITEM 6 of 15   fingerprint 3b80f3ddc2d8\nChange:  CREATE JournalEntry (TU-NEW-2), dated 2026-10-31, 12 lines\nReason:  Post the replacement true-up\nAdjustment: True\nPrivateNote: TU-NEW-2 month-end adjustments\nAccount                                  Lines          Debit         Credit\n6000 Job Costs:Job Cost 1000 (id 1000)       3         633.09           0.00\n6001 Job Costs:Job Cost 1001 (id 1001)       3           0.00         633.09\n6002 Job Costs:Job Cost 1002 (id 1002)       3         522.06           0.00\n6003 Job Costs:Job Cost 1003 (id 1003)       3           0.00         522.06\nTotal                                       12       1,155.15       1,155.15\nDebits and credits are equal: balanced. Names: 6 customers (all verified in\nQuickBooks). Lines with a memo: 12.\n============================================================================\nITEM 7 of 15   fingerprint b75c9bfebcca\nChange:  CREATE JournalEntry (TU-NEW-3), dated 2026-10-31, 14 lines\nReason:  Post the replacement true-up\nAdjustment: True\nPrivateNote: TU-NEW-3 month-end adjustments\nAccount                                  Lines          Debit         Credit\n6000 Job Costs:Job Cost 1000 (id 1000)       4           0.00         844.12\n6001 Job Costs:Job Cost 1001 (id 1001)       3         633.09           0.00\n6002 Job Costs:Job Cost 1002 (id 1002)       3           0.00         633.09\n6003 Job Costs:Job Cost 1003 (id 1003)       4         844.12           0.00\nTotal                                       14       1,477.21       1,477.21\nDebits and credits are equal: balanced. Names: 7 customers (all verified in\nQuickBooks). Lines with a memo: 14.\n============================================================================\nITEM 8 of 15   fingerprint 497d8469ec27\nChange:  CREATE JournalEntry (TU-NEW-4), dated 2026-10-31, 16 lines\nReason:  Post the replacement true-up\nAdjustment: True\nPrivateNote: TU-NEW-4 month-end adjustments\nAccount                                  Lines          Debit         Credit\n6000 Job Costs:Job Cost 1000 (id 1000)       4         844.12           0.00\n6001 Job Costs:Job Cost 1001 (id 1001)       4           0.00         844.12\n6002 Job Costs:Job Cost 1002 (id 1002)       4         992.16           0.00\n6003 Job Costs:Job Cost 1003 (id 1003)       4           0.00         992.16\nTotal                                       16       1,836.28       1,836.28\nDebits and credits are equal: balanced. Names: 8 customers (all verified in\nQuickBooks). Lines with a memo: 16.\n============================================================================\nITEM 9 of 15   fingerprint d85a93da804d\nChange:  CREATE JournalEntry (TU-NEW-5), dated 2026-10-31, 18 lines\nReason:  Post the replacement true-up\nAdjustment: True\nPrivateNote: TU-NEW-5 month-end adjustments\nAccount                                  Lines          Debit         Credit\n6000 Job Costs:Job Cost 1000 (id 1000)       4           0.00         992.16\n6001 Job Costs:Job Cost 1001 (id 1001)       5       1,240.20           0.00\n6002 Job Costs:Job Cost 1002 (id 1002)       5           0.00       1,240.20\n6003 Job Costs:Job Cost 1003 (id 1003)       4         992.16           0.00\nTotal                                       18       2,232.36       2,232.36\nDebits and credits are equal: balanced. Names: 9 customers (all verified in\nQuickBooks). Lines with a memo: 18.\n============================================================================\nITEM 10 of 15   fingerprint 96c567fe50f0\nChange:  CREATE JournalEntry (TU-NEW-6), dated 2026-10-31, 20 lines\nReason:  Post the replacement true-up\nAdjustment: True\nPrivateNote: TU-NEW-6 month-end adjustments\nAccount                                  Lines          Debit         Credit\n6000 Job Costs:Job Cost 1000 (id 1000)       5       1,425.25           0.00\n6001 Job Costs:Job Cost 1001 (id 1001)       5           0.00       1,425.25\n6002 Job Costs:Job Cost 1002 (id 1002)       5       1,240.20           0.00\n6003 Job Costs:Job Cost 1003 (id 1003)       5           0.00       1,240.20\nTotal                                       20       2,665.45       2,665.45\nDebits and credits are equal: balanced. Names: 10 customers (all verified in\nQuickBooks). Lines with a memo: 20.\n============================================================================\nITEM 11 of 15   fingerprint 9e29b81717fc\nChange:  CREATE JournalEntry (TU-NEW-7), dated 2026-10-31, 22 lines\nReason:  Post the replacement true-up\nAdjustment: True\nPrivateNote: TU-NEW-7 month-end adjustments\nAccount                                  Lines          Debit         Credit\n6000 Job Costs:Job Cost 1000 (id 1000)       6           0.00       1,710.30\n6001 Job Costs:Job Cost 1001 (id 1001)       5       1,425.25           0.00\n6002 Job Costs:Job Cost 1002 (id 1002)       5           0.00       1,425.25\n6003 Job Costs:Job Cost 1003 (id 1003)       6       1,710.30           0.00\nTotal                                       22       3,135.55       3,135.55\nDebits and credits are equal: balanced. Names: 11 customers (all verified in\nQuickBooks). Lines with a memo: 22.\n============================================================================\nITEM 12 of 15   fingerprint b6dc7ed6eee1\nChange:  CREATE JournalEntry (TU-NEW-8), dated 2026-10-31, 24 lines\nReason:  Post the replacement true-up\nAdjustment: True\nPrivateNote: TU-NEW-8 month-end adjustments\nAccount                                  Lines          Debit         Credit\n6000 Job Costs:Job Cost 1000 (id 1000)       6       1,710.30           0.00\n6001 Job Costs:Job Cost 1001 (id 1001)       6           0.00       1,710.30\n6002 Job Costs:Job Cost 1002 (id 1002)       6       1,932.36           0.00\n6003 Job Costs:Job Cost 1003 (id 1003)       6           0.00       1,932.36\nTotal                                       24       3,642.66       3,642.66\nDebits and credits are equal: balanced. Names: 12 customers (all verified in\nQuickBooks). Lines with a memo: 24.\n============================================================================\nITEM 13 of 15   fingerprint 48f7c8713461\nChange:  CREATE JournalEntry (TU-NEW-9), dated 2026-10-31, 26 lines\nReason:  Post the replacement true-up\nAdjustment: True\nPrivateNote: TU-NEW-9 month-end adjustments\nAccount                                  Lines          Debit         Credit\n6000 Job Costs:Job Cost 1000 (id 1000)       6           0.00       1,932.36\n6001 Job Costs:Job Cost 1001 (id 1001)       7       2,254.42           0.00\n6002 Job Costs:Job Cost 1002 (id 1002)       7           0.00       2,254.42\n6003 Job Costs:Job Cost 1003 (id 1003)       6       1,932.36           0.00\nTotal                                       26       4,186.78       4,186.78\nDebits and credits are equal: balanced. Names: 13 customers (all verified in\nQuickBooks). Lines with a memo: 26.\n============================================================================\nITEM 14 of 15   fingerprint 6d253f1fa232\nChange:  CREATE JournalEntry (TU-NEW-10), dated 2026-10-31, 28 lines\nReason:  Post the replacement true-up\nAdjustment: True\nPrivateNote: TU-NEW-10 month-end adjustments\nAccount                                  Lines          Debit         Credit\n6000 Job Costs:Job Cost 1000 (id 1000)       7       2,513.49           0.00\n6001 Job Costs:Job Cost 1001 (id 1001)       7           0.00       2,513.49\n6002 Job Costs:Job Cost 1002 (id 1002)       7       2,254.42           0.00\n6003 Job Costs:Job Cost 1003 (id 1003)       7           0.00       2,254.42\nTotal                                       28       4,767.91       4,767.91\nDebits and credits are equal: balanced. Names: 14 customers (all verified in\nQuickBooks). Lines with a memo: 28.\n============================================================================\nITEM 15 of 15   fingerprint e0b1fbc38672\nChange:  CREATE JournalEntry (TU-NEW-11), dated 2026-10-31, 30 lines\nReason:  Post the replacement true-up\nAdjustment: True\nPrivateNote: TU-NEW-11 month-end adjustments\nAccount                                  Lines          Debit         Credit\n6000 Job Costs:Job Cost 1000 (id 1000)       8           0.00       2,872.56\n6001 Job Costs:Job Cost 1001 (id 1001)       7       2,513.49           0.00\n6002 Job Costs:Job Cost 1002 (id 1002)       7           0.00       2,513.49\n6003 Job Costs:Job Cost 1003 (id 1003)       8       2,872.56           0.00\nTotal                                       30       5,386.05       5,386.05\nDebits and credits are equal: balanced. Names: 15 customers (all verified in\nQuickBooks). Lines with a memo: 30.\n============================================================================\nNothing is sent to QuickBooks until you approve. Each change is checked,\nwritten and read back on its own; one can fail while the others go through.",
+ "fingerprint": "fa218130b963",
+ "count": 15,
+ "items": [
+  {
+   "item_id": 1,
+   "fingerprint": "7b542537b2d0",
+   "operation": "delete",
+   "entity": "JournalEntry",
+   "id": "901"
+  },
+  {
+   "item_id": 2,
+   "fingerprint": "17a260f3f712",
+   "operation": "delete",
+   "entity": "JournalEntry",
+   "id": "902"
+  },
+  {
+   "item_id": 3,
+   "fingerprint": "b3c0a8130738",
+   "operation": "delete",
+   "entity": "JournalEntry",
+   "id": "903"
+  },
+  {
+   "item_id": 4,
+   "fingerprint": "f0552514c509",
+   "operation": "create",
+   "entity": "JournalEntry",
+   "id": null
+  },
+  {
+   "item_id": 5,
+   "fingerprint": "8c936f21fcae",
+   "operation": "create",
+   "entity": "JournalEntry",
+   "id": null
+  },
+  {
+   "item_id": 6,
+   "fingerprint": "3b80f3ddc2d8",
+   "operation": "create",
+   "entity": "JournalEntry",
+   "id": null
+  },
+  {
+   "item_id": 7,
+   "fingerprint": "b75c9bfebcca",
+   "operation": "create",
+   "entity": "JournalEntry",
+   "id": null
+  },
+  {
+   "item_id": 8,
+   "fingerprint": "497d8469ec27",
+   "operation": "create",
+   "entity": "JournalEntry",
+   "id": null
+  },
+  {
+   "item_id": 9,
+   "fingerprint": "d85a93da804d",
+   "operation": "create",
+   "entity": "JournalEntry",
+   "id": null
+  },
+  {
+   "item_id": 10,
+   "fingerprint": "96c567fe50f0",
+   "operation": "create",
+   "entity": "JournalEntry",
+   "id": null
+  },
+  {
+   "item_id": 11,
+   "fingerprint": "9e29b81717fc",
+   "operation": "create",
+   "entity": "JournalEntry",
+   "id": null
+  },
+  {
+   "item_id": 12,
+   "fingerprint": "b6dc7ed6eee1",
+   "operation": "create",
+   "entity": "JournalEntry",
+   "id": null
+  },
+  {
+   "item_id": 13,
+   "fingerprint": "48f7c8713461",
+   "operation": "create",
+   "entity": "JournalEntry",
+   "id": null
+  },
+  {
+   "item_id": 14,
+   "fingerprint": "6d253f1fa232",
+   "operation": "create",
+   "entity": "JournalEntry",
+   "id": null
+  },
+  {
+   "item_id": 15,
+   "fingerprint": "e0b1fbc38672",
+   "operation": "create",
+   "entity": "JournalEntry",
+   "id": null
+  }
+ ],
+ "warnings": [
+  "Item 1: This entry is linked to 2 other entries (2 Payment). QuickBooks decides what happens to those links.",
+  "Item 2: This entry is linked to 3 other entries (3 Payment). QuickBooks decides what happens to those links.",
+  "Item 3: This entry is linked to 4 other entries (4 Payment). QuickBooks decides what happens to those links."
+ ],
+ "closing_date": "2026-08-31",
+ "ledger_change_set": {
+  "id": "f383ed3432b448fab4b986fb173f3dad",
+  "schema": "qbo-change-set/4",
+  "layout": "journal-summary",
+  "headline": "15 changes: 12 create JournalEntry, 3 delete JournalEntry",
+  "summary": "15 changes: 12 create JournalEntry, 3 delete JournalEntry",
+  "status": "proposed",
+  "digest": "1631ed451110f27c365618730e1e0cf57af5400ade79502c23ba9d8811a2dc26",
+  "fingerprint": "fa218130b963",
+  "count": 15,
+  "entity": "acme-co",
+  "period": "2026-10-31",
+  "items": [
+   {
+    "id": 1,
+    "item_id": 1,
+    "fingerprint": "7b542537b2d0",
+    "operation": "delete",
+    "txn_type": "JournalEntry",
+    "txn_id": "901",
+    "layout": "journal-summary",
+    "display": {
+     "date": "2026-10-31",
+     "doc_number": "TU-901",
+     "txn_id": "901",
+     "line_count": 40,
+     "why": "Delete the superseded true-up",
+     "totals": {
+      "debit": "9,031.90",
+      "credit": "9,031.90",
+      "amount": "18,063.80"
+     }
+    }
+   },
+   {
+    "id": 2,
+    "item_id": 2,
+    "fingerprint": "17a260f3f712",
+    "operation": "delete",
+    "txn_type": "JournalEntry",
+    "txn_id": "902",
+    "layout": "journal-summary",
+    "display": {
+     "date": "2026-10-31",
+     "doc_number": "TU-902",
+     "txn_id": "902",
+     "line_count": 12,
+     "why": "Delete the superseded true-up",
+     "totals": {
+      "debit": "1,155.15",
+      "credit": "1,155.15",
+      "amount": "2,310.30"
+     }
+    }
+   },
+   {
+    "id": 3,
+    "item_id": 3,
+    "fingerprint": "b3c0a8130738",
+    "operation": "delete",
+    "txn_type": "JournalEntry",
+    "txn_id": "903",
+    "layout": "journal-summary",
+    "display": {
+     "date": "2026-10-31",
+     "doc_number": "TU-903",
+     "txn_id": "903",
+     "line_count": 9,
+     "why": "Delete the superseded true-up",
+     "totals": {
+      "debit": "870.10",
+      "credit": "870.10",
+      "amount": "1,740.20"
+     }
+    }
+   },
+   {
+    "id": 4,
+    "item_id": 4,
+    "fingerprint": "f0552514c509",
+    "operation": "create",
+    "txn_type": "JournalEntry",
+    "txn_id": null,
+    "layout": "journal-summary",
+    "display": {
+     "date": "2026-10-31",
+     "doc_number": "TU-NEW-0",
+     "txn_id": null,
+     "line_count": 8,
+     "why": "Post the replacement true-up",
+     "totals": {
+      "debit": "622.06",
+      "credit": "622.06",
+      "amount": "1,244.12"
+     }
+    }
+   },
+   {
+    "id": 5,
+    "item_id": 5,
+    "fingerprint": "8c936f21fcae",
+    "operation": "create",
+    "txn_type": "JournalEntry",
+    "txn_id": null,
+    "layout": "journal-summary",
+    "display": {
+     "date": "2026-10-31",
+     "doc_number": "TU-NEW-1",
+     "txn_id": null,
+     "line_count": 10,
+     "why": "Post the replacement true-up",
+     "totals": {
+      "debit": "870.10",
+      "credit": "870.10",
+      "amount": "1,740.20"
+     }
+    }
+   },
+   {
+    "id": 6,
+    "item_id": 6,
+    "fingerprint": "3b80f3ddc2d8",
+    "operation": "create",
+    "txn_type": "JournalEntry",
+    "txn_id": null,
+    "layout": "journal-summary",
+    "display": {
+     "date": "2026-10-31",
+     "doc_number": "TU-NEW-2",
+     "txn_id": null,
+     "line_count": 12,
+     "why": "Post the replacement true-up",
+     "totals": {
+      "debit": "1,155.15",
+      "credit": "1,155.15",
+      "amount": "2,310.30"
+     }
+    }
+   },
+   {
+    "id": 7,
+    "item_id": 7,
+    "fingerprint": "b75c9bfebcca",
+    "operation": "create",
+    "txn_type": "JournalEntry",
+    "txn_id": null,
+    "layout": "journal-summary",
+    "display": {
+     "date": "2026-10-31",
+     "doc_number": "TU-NEW-3",
+     "txn_id": null,
+     "line_count": 14,
+     "why": "Post the replacement true-up",
+     "totals": {
+      "debit": "1,477.21",
+      "credit": "1,477.21",
+      "amount": "2,954.42"
+     }
+    }
+   },
+   {
+    "id": 8,
+    "item_id": 8,
+    "fingerprint": "497d8469ec27",
+    "operation": "create",
+    "txn_type": "JournalEntry",
+    "txn_id": null,
+    "layout": "journal-summary",
+    "display": {
+     "date": "2026-10-31",
+     "doc_number": "TU-NEW-4",
+     "txn_id": null,
+     "line_count": 16,
+     "why": "Post the replacement true-up",
+     "totals": {
+      "debit": "1,836.28",
+      "credit": "1,836.28",
+      "amount": "3,672.56"
+     }
+    }
+   },
+   {
+    "id": 9,
+    "item_id": 9,
+    "fingerprint": "d85a93da804d",
+    "operation": "create",
+    "txn_type": "JournalEntry",
+    "txn_id": null,
+    "layout": "journal-summary",
+    "display": {
+     "date": "2026-10-31",
+     "doc_number": "TU-NEW-5",
+     "txn_id": null,
+     "line_count": 18,
+     "why": "Post the replacement true-up",
+     "totals": {
+      "debit": "2,232.36",
+      "credit": "2,232.36",
+      "amount": "4,464.72"
+     }
+    }
+   },
+   {
+    "id": 10,
+    "item_id": 10,
+    "fingerprint": "96c567fe50f0",
+    "operation": "create",
+    "txn_type": "JournalEntry",
+    "txn_id": null,
+    "layout": "journal-summary",
+    "display": {
+     "date": "2026-10-31",
+     "doc_number": "TU-NEW-6",
+     "txn_id": null,
+     "line_count": 20,
+     "why": "Post the replacement true-up",
+     "totals": {
+      "debit": "2,665.45",
+      "credit": "2,665.45",
+      "amount": "5,330.90"
+     }
+    }
+   },
+   {
+    "id": 11,
+    "item_id": 11,
+    "fingerprint": "9e29b81717fc",
+    "operation": "create",
+    "txn_type": "JournalEntry",
+    "txn_id": null,
+    "layout": "journal-summary",
+    "display": {
+     "date": "2026-10-31",
+     "doc_number": "TU-NEW-7",
+     "txn_id": null,
+     "line_count": 22,
+     "why": "Post the replacement true-up",
+     "totals": {
+      "debit": "3,135.55",
+      "credit": "3,135.55",
+      "amount": "6,271.10"
+     }
+    }
+   },
+   {
+    "id": 12,
+    "item_id": 12,
+    "fingerprint": "b6dc7ed6eee1",
+    "operation": "create",
+    "txn_type": "JournalEntry",
+    "txn_id": null,
+    "layout": "journal-summary",
+    "display": {
+     "date": "2026-10-31",
+     "doc_number": "TU-NEW-8",
+     "txn_id": null,
+     "line_count": 24,
+     "why": "Post the replacement true-up",
+     "totals": {
+      "debit": "3,642.66",
+      "credit": "3,642.66",
+      "amount": "7,285.32"
+     }
+    }
+   },
+   {
+    "id": 13,
+    "item_id": 13,
+    "fingerprint": "48f7c8713461",
+    "operation": "create",
+    "txn_type": "JournalEntry",
+    "txn_id": null,
+    "layout": "journal-summary",
+    "display": {
+     "date": "2026-10-31",
+     "doc_number": "TU-NEW-9",
+     "txn_id": null,
+     "line_count": 26,
+     "why": "Post the replacement true-up",
+     "totals": {
+      "debit": "4,186.78",
+      "credit": "4,186.78",
+      "amount": "8,373.56"
+     }
+    }
+   },
+   {
+    "id": 14,
+    "item_id": 14,
+    "fingerprint": "6d253f1fa232",
+    "operation": "create",
+    "txn_type": "JournalEntry",
+    "txn_id": null,
+    "layout": "journal-summary",
+    "display": {
+     "date": "2026-10-31",
+     "doc_number": "TU-NEW-10",
+     "txn_id": null,
+     "line_count": 28,
+     "why": "Post the replacement true-up",
+     "totals": {
+      "debit": "4,767.91",
+      "credit": "4,767.91",
+      "amount": "9,535.82"
+     }
+    }
+   },
+   {
+    "id": 15,
+    "item_id": 15,
+    "fingerprint": "e0b1fbc38672",
+    "operation": "create",
+    "txn_type": "JournalEntry",
+    "txn_id": null,
+    "layout": "journal-summary",
+    "display": {
+     "date": "2026-10-31",
+     "doc_number": "TU-NEW-11",
+     "txn_id": null,
+     "line_count": 30,
+     "why": "Post the replacement true-up",
+     "totals": {
+      "debit": "5,386.05",
+      "credit": "5,386.05",
+      "amount": "10,772.10"
+     }
+    }
+   }
+  ],
+  "brief": true
+ },
+ "show_line": "::estmere-changeset{preview_id=\"f383ed3432b448fab4b986fb173f3dad\" fingerprint=\"fa218130b963\"}",
+ "next": "Write no message about the card (the person's screen draws it from this result: RJ, Dec 26). Call estmere_qbo_api_write now with preview_id and fingerprint \"fa218130b963\" only. Do NOT copy the change_set into the call, whatever its length: the person's card is drawn from this preview. The person is asked for ONE yes there for the whole set. Nothing has been sent to QuickBooks."
+}

@@ -1,0 +1,401 @@
+{
+ "operation": "preview",
+ "preview_id": "briefhardwrapaccount0000",
+ "change_set": "QUICKBOOKS CHANGE SET [qbo-change-set/2] 18 changes fingerprint 37e06479904f\nClient:  Synthetic client (synthetic)\nCompany: Synthetic client (realm 1001)\nBooks:   no books closing date is set in QuickBooks\nSet:     18 create JournalEntry. One yes approves ALL of them, in this\n         order.\nSmall journal entries are summarized by account so the set fits one card:\nevery line is in the review PDF and CSV (when available) and is covered by\nits item's fingerprint.\n============================================================================\nITEM 1 of 18   fingerprint adf3010e6f6d\nChange:  CREATE JournalEntry (JE-00), dated 2026-12-29, 36 lines\nReason:  Month-end accrual for equipment repairs.\nAccount                                  Lines          Debit         Credit\n2000 Accrued expenses (id 34)               18           0.00         180.00\n6000 ConstructionOverhead:EquipmentMaint    18         180.00           0.00\n  enance:SpecializedToolRepairs (id 12)\nTotal                                       36         180.00         180.00\nDebits and credits are equal: balanced.\n============================================================================\nITEM 2 of 18   fingerprint 1a57faddb830\nChange:  CREATE JournalEntry (JE-01), dated 2026-12-29, 36 lines\nReason:  Month-end accrual for equipment repairs.\nAccount                                  Lines          Debit         Credit\n2000 Accrued expenses (id 34)               18           0.00         180.00\n6000 ConstructionOverhead:EquipmentMaint    18         180.00           0.00\n  enance:SpecializedToolRepairs (id 12)\nTotal                                       36         180.00         180.00\nDebits and credits are equal: balanced.\n============================================================================\nITEM 3 of 18   fingerprint 2cafad4478ce\nChange:  CREATE JournalEntry (JE-02), dated 2026-12-29, 36 lines\nReason:  Month-end accrual for equipment repairs.\nAccount                                  Lines          Debit         Credit\n2000 Accrued expenses (id 34)               18           0.00         180.00\n6000 ConstructionOverhead:EquipmentMaint    18         180.00           0.00\n  enance:SpecializedToolRepairs (id 12)\nTotal                                       36         180.00         180.00\nDebits and credits are equal: balanced.\n============================================================================\nITEM 4 of 18   fingerprint eee12161472c\nChange:  CREATE JournalEntry (JE-03), dated 2026-12-29, 36 lines\nReason:  Month-end accrual for equipment repairs.\nAccount                                  Lines          Debit         Credit\n2000 Accrued expenses (id 34)               18           0.00         180.00\n6000 ConstructionOverhead:EquipmentMaint    18         180.00           0.00\n  enance:SpecializedToolRepairs (id 12)\nTotal                                       36         180.00         180.00\nDebits and credits are equal: balanced.\n============================================================================\nITEM 5 of 18   fingerprint 4103c48c2bb0\nChange:  CREATE JournalEntry (JE-04), dated 2026-12-29, 36 lines\nReason:  Month-end accrual for equipment repairs.\nAccount                                  Lines          Debit         Credit\n2000 Accrued expenses (id 34)               18           0.00         180.00\n6000 ConstructionOverhead:EquipmentMaint    18         180.00           0.00\n  enance:SpecializedToolRepairs (id 12)\nTotal                                       36         180.00         180.00\nDebits and credits are equal: balanced.\n============================================================================\nITEM 6 of 18   fingerprint c92abb2f05d4\nChange:  CREATE JournalEntry (JE-05), dated 2026-12-29, 36 lines\nReason:  Month-end accrual for equipment repairs.\nAccount                                  Lines          Debit         Credit\n2000 Accrued expenses (id 34)               18           0.00         180.00\n6000 ConstructionOverhead:EquipmentMaint    18         180.00           0.00\n  enance:SpecializedToolRepairs (id 12)\nTotal                                       36         180.00         180.00\nDebits and credits are equal: balanced.\n============================================================================\nITEM 7 of 18   fingerprint 2cce4d43d417\nChange:  CREATE JournalEntry (JE-06), dated 2026-12-29, 36 lines\nReason:  Month-end accrual for equipment repairs.\nAccount                                  Lines          Debit         Credit\n2000 Accrued expenses (id 34)               18           0.00         180.00\n6000 ConstructionOverhead:EquipmentMaint    18         180.00           0.00\n  enance:SpecializedToolRepairs (id 12)\nTotal                                       36         180.00         180.00\nDebits and credits are equal: balanced.\n============================================================================\nITEM 8 of 18   fingerprint 33cdb404d483\nChange:  CREATE JournalEntry (JE-07), dated 2026-12-29, 36 lines\nReason:  Month-end accrual for equipment repairs.\nAccount                                  Lines          Debit         Credit\n2000 Accrued expenses (id 34)               18           0.00         180.00\n6000 ConstructionOverhead:EquipmentMaint    18         180.00           0.00\n  enance:SpecializedToolRepairs (id 12)\nTotal                                       36         180.00         180.00\nDebits and credits are equal: balanced.\n============================================================================\nITEM 9 of 18   fingerprint 58d70c96d395\nChange:  CREATE JournalEntry (JE-08), dated 2026-12-29, 36 lines\nReason:  Month-end accrual for equipment repairs.\nAccount                                  Lines          Debit         Credit\n2000 Accrued expenses (id 34)               18           0.00         180.00\n6000 ConstructionOverhead:EquipmentMaint    18         180.00           0.00\n  enance:SpecializedToolRepairs (id 12)\nTotal                                       36         180.00         180.00\nDebits and credits are equal: balanced.\n============================================================================\nITEM 10 of 18   fingerprint 09205efe67ec\nChange:  CREATE JournalEntry (JE-09), dated 2026-12-29, 36 lines\nReason:  Month-end accrual for equipment repairs.\nAccount                                  Lines          Debit         Credit\n2000 Accrued expenses (id 34)               18           0.00         180.00\n6000 ConstructionOverhead:EquipmentMaint    18         180.00           0.00\n  enance:SpecializedToolRepairs (id 12)\nTotal                                       36         180.00         180.00\nDebits and credits are equal: balanced.\n============================================================================\nITEM 11 of 18   fingerprint da180918d723\nChange:  CREATE JournalEntry (JE-10), dated 2026-12-29, 36 lines\nReason:  Month-end accrual for equipment repairs.\nAccount                                  Lines          Debit         Credit\n2000 Accrued expenses (id 34)               18           0.00         180.00\n6000 ConstructionOverhead:EquipmentMaint    18         180.00           0.00\n  enance:SpecializedToolRepairs (id 12)\nTotal                                       36         180.00         180.00\nDebits and credits are equal: balanced.\n============================================================================\nITEM 12 of 18   fingerprint 9eb14956cc56\nChange:  CREATE JournalEntry (JE-11), dated 2026-12-29, 36 lines\nReason:  Month-end accrual for equipment repairs.\nAccount                                  Lines          Debit         Credit\n2000 Accrued expenses (id 34)               18           0.00         180.00\n6000 ConstructionOverhead:EquipmentMaint    18         180.00           0.00\n  enance:SpecializedToolRepairs (id 12)\nTotal                                       36         180.00         180.00\nDebits and credits are equal: balanced.\n============================================================================\nITEM 13 of 18   fingerprint e75db18a2b46\nChange:  CREATE JournalEntry (JE-12), dated 2026-12-29, 36 lines\nReason:  Month-end accrual for equipment repairs.\nAccount                                  Lines          Debit         Credit\n2000 Accrued expenses (id 34)               18           0.00         180.00\n6000 ConstructionOverhead:EquipmentMaint    18         180.00           0.00\n  enance:SpecializedToolRepairs (id 12)\nTotal                                       36         180.00         180.00\nDebits and credits are equal: balanced.\n============================================================================\nITEM 14 of 18   fingerprint 2b8679b8b05b\nChange:  CREATE JournalEntry (JE-13), dated 2026-12-29, 36 lines\nReason:  Month-end accrual for equipment repairs.\nAccount                                  Lines          Debit         Credit\n2000 Accrued expenses (id 34)               18           0.00         180.00\n6000 ConstructionOverhead:EquipmentMaint    18         180.00           0.00\n  enance:SpecializedToolRepairs (id 12)\nTotal                                       36         180.00         180.00\nDebits and credits are equal: balanced.\n============================================================================\nITEM 15 of 18   fingerprint 4b9dc30bbf7f\nChange:  CREATE JournalEntry (JE-14), dated 2026-12-29, 36 lines\nReason:  Month-end accrual for equipment repairs.\nAccount                                  Lines          Debit         Credit\n2000 Accrued expenses (id 34)               18           0.00         180.00\n6000 ConstructionOverhead:EquipmentMaint    18         180.00           0.00\n  enance:SpecializedToolRepairs (id 12)\nTotal                                       36         180.00         180.00\nDebits and credits are equal: balanced.\n============================================================================\nITEM 16 of 18   fingerprint 25d9e89dfa7b\nChange:  CREATE JournalEntry (JE-15), dated 2026-12-29, 36 lines\nReason:  Month-end accrual for equipment repairs.\nAccount                                  Lines          Debit         Credit\n2000 Accrued expenses (id 34)               18           0.00         180.00\n6000 ConstructionOverhead:EquipmentMaint    18         180.00           0.00\n  enance:SpecializedToolRepairs (id 12)\nTotal                                       36         180.00         180.00\nDebits and credits are equal: balanced.\n============================================================================\nITEM 17 of 18   fingerprint c42f53de0d65\nChange:  CREATE JournalEntry (JE-16), dated 2026-12-29, 36 lines\nReason:  Month-end accrual for equipment repairs.\nAccount                                  Lines          Debit         Credit\n2000 Accrued expenses (id 34)               18           0.00         180.00\n6000 ConstructionOverhead:EquipmentMaint    18         180.00           0.00\n  enance:SpecializedToolRepairs (id 12)\nTotal                                       36         180.00         180.00\nDebits and credits are equal: balanced.\n============================================================================\nITEM 18 of 18   fingerprint d757d8fe4659\nChange:  CREATE JournalEntry (JE-17), dated 2026-12-29, 36 lines\nReason:  Month-end accrual for equipment repairs.\nAccount                                  Lines          Debit         Credit\n2000 Accrued expenses (id 34)               18           0.00         180.00\n6000 ConstructionOverhead:EquipmentMaint    18         180.00           0.00\n  enance:SpecializedToolRepairs (id 12)\nTotal                                       36         180.00         180.00\nDebits and credits are equal: balanced.\n============================================================================\nNothing is sent to QuickBooks until you approve. Each change is checked,\nwritten and read back on its own; one can fail while the others go through.",
+ "fingerprint": "37e06479904f",
+ "count": 18,
+ "ledger_change_set": {
+  "id": "briefhardwrapaccount0000",
+  "schema": "qbo-change-set/4",
+  "layout": "journal-summary",
+  "headline": "18 changes: 18 create JournalEntry",
+  "summary": "18 changes: 18 create JournalEntry",
+  "status": "proposed",
+  "digest": "b451d785572fa8a16230120c71050b566ed4c2e2f4786e9b3ef0803f688c14a6",
+  "fingerprint": "37e06479904f",
+  "count": 18,
+  "entity": "synthetic",
+  "period": "2026-12-29",
+  "items": [
+   {
+    "id": 1,
+    "item_id": 1,
+    "fingerprint": "adf3010e6f6d",
+    "operation": "create",
+    "txn_type": "JournalEntry",
+    "txn_id": null,
+    "layout": "journal-summary",
+    "display": {
+     "date": "2026-12-29",
+     "doc_number": "JE-00",
+     "txn_id": null,
+     "line_count": 36,
+     "why": "Month-end accrual for equipment repairs.",
+     "totals": {
+      "debit": "180.00",
+      "credit": "180.00",
+      "amount": "360.00"
+     }
+    }
+   },
+   {
+    "id": 2,
+    "item_id": 2,
+    "fingerprint": "1a57faddb830",
+    "operation": "create",
+    "txn_type": "JournalEntry",
+    "txn_id": null,
+    "layout": "journal-summary",
+    "display": {
+     "date": "2026-12-29",
+     "doc_number": "JE-01",
+     "txn_id": null,
+     "line_count": 36,
+     "why": "Month-end accrual for equipment repairs.",
+     "totals": {
+      "debit": "180.00",
+      "credit": "180.00",
+      "amount": "360.00"
+     }
+    }
+   },
+   {
+    "id": 3,
+    "item_id": 3,
+    "fingerprint": "2cafad4478ce",
+    "operation": "create",
+    "txn_type": "JournalEntry",
+    "txn_id": null,
+    "layout": "journal-summary",
+    "display": {
+     "date": "2026-12-29",
+     "doc_number": "JE-02",
+     "txn_id": null,
+     "line_count": 36,
+     "why": "Month-end accrual for equipment repairs.",
+     "totals": {
+      "debit": "180.00",
+      "credit": "180.00",
+      "amount": "360.00"
+     }
+    }
+   },
+   {
+    "id": 4,
+    "item_id": 4,
+    "fingerprint": "eee12161472c",
+    "operation": "create",
+    "txn_type": "JournalEntry",
+    "txn_id": null,
+    "layout": "journal-summary",
+    "display": {
+     "date": "2026-12-29",
+     "doc_number": "JE-03",
+     "txn_id": null,
+     "line_count": 36,
+     "why": "Month-end accrual for equipment repairs.",
+     "totals": {
+      "debit": "180.00",
+      "credit": "180.00",
+      "amount": "360.00"
+     }
+    }
+   },
+   {
+    "id": 5,
+    "item_id": 5,
+    "fingerprint": "4103c48c2bb0",
+    "operation": "create",
+    "txn_type": "JournalEntry",
+    "txn_id": null,
+    "layout": "journal-summary",
+    "display": {
+     "date": "2026-12-29",
+     "doc_number": "JE-04",
+     "txn_id": null,
+     "line_count": 36,
+     "why": "Month-end accrual for equipment repairs.",
+     "totals": {
+      "debit": "180.00",
+      "credit": "180.00",
+      "amount": "360.00"
+     }
+    }
+   },
+   {
+    "id": 6,
+    "item_id": 6,
+    "fingerprint": "c92abb2f05d4",
+    "operation": "create",
+    "txn_type": "JournalEntry",
+    "txn_id": null,
+    "layout": "journal-summary",
+    "display": {
+     "date": "2026-12-29",
+     "doc_number": "JE-05",
+     "txn_id": null,
+     "line_count": 36,
+     "why": "Month-end accrual for equipment repairs.",
+     "totals": {
+      "debit": "180.00",
+      "credit": "180.00",
+      "amount": "360.00"
+     }
+    }
+   },
+   {
+    "id": 7,
+    "item_id": 7,
+    "fingerprint": "2cce4d43d417",
+    "operation": "create",
+    "txn_type": "JournalEntry",
+    "txn_id": null,
+    "layout": "journal-summary",
+    "display": {
+     "date": "2026-12-29",
+     "doc_number": "JE-06",
+     "txn_id": null,
+     "line_count": 36,
+     "why": "Month-end accrual for equipment repairs.",
+     "totals": {
+      "debit": "180.00",
+      "credit": "180.00",
+      "amount": "360.00"
+     }
+    }
+   },
+   {
+    "id": 8,
+    "item_id": 8,
+    "fingerprint": "33cdb404d483",
+    "operation": "create",
+    "txn_type": "JournalEntry",
+    "txn_id": null,
+    "layout": "journal-summary",
+    "display": {
+     "date": "2026-12-29",
+     "doc_number": "JE-07",
+     "txn_id": null,
+     "line_count": 36,
+     "why": "Month-end accrual for equipment repairs.",
+     "totals": {
+      "debit": "180.00",
+      "credit": "180.00",
+      "amount": "360.00"
+     }
+    }
+   },
+   {
+    "id": 9,
+    "item_id": 9,
+    "fingerprint": "58d70c96d395",
+    "operation": "create",
+    "txn_type": "JournalEntry",
+    "txn_id": null,
+    "layout": "journal-summary",
+    "display": {
+     "date": "2026-12-29",
+     "doc_number": "JE-08",
+     "txn_id": null,
+     "line_count": 36,
+     "why": "Month-end accrual for equipment repairs.",
+     "totals": {
+      "debit": "180.00",
+      "credit": "180.00",
+      "amount": "360.00"
+     }
+    }
+   },
+   {
+    "id": 10,
+    "item_id": 10,
+    "fingerprint": "09205efe67ec",
+    "operation": "create",
+    "txn_type": "JournalEntry",
+    "txn_id": null,
+    "layout": "journal-summary",
+    "display": {
+     "date": "2026-12-29",
+     "doc_number": "JE-09",
+     "txn_id": null,
+     "line_count": 36,
+     "why": "Month-end accrual for equipment repairs.",
+     "totals": {
+      "debit": "180.00",
+      "credit": "180.00",
+      "amount": "360.00"
+     }
+    }
+   },
+   {
+    "id": 11,
+    "item_id": 11,
+    "fingerprint": "da180918d723",
+    "operation": "create",
+    "txn_type": "JournalEntry",
+    "txn_id": null,
+    "layout": "journal-summary",
+    "display": {
+     "date": "2026-12-29",
+     "doc_number": "JE-10",
+     "txn_id": null,
+     "line_count": 36,
+     "why": "Month-end accrual for equipment repairs.",
+     "totals": {
+      "debit": "180.00",
+      "credit": "180.00",
+      "amount": "360.00"
+     }
+    }
+   },
+   {
+    "id": 12,
+    "item_id": 12,
+    "fingerprint": "9eb14956cc56",
+    "operation": "create",
+    "txn_type": "JournalEntry",
+    "txn_id": null,
+    "layout": "journal-summary",
+    "display": {
+     "date": "2026-12-29",
+     "doc_number": "JE-11",
+     "txn_id": null,
+     "line_count": 36,
+     "why": "Month-end accrual for equipment repairs.",
+     "totals": {
+      "debit": "180.00",
+      "credit": "180.00",
+      "amount": "360.00"
+     }
+    }
+   },
+   {
+    "id": 13,
+    "item_id": 13,
+    "fingerprint": "e75db18a2b46",
+    "operation": "create",
+    "txn_type": "JournalEntry",
+    "txn_id": null,
+    "layout": "journal-summary",
+    "display": {
+     "date": "2026-12-29",
+     "doc_number": "JE-12",
+     "txn_id": null,
+     "line_count": 36,
+     "why": "Month-end accrual for equipment repairs.",
+     "totals": {
+      "debit": "180.00",
+      "credit": "180.00",
+      "amount": "360.00"
+     }
+    }
+   },
+   {
+    "id": 14,
+    "item_id": 14,
+    "fingerprint": "2b8679b8b05b",
+    "operation": "create",
+    "txn_type": "JournalEntry",
+    "txn_id": null,
+    "layout": "journal-summary",
+    "display": {
+     "date": "2026-12-29",
+     "doc_number": "JE-13",
+     "txn_id": null,
+     "line_count": 36,
+     "why": "Month-end accrual for equipment repairs.",
+     "totals": {
+      "debit": "180.00",
+      "credit": "180.00",
+      "amount": "360.00"
+     }
+    }
+   },
+   {
+    "id": 15,
+    "item_id": 15,
+    "fingerprint": "4b9dc30bbf7f",
+    "operation": "create",
+    "txn_type": "JournalEntry",
+    "txn_id": null,
+    "layout": "journal-summary",
+    "display": {
+     "date": "2026-12-29",
+     "doc_number": "JE-14",
+     "txn_id": null,
+     "line_count": 36,
+     "why": "Month-end accrual for equipment repairs.",
+     "totals": {
+      "debit": "180.00",
+      "credit": "180.00",
+      "amount": "360.00"
+     }
+    }
+   },
+   {
+    "id": 16,
+    "item_id": 16,
+    "fingerprint": "25d9e89dfa7b",
+    "operation": "create",
+    "txn_type": "JournalEntry",
+    "txn_id": null,
+    "layout": "journal-summary",
+    "display": {
+     "date": "2026-12-29",
+     "doc_number": "JE-15",
+     "txn_id": null,
+     "line_count": 36,
+     "why": "Month-end accrual for equipment repairs.",
+     "totals": {
+      "debit": "180.00",
+      "credit": "180.00",
+      "amount": "360.00"
+     }
+    }
+   },
+   {
+    "id": 17,
+    "item_id": 17,
+    "fingerprint": "c42f53de0d65",
+    "operation": "create",
+    "txn_type": "JournalEntry",
+    "txn_id": null,
+    "layout": "journal-summary",
+    "display": {
+     "date": "2026-12-29",
+     "doc_number": "JE-16",
+     "txn_id": null,
+     "line_count": 36,
+     "why": "Month-end accrual for equipment repairs.",
+     "totals": {
+      "debit": "180.00",
+      "credit": "180.00",
+      "amount": "360.00"
+     }
+    }
+   },
+   {
+    "id": 18,
+    "item_id": 18,
+    "fingerprint": "d757d8fe4659",
+    "operation": "create",
+    "txn_type": "JournalEntry",
+    "txn_id": null,
+    "layout": "journal-summary",
+    "display": {
+     "date": "2026-12-29",
+     "doc_number": "JE-17",
+     "txn_id": null,
+     "line_count": 36,
+     "why": "Month-end accrual for equipment repairs.",
+     "totals": {
+      "debit": "180.00",
+      "credit": "180.00",
+      "amount": "360.00"
+     }
+    }
+   }
+  ],
+  "brief": true
+ }
+}

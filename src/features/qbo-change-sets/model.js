@@ -1604,7 +1604,8 @@ function parseLinkCard(raw, ledgerItems) {
 // are read from the text under the gateway's own structure and rebuilt to check they are exactly that structure. A normal item of the set is drawn as its
 // exact text (its totals checked). Any unknown field, shape or difference: null or a problem, and the native card stays.
 const JS_KEYS = {
-    top: new Set(['id', 'schema', 'layout', 'headline', 'summary', 'status', 'digest', 'fingerprint', 'count', 'entity', 'period', 'items']),
+    // `brief` (gateway 2558b6d47, Dec 24): small journal entries of a set drawn as short blocks so the set fits one card (qbo_changeset.brief_lines)
+    top: new Set(['id', 'schema', 'layout', 'headline', 'summary', 'status', 'digest', 'fingerprint', 'count', 'entity', 'period', 'items', 'brief']),
     item: new Set(['id', 'item_id', 'fingerprint', 'operation', 'txn_type', 'txn_id', 'layout', 'display']),
     display: new Set(['date', 'doc_number', 'txn_id', 'line_count', 'why', 'summaries', 'totals']),
     summary: new Set(['title', 'accounts', 'other', 'total', 'balanced']),
@@ -1750,14 +1751,21 @@ function esSummary(raw, name, fingerprint) {
         other: o ? { count: o.count, lines: o.lines, amount: o.amount } : null, total: { lines: t.lines, amount: t.amount }
     };
 }
+/** A small journal entry drawn as a short block (gateway `drawn_brief`): a journal-summary item of a `brief` set that is not an update, carrying its
+ *  totals instead of account tables. Its table rows are read from the text and checked against those totals (jsBrief). */
+const jsIsBrief = (item, brief) => brief && item.layout === JOURNAL_SUMMARY_LAYOUT && item.operation !== 'update' && isObj(item.display) && 'totals' in item.display;
+const totalsOk = d => jsKnown(d.totals, JS_KEYS.totals) && ['debit', 'credit', 'amount'].every(k => typeof d.totals[k] === 'string');
 /** The payload shape of one item, or false (an unknown key, operation or value type is never drawn). */
-function jsItemShapeOk(item, index) {
+function jsItemShapeOk(item, index, brief = false) {
     const d = item.display;
     if (!jsKnown(item, JS_KEYS.item) || !jsKnown(d, JS_KEYS.display) || item.id !== index + 1 || item.item_id !== index + 1 || !JS_OPS.has(item.operation)
         || typeof item.txn_type !== 'string' || !/^[A-Za-z]{2,40}$/.test(item.txn_type) || typeof item.fingerprint !== 'string' || !/^[0-9a-f]{12}$/.test(item.fingerprint)
         || !jsStrOrNull(item.txn_id) || item.txn_id !== d.txn_id || !jsStrOrNull(d.date) || !jsStrOrNull(d.doc_number) || typeof d.why !== 'string'
         || !Number.isInteger(d.line_count) || d.line_count < 0) {
         return false;
+    }
+    if (jsIsBrief(item, brief)) {
+        return item.txn_type === 'JournalEntry' && !('summaries' in d) && totalsOk(d) && MONEY_TEXT.test(d.totals.debit) && MONEY_TEXT.test(d.totals.credit);
     }
     if (item.layout === JOURNAL_SUMMARY_LAYOUT) {
         return item.txn_type === 'JournalEntry' && Array.isArray(d.summaries) && !('totals' in d);
@@ -1787,7 +1795,7 @@ function jsPairs(lines, w) {
     return out;
 }
 /** One item's part of the text (from its Change row to its closing rule), read against its payload. Problems are pushed; the card is returned. */
-function jsItem(item, index, part, single, problems) {
+function jsItem(item, index, part, single, problems, brief = false) {
     const d = item.display;
     const op = item.operation;
     const summarized = item.layout === JOURNAL_SUMMARY_LAYOUT || item.layout === ENTRY_SUMMARY_LAYOUT;
@@ -1796,7 +1804,7 @@ function jsItem(item, index, part, single, problems) {
         journal: true, matches: false, layout: summarized ? 'summary' : 'full', entrySummary: entry, position: index + 1, operation: op, entity: safeText(item.txn_type),
         fingerprint: item.fingerprint, txnId: safeText(d.txn_id), docNumber: safeText(d.doc_number), date: safeText(d.date), why: safeText(d.why), lineCount: summarized ? d.line_count : null,
         dateRow: null, sets: [], changes: [], linesNote: '', lineMoves: null, facts: [], summaries: [], meta: '', exact: [], exactLines: [], warnings: [], body: [], totals: null,
-        balanced: null, fieldsMore: 0, totalBefore: ''
+        balanced: null, fieldsMore: 0, totalBefore: '', brief: false
     };
     let at = 0;
     const bad = message => {
@@ -1819,6 +1827,10 @@ function jsItem(item, index, part, single, problems) {
     };
     const joined = (lines, prefix) => lines.map((line, k) => (k ? line.trim() : cpSlice(line, prefix))).join(' ');
     try {
+        if (brief) {
+            jsBrief(item, part, card, { bad, expect, at: () => at, move: k => { at = k; } });
+            return card;
+        }
         expect(jsWrapped('Change:  ', `${op.toUpperCase()} ${item.txn_type}${d.txn_id ? ` Id ${d.txn_id}` : ''}${d.doc_number ? ` (${jsClean(d.doc_number, 30)})` : ''}`), 'Change row');
         if (JS_BANNER[op]) {
             expect(jsWrapped('', JS_BANNER[op]), `${op} banner`);
@@ -2064,9 +2076,205 @@ function jsItem(item, index, part, single, problems) {
     }
     return card;
 }
+// -- a small journal entry drawn as a short block (`brief`, gateway qbo_changeset.brief_lines, Dec 24) -------------------------------
+// The payload carries only the entry's totals; the text carries its header fields, its account table (no title row) and one notes paragraph that starts
+// with the table's balance sentence. Every line is placed and rebuilt the way the gateway draws it, the table's rows must add up to its Total row, and the
+// Total row must be the payload's totals and line count. Anything else: a problem, and no card.
+const BRIEF_NOTE = 'Small journal entries are summarized by account so the set fits one card: every line is in the review PDF and CSV (when available) and is ' +
+    'covered by its item\'s fingerprint.';
+// the gateway prints the DELETE sentence for a void too (brief_lines: `whole`); the card's own banner says which it is
+const BRIEF_BANNER = '*** DELETE: this removes the entry from the books. QuickBooks\' API cannot restore a deleted entry. ***';
+const BRIEF_FIELD = /^([^\s:]+): /;
+const BRIEF_OTHER = /^\.\.\. and (\d+) other accounts$/;
+/** Pieces of a wrapped value joined as they are drawn (jsGlue's rule): a break after a full-width line may be textwrap breaking a long word (no space) or a
+ *  word that ended at the edge (a space), and the text cannot tell which, so it stays a line break on the card. `hard` is what that break is when checking. */
+const jsJoin = (pieces, rows, full, hard) => pieces.reduce((acc, piece, k) => (k ? `${acc}${cp(rows[k - 1]).length >= full ? hard : ' '}${piece}` : piece), '');
+/** The value of one wrapped block under `prefix` as the card draws it, or null when no joining of its lines is drawn back as exactly those lines. */
+function jsRejoin(prefix, rows) {
+    const n = cp(prefix).length;
+    if (!rows.length || !rows[0].startsWith(prefix)) {
+        return null;
+    }
+    const pieces = rows.map((line, k) => (k ? line.trim() : cpSlice(line, n)));
+    for (const hard of ['', ' ']) {
+        const want = jsWrapped(prefix, jsJoin(pieces, rows, WIDTH, hard), WIDTH, 0).map(line => safeBlock(line));
+        if (want.length === rows.length && want.every((line, k) => line === rows[k])) {
+            return jsJoin(pieces, rows, WIDTH, '\n');
+        }
+    }
+    return null;
+}
+/** One account row of a brief table (`_summary_row`): the first line and its `  ` continuations, or null when they are not drawn back exactly. A label
+ *  broken at the 40-character column keeps that break (never a guessed space, review of 0.1.34). */
+function jsBriefRow(rows) {
+    const first = rows[0];
+    if (cp(first).length !== WIDTH || cpSlice(first, 40, 41) !== ' ' || cpSlice(first, 46, 47) !== ' ' || cpSlice(first, 61, 62) !== ' ') {
+        return null;
+    }
+    const lines = cpSlice(first, 41, 46).trim();
+    const debit = cpSlice(first, 47, 61).trim();
+    const credit = cpSlice(first, 62, 76).trim();
+    if (!/^\d{1,5}$/.test(lines) || !MONEY_TEXT.test(debit) || !MONEY_TEXT.test(credit)) {
+        return null;
+    }
+    const parts = [cpSlice(first, 0, 40).trimEnd(), ...rows.slice(1).map(line => cpSlice(line, 2))];
+    const join = hard => parts.reduce((acc, piece, k) => (k ? `${acc}${cp(parts[k - 1]).length >= 40 ? hard : ' '}${piece}` : piece), '');
+    for (const hard of ['', ' ']) {
+        const label = join(hard);
+        const want = jsRow(label, lines, debit, credit).map(line => safeBlock(line));
+        if (label && want.length === rows.length && want.every((line, k) => line === rows[k])) {
+            return { account: join('\n'), lines: Number(lines), debit, credit };
+        }
+    }
+    return null;
+}
+function jsBrief(item, part, card, { bad, expect, at, move }) {
+    const d = item.display;
+    const op = item.operation;
+    const whole = op === 'delete' || op === 'void';
+    card.brief = true;
+    card.layout = 'summary';
+    expect(jsWrapped('Change:  ', `${op.toUpperCase()} JournalEntry${d.txn_id ? ` Id ${d.txn_id}` : ''}${d.doc_number ? ` (${jsClean(d.doc_number, 30)})` : ''}, dated ${d.date || '(none)'}, ${d.line_count} lines`), 'Change row');
+    if (whole) {
+        expect(jsWrapped('', BRIEF_BANNER), `${op} banner`);
+    }
+    expect(jsWrapped('Reason:  ', d.why, WIDTH, 200), 'reason');
+    // header fields: `path: value` (wrapped under the value), or for a path over 26 characters the whole `path: value` wrapped from the margin
+    let i = at();
+    let fields = [];
+    let ambiguous = false;
+    const blockStart = i;
+    while (i < part.length && part[i] !== JS_TABLE_HEAD) {
+        const m = BRIEF_FIELD.exec(part[i]);
+        if (!m) {
+            move(i);
+            bad('a header field is not one this card reads');
+        }
+        const long = cp(m[1]).length > 26;
+        const prefix = long ? '' : `${m[1]}: `;
+        const rows = [part[i++]];
+        while (i < part.length && part[i] !== JS_TABLE_HEAD && (long ? !BRIEF_FIELD.test(part[i]) && !/^\s/.test(part[i]) : part[i].startsWith(' '.repeat(cp(prefix).length)) && /\S/.test(part[i]))) {
+            rows.push(part[i++]);
+        }
+        // a long path's value wraps from the margin, so a next line that looks like `Name: ...` may be its continuation or a new field: when both read
+        // back exactly, the boundary is not guessed (review of 0.1.34) and the header block is shown as the gateway wrote it
+        if (long && i < part.length && part[i] !== JS_TABLE_HEAD && BRIEF_FIELD.test(part[i]) && jsRejoin(prefix, [...rows, part[i]]) !== null) {
+            ambiguous = true;
+        }
+        const value = jsRejoin(prefix, rows);
+        if (value === null || (long && !value.startsWith(`${m[1]}: `))) {
+            move(i - rows.length);
+            bad('a header field is not drawn the way the gateway draws it');
+        }
+        fields.push([m[1], long ? value.slice(cp(m[1]).length + 2) : value]);
+    }
+    if (ambiguous) {
+        fields = [['Header fields (as written)', part.slice(blockStart, i).join('\n')]];
+    }
+    move(i);
+    if (part[i] !== JS_TABLE_HEAD) {
+        bad('the entry has no account table');
+    }
+    if (whole) {
+        card.facts = fields;
+    }
+    else {
+        card.sets = fields;
+    }
+    i += 1;
+    const accounts = [];
+    let other = null;
+    let total = null;
+    while (i < part.length && !total) {
+        const rows = [part[i++]];
+        while (i < part.length && /^ {2}\S/.test(part[i])) {
+            rows.push(part[i++]);
+        }
+        const row = jsBriefRow(rows);
+        if (!row) {
+            move(i - rows.length);
+            bad('an account row is not drawn the way the gateway draws it');
+        }
+        const more = BRIEF_OTHER.exec(row.account);
+        if (row.account === 'Total' && rows.length === 1) {
+            total = row;
+        }
+        else if (more && !other) {
+            other = { count: Number(more[1]), lines: row.lines, debit: row.debit, credit: row.credit };
+        }
+        else if (!other) {
+            accounts.push(row);
+        }
+        else {
+            move(i - rows.length);
+            bad('an account row follows the other-accounts row');
+        }
+    }
+    move(i);
+    if (!total || !accounts.length || accounts.some(a => a.lines < 1) || (other && (other.count < 1 || other.lines < 1))) {
+        bad('the account table is not one this card reads');
+    }
+    const rowsAll = other ? [...accounts, other] : accounts;
+    const debit = rowsAll.reduce((n, a) => n + textCents(a.debit), 0);
+    const credit = rowsAll.reduce((n, a) => n + textCents(a.credit), 0);
+    if (rowsAll.reduce((n, a) => n + a.lines, 0) !== total.lines || debit !== textCents(total.debit) || credit !== textCents(total.credit)) {
+        bad('the account rows do not add up to the Total row');
+    }
+    if (total.lines !== d.line_count || total.debit !== d.totals.debit || total.credit !== d.totals.credit) {
+        bad('the Total row is not the payload\'s totals');
+    }
+    const balanced = debit === credit;
+    const offBy = moneyText(Math.abs(debit - credit));
+    const sentence = balanced ? 'Debits and credits are equal: balanced.' : `Debits and credits are NOT BALANCED (off by ${offBy}).`;
+    const notes = [];
+    while (i < part.length && !part[i].startsWith('WARNING: ')) {
+        notes.push(part[i++]);
+    }
+    const paragraph = jsRejoin('', notes);
+    if (paragraph === null || !(paragraph === sentence || paragraph.startsWith(`${sentence} `) || paragraph.startsWith(`${sentence}\n`))) {
+        bad('the notes after the account table are not the table\'s balance and the entry\'s facts');
+    }
+    move(i);
+    card.meta = paragraph.slice(sentence.length).trim();
+    const name = whole ? JS_NOW : 'SUMMARY BY ACCOUNT';
+    card.summaries = [{
+        rawTitle: '', raw: accounts, name, title: '', balanced, offBy,
+        // already the verbatim (escaped) text; a break at the label column is kept as a line break, so no safeText (it would turn it into a space)
+        accounts: accounts.map(a => ({ account: a.account, lines: a.lines, debit: a.debit, credit: a.credit })),
+        other, total: { lines: total.lines, debit: total.debit, credit: total.credit }
+    }];
+    card.balanced = balanced;
+    while (i < part.length) {
+        const rows = [part[i++]];
+        while (i < part.length && /^ {9}\S/.test(part[i])) {
+            rows.push(part[i++]);
+        }
+        const value = rows[0].startsWith('WARNING: ') ? jsRejoin('WARNING: ', rows) : null;
+        if (value === null) {
+            move(i - rows.length);
+            bad('a warning is not drawn the way the gateway draws it');
+        }
+        card.warnings.push(value);
+    }
+    move(i);
+    if (op === 'create') {
+        // the warning is drawn with its line breaks kept (jsRejoin); the balance check reads it as one line, as the summary items do (jsFlat)
+        const said = card.warnings.map(jsFlat).filter(w => JS_UNBALANCED.test(w));
+        const want = balanced ? [] : [`Debits ${total.debit} and credits ${total.credit} do not match; QuickBooks will refuse this entry.`];
+        if (said.length !== want.length || said.some((w, k) => w !== want[k])) {
+            bad('the balance warning is not the table\'s');
+        }
+    }
+}
 function parseJournalSummaryCard(raw, ledgerItems) {
     const ledger = raw.ledger;
-    if (!jsKnown(ledger, JS_KEYS.top) || !ledgerItems.every(jsItemShapeOk) || !ledgerItems.some(item => item.layout === JOURNAL_SUMMARY_LAYOUT || item.layout === ENTRY_SUMMARY_LAYOUT)
+    if ('brief' in ledger && ledger.brief !== true) {
+        return null;
+    }
+    const brief = ledger.brief === true;
+    if (!jsKnown(ledger, JS_KEYS.top) || !ledgerItems.every((item, index) => jsItemShapeOk(item, index, brief))
+        || (brief && (ledgerItems.length < 2 || !ledgerItems.some(item => jsIsBrief(item, true))))
+        || !ledgerItems.some(item => item.layout === JOURNAL_SUMMARY_LAYOUT || item.layout === ENTRY_SUMMARY_LAYOUT)
         || ledger.layout !== (ledgerItems.some(item => item.layout === ENTRY_SUMMARY_LAYOUT) ? ENTRY_SUMMARY_LAYOUT : JOURNAL_SUMMARY_LAYOUT)) {
         return null;
     }
@@ -2118,6 +2326,17 @@ function parseJournalSummaryCard(raw, ledgerItems) {
             problems.push('the text and the drawing model count a different number of changes');
         }
         headLines = lines.slice(1, cuts[0]);
+        if (brief) {
+            // the head ends with the gateway's note that small entries are summarized (render_batch: after the Set row, before the first item)
+            const note = jsWrapped('', BRIEF_NOTE, WIDTH, 0).map(line => safeBlock(line));
+            const from = headLines.length - note.length;
+            if (from < 0 || note.some((line, k) => headLines[from + k] !== line)) {
+                problems.push('the text does not say that small journal entries are summarized');
+            }
+            else {
+                headLines = headLines.slice(0, from);
+            }
+        }
         if (!headLines.every(line => /^(Client|Company|Books|Set): {1,}\S/.test(line) || /^ {9}\S/.test(line))) {
             problems.push('the head of the text has a line this card does not read');
         }
@@ -2150,14 +2369,14 @@ function parseJournalSummaryCard(raw, ledgerItems) {
     if (!head.some(([key]) => key === 'Company') || !client.endsWith(`(${safeText(ledger.entity)})`)) {
         problems.push('the text\'s client is not the drawing model\'s');
     }
-    const items = ledgerItems.map((item, i) => jsItem(item, i, parts[i], count === 1, problems));
+    const items = ledgerItems.map((item, i) => jsItem(item, i, parts[i], count === 1, problems, jsIsBrief(item, brief)));
     const matches = problems.length === 0;
     for (const card of items) {
         card.matches = matches;
     }
     return {
         kind: 'journal', journal: true, count, destructive: items.filter(card => card.operation === 'delete' || card.operation === 'void').length,
-        fingerprint, head, headline, items, problems, text
+        fingerprint, head, headline, items, problems, text, briefNote: brief ? BRIEF_NOTE : ''
     };
 }
 
