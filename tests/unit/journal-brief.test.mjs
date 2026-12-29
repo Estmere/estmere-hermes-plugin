@@ -13,7 +13,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { agreesWithText, isApprovalFor, parseChangeSetCard, previewFromEvent } from '../../src/features/qbo-change-sets/model.js'
 import { fixture, previewEvent } from './helpers.mjs'
 
-const BRIEF = ['brief-creates-15', 'brief-mixed-deletes-creates', 'brief-with-large']
+const BRIEF = ['brief-creates-15', 'brief-mixed-deletes-creates', 'brief-with-large', 'brief-hard-wrap-account', 'brief-long-path-colon', 'brief-unbalanced']
 const fx = name => fixture(`journal-summary/${name}`)
 const wireOf = (f, patch = {}) => ({ fingerprint: f.fingerprint, ledger: f.ledger_change_set, schema: f.ledger_change_set.schema, text: f.change_set, ...patch })
 const copy = value => JSON.parse(JSON.stringify(value))
@@ -197,9 +197,59 @@ describe('brief journal summaries: anything that is not exactly the gateway\'s d
     assert.ok(!drawn(wireOf(f, { text: editLine(text, at, line => line.replace('dated 2026-10-31', 'dated 2026-10-30')) })))
   })
 
-  it('an unbalanced brief create needs the gateway\'s refusal warning (and a balanced one must not carry it)', () => {
-    const at = lineOf(text, line => line.startsWith('Debits and credits are equal: balanced.'), firstTotal)
-    const t = editLine(text, at, line => `${line}\nWARNING: Debits 1.00 and credits 2.00 do not match; QuickBooks will refuse this entry.`)
-    assert.ok(!drawn(wireOf(f, { text: t })))
+  it('an unbalanced brief create draws with its refusal warning; without it, or with it on a balanced entry, it does not draw', () => {
+    const off = fx('brief-unbalanced')
+    const set = parseChangeSetCard(wireOf(off))
+
+    assert.deepEqual(set.problems, [])
+    assert.equal(set.items[0].balanced, false)
+    assert.match(set.items[0].summaries[0].offBy, /^\d/)
+    assert.equal(set.items[0].warnings.length, 1)
+    assert.ok(drawn(wireOf(off)))
+
+    const lines = off.change_set.split('\n')
+    const at = lines.findIndex(line => line.startsWith('WARNING: Debits '))
+    const end = lines.findIndex((line, i) => i > at && !/^ {9}\S/.test(line))
+    const warning = lines.slice(at, end)
+    assert.ok(at > 0 && warning.length >= 1)
+    assert.ok(!drawn(wireOf(off, { text: [...lines.slice(0, at), ...lines.slice(end)].join('\n') })), 'unbalanced with the warning removed')
+
+    const ok = fx('brief-creates-15')
+    const okLines = ok.change_set.split('\n')
+    const balanceAt = okLines.findIndex(line => line.startsWith('Debits and credits are equal: balanced.'))
+    const notesEnd = okLines.findIndex((line, i) => i > balanceAt && (line.startsWith('=') || line.startsWith('WARNING: ')))
+    assert.ok(!drawn(wireOf(ok, { text: [...okLines.slice(0, notesEnd), ...warning, ...okLines.slice(notesEnd)].join('\n') })), 'a correctly wrapped refusal warning on a balanced entry')
+  })
+})
+
+describe('brief journal summaries: what the text cannot settle is not guessed (review of 0.1.34)', () => {
+  it('an account label textwrap broke inside a word at the 40-column edge keeps the break, never a space it may not have', () => {
+    const f = fx('brief-hard-wrap-account')
+    const set = parseChangeSetCard(wireOf(f))
+    const label = set.items[0].summaries[0].accounts.find(a => a.account.endsWith('(id 12)')).account
+
+    assert.deepEqual(set.problems, [])
+    assert.ok(drawn(wireOf(f)))
+    assert.equal(label, '6000 ConstructionOverhead:EquipmentMaint\nenance:SpecializedToolRepairs (id 12)')
+    assert.ok(!/EquipmentMaint enance/.test(label))
+  })
+
+  it('a long header path whose value wraps onto a line that reads like `Scope: ...` is shown as the gateway wrote it, not split into an invented field', () => {
+    const f = fx('brief-long-path-colon')
+    const set = parseChangeSetCard(wireOf(f))
+    const sets = set.items[0].sets
+
+    assert.deepEqual(set.problems, [])
+    assert.ok(drawn(wireOf(f)))
+    assert.equal(sets.length, 1)
+    assert.ok(!sets.some(([k]) => k === 'Scope'))
+    assert.match(sets[0][1], /^CustomField\[#0\]\.StringValue: Repair costs were already approved as part of\nScope: replacement equipment/)
+  })
+
+  it('the card says once, for each brief entry, that every line is in the review PDF and CSV', () => {
+    const { text, tree } = view(fx('brief-creates-15'))
+
+    assert.equal(tree.nodes.filter(n => n.props['data-journal-brief-note'] !== undefined).length, 1)
+    assert.ok(text.includes('Small journal entries are summarized by account so the set fits one card'))
   })
 })

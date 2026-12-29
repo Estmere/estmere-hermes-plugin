@@ -950,7 +950,7 @@ function JournalTable({ s, c, fingerprint }) {
     h(
       'tr',
       { 'data-journal-row': key, key, style },
-      h('td', { style: { ...cell, overflowWrap: 'anywhere' } }, label),
+      h('td', { style: { ...cell, overflowWrap: 'anywhere', whiteSpace: 'pre-wrap' } }, label),
       h('td', { style: num }, String(lines)),
       h('td', { style: num }, debit),
       h('td', { style: num }, credit)
@@ -1042,8 +1042,9 @@ function JournalBody({ card, c, set, review }) {
       : null,
     card.facts.length ? section(`The entry as it is now (it is the one that will be ${card.operation === 'delete' ? 'deleted' : 'voided'})`, kv(card.facts, 'data-journal-facts')) : null,
     review && review.files ? h(ReviewBar, { c, fingerprint: set.fingerprint, review }) : null,
+    card.brief && set.briefNote ? h('div', { 'data-journal-brief-note': '', style: { ...muted, fontSize: '0.75rem' } }, set.briefNote) : null,
     card.summaries.map((s, i) => (s.entry ? h(EntryTable, { fingerprint: card.fingerprint, key: i, s }) : h(JournalTable, { c, fingerprint: card.fingerprint, key: i, s }))),
-    card.meta ? h('div', { 'data-journal-meta': '', style: { ...muted, fontSize: '0.75rem' } }, card.meta) : null,
+    card.meta ? h('div', { 'data-journal-meta': '', style: { ...muted, ...pre, fontSize: '0.75rem' } }, card.meta) : null,
     card.entrySummary ? h('div', { 'data-entry-files-note': '', style: { ...muted, fontSize: '0.75rem' } }, 'The review PDF and CSV show the individual lines.') : null,
     ...(() => {
       const title = card.operation === 'update' ? 'Also changes (exact fields, before → after)' : card.operation === 'create' ? 'Also sets (exact fields)' : 'Also in the entry (as it is now)'
