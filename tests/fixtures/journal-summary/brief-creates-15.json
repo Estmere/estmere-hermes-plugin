@@ -1,0 +1,450 @@
+{
+ "operation": "preview",
+ "preview_id": "bc6fae542f2041eba19d168fda88e1d0",
+ "expires_in_seconds": 2400,
+ "change_set": "QUICKBOOKS CHANGE SET [qbo-change-set/2] 15 changes fingerprint 7a68dddc3f71\nClient:  Acme Co (acme-co)\nCompany: Acme Co (realm 9130350000000001)\nBooks:   QuickBooks has the books closed through 2026-08-31 and refuses\n         changes on or before it\nSet:     15 create JournalEntry. One yes approves ALL of them, in this\n         order.\nSmall journal entries are summarized by account so the set fits one card:\nevery line is in the review PDF and CSV (when available) and is covered by\nits item's fingerprint.\n============================================================================\nITEM 1 of 15   fingerprint b082ea070587\nChange:  CREATE JournalEntry (RB-000), dated 2026-10-31, 6 lines\nReason:  Rebuild the job cost entry\nAdjustment: True\nPrivateNote: RB-000 month-end adjustments\nAccount                                  Lines          Debit         Credit\n6000 Job Costs:Job Cost 1000 (id 1000)       2         274.02           0.00\n6001 Job Costs:Job Cost 1001 (id 1001)       2           0.00         274.02\n6002 Job Costs:Job Cost 1002 (id 1002)       1         137.01           0.00\n6003 Job Costs:Job Cost 1003 (id 1003)       1           0.00         137.01\nTotal                                        6         411.03         411.03\nDebits and credits are equal: balanced. Names: 3 customers (all verified in\nQuickBooks). Lines with a memo: 6. ProjectRef on 3 lines: id 9000; id 9001;\nid 9002.\n============================================================================\nITEM 2 of 15   fingerprint 60014cbb6f8e\nChange:  CREATE JournalEntry (RB-001), dated 2026-10-31, 8 lines\nReason:  Rebuild the job cost entry\nAdjustment: True\nPrivateNote: RB-001 month-end adjustments\nAccount                                  Lines          Debit         Credit\n6000 Job Costs:Job Cost 1000 (id 1000)       2           0.00         348.04\n6001 Job Costs:Job Cost 1001 (id 1001)       2         274.02           0.00\n6002 Job Costs:Job Cost 1002 (id 1002)       2           0.00         274.02\n6003 Job Costs:Job Cost 1003 (id 1003)       2         348.04           0.00\nTotal                                        8         622.06         622.06\nDebits and credits are equal: balanced. Names: 4 customers (all verified in\nQuickBooks). Lines with a memo: 8. ProjectRef on 4 lines: id 9000; id 9001;\nid 9002.\n============================================================================\nITEM 3 of 15   fingerprint e122030dd8ab\nChange:  CREATE JournalEntry (RB-002), dated 2026-10-31, 10 lines\nReason:  Rebuild the job cost entry\nAdjustment: True\nPrivateNote: RB-002 month-end adjustments\nAccount                                  Lines          Debit         Credit\n6000 Job Costs:Job Cost 1000 (id 1000)       2         348.04           0.00\n6001 Job Costs:Job Cost 1001 (id 1001)       2           0.00         348.04\n6002 Job Costs:Job Cost 1002 (id 1002)       3         522.06           0.00\n6003 Job Costs:Job Cost 1003 (id 1003)       3           0.00         522.06\nTotal                                       10         870.10         870.10\nDebits and credits are equal: balanced. Names: 5 customers (all verified in\nQuickBooks). Lines with a memo: 10. ProjectRef on 5 lines: id 9000; id 9001;\nid 9002.\n============================================================================\nITEM 4 of 15   fingerprint c629e9e7c751\nChange:  CREATE JournalEntry (RB-003), dated 2026-10-31, 12 lines\nReason:  Rebuild the job cost entry\nAdjustment: True\nPrivateNote: RB-003 month-end adjustments\nAccount                                  Lines          Debit         Credit\n6000 Job Costs:Job Cost 1000 (id 1000)       3           0.00         522.06\n6001 Job Costs:Job Cost 1001 (id 1001)       3         633.09           0.00\n6002 Job Costs:Job Cost 1002 (id 1002)       3           0.00         633.09\n6003 Job Costs:Job Cost 1003 (id 1003)       3         522.06           0.00\nTotal                                       12       1,155.15       1,155.15\nDebits and credits are equal: balanced. Names: 6 customers (all verified in\nQuickBooks). Lines with a memo: 12. ProjectRef on 6 lines: id 9000; id 9001;\nid 9002.\n============================================================================\nITEM 5 of 15   fingerprint 3fca3bdb3f79\nChange:  CREATE JournalEntry (RB-004), dated 2026-10-31, 6 lines\nReason:  Rebuild the job cost entry\nAdjustment: True\nPrivateNote: RB-004 month-end adjustments\nAccount                                  Lines          Debit         Credit\n6000 Job Costs:Job Cost 1000 (id 1000)       2         274.02           0.00\n6001 Job Costs:Job Cost 1001 (id 1001)       2           0.00         274.02\n6002 Job Costs:Job Cost 1002 (id 1002)       1         137.01           0.00\n6003 Job Costs:Job Cost 1003 (id 1003)       1           0.00         137.01\nTotal                                        6         411.03         411.03\nDebits and credits are equal: balanced. Names: 3 customers (all verified in\nQuickBooks). Lines with a memo: 6. ProjectRef on 3 lines: id 9000; id 9001;\nid 9002.\n============================================================================\nITEM 6 of 15   fingerprint 111c229b86d3\nChange:  CREATE JournalEntry (RB-005), dated 2026-10-31, 8 lines\nReason:  Rebuild the job cost entry\nAdjustment: True\nPrivateNote: RB-005 month-end adjustments\nAccount                                  Lines          Debit         Credit\n6000 Job Costs:Job Cost 1000 (id 1000)       2           0.00         348.04\n6001 Job Costs:Job Cost 1001 (id 1001)       2         274.02           0.00\n6002 Job Costs:Job Cost 1002 (id 1002)       2           0.00         274.02\n6003 Job Costs:Job Cost 1003 (id 1003)       2         348.04           0.00\nTotal                                        8         622.06         622.06\nDebits and credits are equal: balanced. Names: 4 customers (all verified in\nQuickBooks). Lines with a memo: 8. ProjectRef on 4 lines: id 9000; id 9001;\nid 9002.\n============================================================================\nITEM 7 of 15   fingerprint d4e869ac2e9a\nChange:  CREATE JournalEntry (RB-006), dated 2026-10-31, 10 lines\nReason:  Rebuild the job cost entry\nAdjustment: True\nPrivateNote: RB-006 month-end adjustments\nAccount                                  Lines          Debit         Credit\n6000 Job Costs:Job Cost 1000 (id 1000)       2         348.04           0.00\n6001 Job Costs:Job Cost 1001 (id 1001)       2           0.00         348.04\n6002 Job Costs:Job Cost 1002 (id 1002)       3         522.06           0.00\n6003 Job Costs:Job Cost 1003 (id 1003)       3           0.00         522.06\nTotal                                       10         870.10         870.10\nDebits and credits are equal: balanced. Names: 5 customers (all verified in\nQuickBooks). Lines with a memo: 10. ProjectRef on 5 lines: id 9000; id 9001;\nid 9002.\n============================================================================\nITEM 8 of 15   fingerprint e3dab8d73dbc\nChange:  CREATE JournalEntry (RB-007), dated 2026-10-31, 12 lines\nReason:  Rebuild the job cost entry\nAdjustment: True\nPrivateNote: RB-007 month-end adjustments\nAccount                                  Lines          Debit         Credit\n6000 Job Costs:Job Cost 1000 (id 1000)       3           0.00         522.06\n6001 Job Costs:Job Cost 1001 (id 1001)       3         633.09           0.00\n6002 Job Costs:Job Cost 1002 (id 1002)       3           0.00         633.09\n6003 Job Costs:Job Cost 1003 (id 1003)       3         522.06           0.00\nTotal                                       12       1,155.15       1,155.15\nDebits and credits are equal: balanced. Names: 6 customers (all verified in\nQuickBooks). Lines with a memo: 12. ProjectRef on 6 lines: id 9000; id 9001;\nid 9002.\n============================================================================\nITEM 9 of 15   fingerprint cff37925d5a3\nChange:  CREATE JournalEntry (RB-008), dated 2026-10-31, 6 lines\nReason:  Rebuild the job cost entry\nAdjustment: True\nPrivateNote: RB-008 month-end adjustments\nAccount                                  Lines          Debit         Credit\n6000 Job Costs:Job Cost 1000 (id 1000)       2         274.02           0.00\n6001 Job Costs:Job Cost 1001 (id 1001)       2           0.00         274.02\n6002 Job Costs:Job Cost 1002 (id 1002)       1         137.01           0.00\n6003 Job Costs:Job Cost 1003 (id 1003)       1           0.00         137.01\nTotal                                        6         411.03         411.03\nDebits and credits are equal: balanced. Names: 3 customers (all verified in\nQuickBooks). Lines with a memo: 6. ProjectRef on 3 lines: id 9000; id 9001;\nid 9002.\n============================================================================\nITEM 10 of 15   fingerprint 0642c206f943\nChange:  CREATE JournalEntry (RB-009), dated 2026-10-31, 8 lines\nReason:  Rebuild the job cost entry\nAdjustment: True\nPrivateNote: RB-009 month-end adjustments\nAccount                                  Lines          Debit         Credit\n6000 Job Costs:Job Cost 1000 (id 1000)       2           0.00         348.04\n6001 Job Costs:Job Cost 1001 (id 1001)       2         274.02           0.00\n6002 Job Costs:Job Cost 1002 (id 1002)       2           0.00         274.02\n6003 Job Costs:Job Cost 1003 (id 1003)       2         348.04           0.00\nTotal                                        8         622.06         622.06\nDebits and credits are equal: balanced. Names: 4 customers (all verified in\nQuickBooks). Lines with a memo: 8. ProjectRef on 4 lines: id 9000; id 9001;\nid 9002.\n============================================================================\nITEM 11 of 15   fingerprint b70c2828f32d\nChange:  CREATE JournalEntry (RB-010), dated 2026-10-31, 10 lines\nReason:  Rebuild the job cost entry\nAdjustment: True\nPrivateNote: RB-010 month-end adjustments\nAccount                                  Lines          Debit         Credit\n6000 Job Costs:Job Cost 1000 (id 1000)       2         348.04           0.00\n6001 Job Costs:Job Cost 1001 (id 1001)       2           0.00         348.04\n6002 Job Costs:Job Cost 1002 (id 1002)       3         522.06           0.00\n6003 Job Costs:Job Cost 1003 (id 1003)       3           0.00         522.06\nTotal                                       10         870.10         870.10\nDebits and credits are equal: balanced. Names: 5 customers (all verified in\nQuickBooks). Lines with a memo: 10. ProjectRef on 5 lines: id 9000; id 9001;\nid 9002.\n============================================================================\nITEM 12 of 15   fingerprint 440f65a6f404\nChange:  CREATE JournalEntry (RB-011), dated 2026-10-31, 12 lines\nReason:  Rebuild the job cost entry\nAdjustment: True\nPrivateNote: RB-011 month-end adjustments\nAccount                                  Lines          Debit         Credit\n6000 Job Costs:Job Cost 1000 (id 1000)       3           0.00         522.06\n6001 Job Costs:Job Cost 1001 (id 1001)       3         633.09           0.00\n6002 Job Costs:Job Cost 1002 (id 1002)       3           0.00         633.09\n6003 Job Costs:Job Cost 1003 (id 1003)       3         522.06           0.00\nTotal                                       12       1,155.15       1,155.15\nDebits and credits are equal: balanced. Names: 6 customers (all verified in\nQuickBooks). Lines with a memo: 12. ProjectRef on 6 lines: id 9000; id 9001;\nid 9002.\n============================================================================\nITEM 13 of 15   fingerprint 15b7a1dffed6\nChange:  CREATE JournalEntry (RB-012), dated 2026-10-31, 6 lines\nReason:  Rebuild the job cost entry\nAdjustment: True\nPrivateNote: RB-012 month-end adjustments\nAccount                                  Lines          Debit         Credit\n6000 Job Costs:Job Cost 1000 (id 1000)       2         274.02           0.00\n6001 Job Costs:Job Cost 1001 (id 1001)       2           0.00         274.02\n6002 Job Costs:Job Cost 1002 (id 1002)       1         137.01           0.00\n6003 Job Costs:Job Cost 1003 (id 1003)       1           0.00         137.01\nTotal                                        6         411.03         411.03\nDebits and credits are equal: balanced. Names: 3 customers (all verified in\nQuickBooks). Lines with a memo: 6. ProjectRef on 3 lines: id 9000; id 9001;\nid 9002.\n============================================================================\nITEM 14 of 15   fingerprint 8e294684307b\nChange:  CREATE JournalEntry (RB-013), dated 2026-10-31, 8 lines\nReason:  Rebuild the job cost entry\nAdjustment: True\nPrivateNote: RB-013 month-end adjustments\nAccount                                  Lines          Debit         Credit\n6000 Job Costs:Job Cost 1000 (id 1000)       2           0.00         348.04\n6001 Job Costs:Job Cost 1001 (id 1001)       2         274.02           0.00\n6002 Job Costs:Job Cost 1002 (id 1002)       2           0.00         274.02\n6003 Job Costs:Job Cost 1003 (id 1003)       2         348.04           0.00\nTotal                                        8         622.06         622.06\nDebits and credits are equal: balanced. Names: 4 customers (all verified in\nQuickBooks). Lines with a memo: 8. ProjectRef on 4 lines: id 9000; id 9001;\nid 9002.\n============================================================================\nITEM 15 of 15   fingerprint 446be30c684c\nChange:  CREATE JournalEntry (RB-014), dated 2026-10-31, 10 lines\nReason:  Rebuild the job cost entry\nAdjustment: True\nPrivateNote: RB-014 month-end adjustments\nAccount                                  Lines          Debit         Credit\n6000 Job Costs:Job Cost 1000 (id 1000)       2         348.04           0.00\n6001 Job Costs:Job Cost 1001 (id 1001)       2           0.00         348.04\n6002 Job Costs:Job Cost 1002 (id 1002)       3         522.06           0.00\n6003 Job Costs:Job Cost 1003 (id 1003)       3           0.00         522.06\nTotal                                       10         870.10         870.10\nDebits and credits are equal: balanced. Names: 5 customers (all verified in\nQuickBooks). Lines with a memo: 10. ProjectRef on 5 lines: id 9000; id 9001;\nid 9002.\n============================================================================\nNothing is sent to QuickBooks until you approve. Each change is checked,\nwritten and read back on its own; one can fail while the others go through.",
+ "fingerprint": "7a68dddc3f71",
+ "count": 15,
+ "items": [
+  {
+   "item_id": 1,
+   "fingerprint": "b082ea070587",
+   "operation": "create",
+   "entity": "JournalEntry",
+   "id": null
+  },
+  {
+   "item_id": 2,
+   "fingerprint": "60014cbb6f8e",
+   "operation": "create",
+   "entity": "JournalEntry",
+   "id": null
+  },
+  {
+   "item_id": 3,
+   "fingerprint": "e122030dd8ab",
+   "operation": "create",
+   "entity": "JournalEntry",
+   "id": null
+  },
+  {
+   "item_id": 4,
+   "fingerprint": "c629e9e7c751",
+   "operation": "create",
+   "entity": "JournalEntry",
+   "id": null
+  },
+  {
+   "item_id": 5,
+   "fingerprint": "3fca3bdb3f79",
+   "operation": "create",
+   "entity": "JournalEntry",
+   "id": null
+  },
+  {
+   "item_id": 6,
+   "fingerprint": "111c229b86d3",
+   "operation": "create",
+   "entity": "JournalEntry",
+   "id": null
+  },
+  {
+   "item_id": 7,
+   "fingerprint": "d4e869ac2e9a",
+   "operation": "create",
+   "entity": "JournalEntry",
+   "id": null
+  },
+  {
+   "item_id": 8,
+   "fingerprint": "e3dab8d73dbc",
+   "operation": "create",
+   "entity": "JournalEntry",
+   "id": null
+  },
+  {
+   "item_id": 9,
+   "fingerprint": "cff37925d5a3",
+   "operation": "create",
+   "entity": "JournalEntry",
+   "id": null
+  },
+  {
+   "item_id": 10,
+   "fingerprint": "0642c206f943",
+   "operation": "create",
+   "entity": "JournalEntry",
+   "id": null
+  },
+  {
+   "item_id": 11,
+   "fingerprint": "b70c2828f32d",
+   "operation": "create",
+   "entity": "JournalEntry",
+   "id": null
+  },
+  {
+   "item_id": 12,
+   "fingerprint": "440f65a6f404",
+   "operation": "create",
+   "entity": "JournalEntry",
+   "id": null
+  },
+  {
+   "item_id": 13,
+   "fingerprint": "15b7a1dffed6",
+   "operation": "create",
+   "entity": "JournalEntry",
+   "id": null
+  },
+  {
+   "item_id": 14,
+   "fingerprint": "8e294684307b",
+   "operation": "create",
+   "entity": "JournalEntry",
+   "id": null
+  },
+  {
+   "item_id": 15,
+   "fingerprint": "446be30c684c",
+   "operation": "create",
+   "entity": "JournalEntry",
+   "id": null
+  }
+ ],
+ "warnings": [],
+ "closing_date": "2026-08-31",
+ "ledger_change_set": {
+  "id": "bc6fae542f2041eba19d168fda88e1d0",
+  "schema": "qbo-change-set/4",
+  "layout": "journal-summary",
+  "headline": "15 changes: 15 create JournalEntry",
+  "summary": "15 changes: 15 create JournalEntry",
+  "status": "proposed",
+  "digest": "477122e0bb800737cc481e5831edd4d719c34d327117b95c4d87b7d47480f446",
+  "fingerprint": "7a68dddc3f71",
+  "count": 15,
+  "entity": "acme-co",
+  "period": "2026-10-31",
+  "items": [
+   {
+    "id": 1,
+    "item_id": 1,
+    "fingerprint": "b082ea070587",
+    "operation": "create",
+    "txn_type": "JournalEntry",
+    "txn_id": null,
+    "layout": "journal-summary",
+    "display": {
+     "date": "2026-10-31",
+     "doc_number": "RB-000",
+     "txn_id": null,
+     "line_count": 6,
+     "why": "Rebuild the job cost entry",
+     "totals": {
+      "debit": "411.03",
+      "credit": "411.03",
+      "amount": "822.06"
+     }
+    }
+   },
+   {
+    "id": 2,
+    "item_id": 2,
+    "fingerprint": "60014cbb6f8e",
+    "operation": "create",
+    "txn_type": "JournalEntry",
+    "txn_id": null,
+    "layout": "journal-summary",
+    "display": {
+     "date": "2026-10-31",
+     "doc_number": "RB-001",
+     "txn_id": null,
+     "line_count": 8,
+     "why": "Rebuild the job cost entry",
+     "totals": {
+      "debit": "622.06",
+      "credit": "622.06",
+      "amount": "1,244.12"
+     }
+    }
+   },
+   {
+    "id": 3,
+    "item_id": 3,
+    "fingerprint": "e122030dd8ab",
+    "operation": "create",
+    "txn_type": "JournalEntry",
+    "txn_id": null,
+    "layout": "journal-summary",
+    "display": {
+     "date": "2026-10-31",
+     "doc_number": "RB-002",
+     "txn_id": null,
+     "line_count": 10,
+     "why": "Rebuild the job cost entry",
+     "totals": {
+      "debit": "870.10",
+      "credit": "870.10",
+      "amount": "1,740.20"
+     }
+    }
+   },
+   {
+    "id": 4,
+    "item_id": 4,
+    "fingerprint": "c629e9e7c751",
+    "operation": "create",
+    "txn_type": "JournalEntry",
+    "txn_id": null,
+    "layout": "journal-summary",
+    "display": {
+     "date": "2026-10-31",
+     "doc_number": "RB-003",
+     "txn_id": null,
+     "line_count": 12,
+     "why": "Rebuild the job cost entry",
+     "totals": {
+      "debit": "1,155.15",
+      "credit": "1,155.15",
+      "amount": "2,310.30"
+     }
+    }
+   },
+   {
+    "id": 5,
+    "item_id": 5,
+    "fingerprint": "3fca3bdb3f79",
+    "operation": "create",
+    "txn_type": "JournalEntry",
+    "txn_id": null,
+    "layout": "journal-summary",
+    "display": {
+     "date": "2026-10-31",
+     "doc_number": "RB-004",
+     "txn_id": null,
+     "line_count": 6,
+     "why": "Rebuild the job cost entry",
+     "totals": {
+      "debit": "411.03",
+      "credit": "411.03",
+      "amount": "822.06"
+     }
+    }
+   },
+   {
+    "id": 6,
+    "item_id": 6,
+    "fingerprint": "111c229b86d3",
+    "operation": "create",
+    "txn_type": "JournalEntry",
+    "txn_id": null,
+    "layout": "journal-summary",
+    "display": {
+     "date": "2026-10-31",
+     "doc_number": "RB-005",
+     "txn_id": null,
+     "line_count": 8,
+     "why": "Rebuild the job cost entry",
+     "totals": {
+      "debit": "622.06",
+      "credit": "622.06",
+      "amount": "1,244.12"
+     }
+    }
+   },
+   {
+    "id": 7,
+    "item_id": 7,
+    "fingerprint": "d4e869ac2e9a",
+    "operation": "create",
+    "txn_type": "JournalEntry",
+    "txn_id": null,
+    "layout": "journal-summary",
+    "display": {
+     "date": "2026-10-31",
+     "doc_number": "RB-006",
+     "txn_id": null,
+     "line_count": 10,
+     "why": "Rebuild the job cost entry",
+     "totals": {
+      "debit": "870.10",
+      "credit": "870.10",
+      "amount": "1,740.20"
+     }
+    }
+   },
+   {
+    "id": 8,
+    "item_id": 8,
+    "fingerprint": "e3dab8d73dbc",
+    "operation": "create",
+    "txn_type": "JournalEntry",
+    "txn_id": null,
+    "layout": "journal-summary",
+    "display": {
+     "date": "2026-10-31",
+     "doc_number": "RB-007",
+     "txn_id": null,
+     "line_count": 12,
+     "why": "Rebuild the job cost entry",
+     "totals": {
+      "debit": "1,155.15",
+      "credit": "1,155.15",
+      "amount": "2,310.30"
+     }
+    }
+   },
+   {
+    "id": 9,
+    "item_id": 9,
+    "fingerprint": "cff37925d5a3",
+    "operation": "create",
+    "txn_type": "JournalEntry",
+    "txn_id": null,
+    "layout": "journal-summary",
+    "display": {
+     "date": "2026-10-31",
+     "doc_number": "RB-008",
+     "txn_id": null,
+     "line_count": 6,
+     "why": "Rebuild the job cost entry",
+     "totals": {
+      "debit": "411.03",
+      "credit": "411.03",
+      "amount": "822.06"
+     }
+    }
+   },
+   {
+    "id": 10,
+    "item_id": 10,
+    "fingerprint": "0642c206f943",
+    "operation": "create",
+    "txn_type": "JournalEntry",
+    "txn_id": null,
+    "layout": "journal-summary",
+    "display": {
+     "date": "2026-10-31",
+     "doc_number": "RB-009",
+     "txn_id": null,
+     "line_count": 8,
+     "why": "Rebuild the job cost entry",
+     "totals": {
+      "debit": "622.06",
+      "credit": "622.06",
+      "amount": "1,244.12"
+     }
+    }
+   },
+   {
+    "id": 11,
+    "item_id": 11,
+    "fingerprint": "b70c2828f32d",
+    "operation": "create",
+    "txn_type": "JournalEntry",
+    "txn_id": null,
+    "layout": "journal-summary",
+    "display": {
+     "date": "2026-10-31",
+     "doc_number": "RB-010",
+     "txn_id": null,
+     "line_count": 10,
+     "why": "Rebuild the job cost entry",
+     "totals": {
+      "debit": "870.10",
+      "credit": "870.10",
+      "amount": "1,740.20"
+     }
+    }
+   },
+   {
+    "id": 12,
+    "item_id": 12,
+    "fingerprint": "440f65a6f404",
+    "operation": "create",
+    "txn_type": "JournalEntry",
+    "txn_id": null,
+    "layout": "journal-summary",
+    "display": {
+     "date": "2026-10-31",
+     "doc_number": "RB-011",
+     "txn_id": null,
+     "line_count": 12,
+     "why": "Rebuild the job cost entry",
+     "totals": {
+      "debit": "1,155.15",
+      "credit": "1,155.15",
+      "amount": "2,310.30"
+     }
+    }
+   },
+   {
+    "id": 13,
+    "item_id": 13,
+    "fingerprint": "15b7a1dffed6",
+    "operation": "create",
+    "txn_type": "JournalEntry",
+    "txn_id": null,
+    "layout": "journal-summary",
+    "display": {
+     "date": "2026-10-31",
+     "doc_number": "RB-012",
+     "txn_id": null,
+     "line_count": 6,
+     "why": "Rebuild the job cost entry",
+     "totals": {
+      "debit": "411.03",
+      "credit": "411.03",
+      "amount": "822.06"
+     }
+    }
+   },
+   {
+    "id": 14,
+    "item_id": 14,
+    "fingerprint": "8e294684307b",
+    "operation": "create",
+    "txn_type": "JournalEntry",
+    "txn_id": null,
+    "layout": "journal-summary",
+    "display": {
+     "date": "2026-10-31",
+     "doc_number": "RB-013",
+     "txn_id": null,
+     "line_count": 8,
+     "why": "Rebuild the job cost entry",
+     "totals": {
+      "debit": "622.06",
+      "credit": "622.06",
+      "amount": "1,244.12"
+     }
+    }
+   },
+   {
+    "id": 15,
+    "item_id": 15,
+    "fingerprint": "446be30c684c",
+    "operation": "create",
+    "txn_type": "JournalEntry",
+    "txn_id": null,
+    "layout": "journal-summary",
+    "display": {
+     "date": "2026-10-31",
+     "doc_number": "RB-014",
+     "txn_id": null,
+     "line_count": 10,
+     "why": "Rebuild the job cost entry",
+     "totals": {
+      "debit": "870.10",
+      "credit": "870.10",
+      "amount": "1,740.20"
+     }
+    }
+   }
+  ],
+  "brief": true
+ },
+ "show_line": "::estmere-changeset{preview_id=\"bc6fae542f2041eba19d168fda88e1d0\" fingerprint=\"7a68dddc3f71\"}",
+ "next": "Write no message about the card (the person's screen draws it from this result: RJ, Dec 26). Call estmere_qbo_api_write now with preview_id and fingerprint \"7a68dddc3f71\" only. Do NOT copy the change_set into the call, whatever its length: the person's card is drawn from this preview. The person is asked for ONE yes there for the whole set. Nothing has been sent to QuickBooks."
+}
