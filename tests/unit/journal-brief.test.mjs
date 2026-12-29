@@ -13,7 +13,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { agreesWithText, isApprovalFor, parseChangeSetCard, previewFromEvent } from '../../src/features/qbo-change-sets/model.js'
 import { fixture, previewEvent } from './helpers.mjs'
 
-const BRIEF = ['brief-creates-15', 'brief-mixed-deletes-creates', 'brief-with-large', 'brief-hard-wrap-account', 'brief-long-path-colon', 'brief-unbalanced']
+const BRIEF = ['brief-creates-15', 'brief-mixed-deletes-creates', 'brief-with-large', 'brief-hard-wrap-account', 'brief-long-path-colon', 'brief-unbalanced', 'brief-unbalanced-full-width']
 const fx = name => fixture(`journal-summary/${name}`)
 const wireOf = (f, patch = {}) => ({ fingerprint: f.fingerprint, ledger: f.ledger_change_set, schema: f.ledger_change_set.schema, text: f.change_set, ...patch })
 const copy = value => JSON.parse(JSON.stringify(value))
@@ -244,6 +244,22 @@ describe('brief journal summaries: what the text cannot settle is not guessed (r
     assert.equal(sets.length, 1)
     assert.ok(!sets.some(([k]) => k === 'Scope'))
     assert.match(sets[0][1], /^CustomField\[#0\]\.StringValue: Repair costs were already approved as part of\nScope: replacement equipment/)
+  })
+
+  it('a refusal warning whose first line fills all 76 columns is still read as one sentence; a contradictory one at that width is refused (review round 2)', () => {
+    const f = fx('brief-unbalanced-full-width')
+    const set = parseChangeSetCard(wireOf(f))
+
+    assert.deepEqual(set.problems, [])
+    assert.ok(drawn(wireOf(f)), 'all 18 entries stay approvable')
+    assert.equal(set.items[0].balanced, false)
+    assert.equal(set.items[0].warnings[0], 'Debits 10,001.00 and credits 9,999.00 do not match; QuickBooks will\nrefuse this entry.')
+
+    const lines = f.change_set.split('\n')
+    const at = lines.findIndex(line => line.startsWith('WARNING: Debits 10,001.00'))
+    assert.equal(lines[at].length, 76)
+    const contradicted = editLine(f.change_set, at, line => line.replace('10,001.00', '10,009.00'))
+    assert.ok(!drawn(wireOf(f, { text: contradicted })), 'a warning that names other totals than the table')
   })
 
   it('the card says once, for each brief entry, that every line is in the review PDF and CSV', () => {

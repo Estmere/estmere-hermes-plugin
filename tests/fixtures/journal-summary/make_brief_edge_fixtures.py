@@ -22,9 +22,9 @@ SHORT_ACCOUNT = "6000 Equipment repairs"
 CREDIT_ACCOUNT = "2000 Accrued expenses"
 
 
-def entry(i, *, debit_name=SHORT_ACCOUNT, extra=None, unbalanced=False):
+def entry(i, *, debit_name=SHORT_ACCOUNT, extra=None, unbalanced=False, first=None):
     body = {"TxnDate": DATE, "DocNumber": f"JE-{i:02}", "Line": [
-        {"DetailType": "JournalEntryLineDetail", "Amount": 11 if unbalanced and k == 0 else 10,
+        {"DetailType": "JournalEntryLineDetail", "Amount": (first[k] if first and k < 2 else 11 if unbalanced and k == 0 else 10),
          "JournalEntryLineDetail": {"AccountRef": {"value": "12" if k % 2 == 0 else "34"}, "PostingType": "Debit" if k % 2 == 0 else "Credit"}}
         for k in range(36)]}
     body.update(extra or {})
@@ -53,3 +53,6 @@ text = keep("brief-long-path-colon", [entry(i, extra={"CustomField": [{"StringVa
 assert any(line.startswith("Scope: ") for line in text.splitlines()), "the long path's value must wrap onto a line starting `Scope: `"
 text = keep("brief-unbalanced", [entry(i, unbalanced=(i == 0)) for i in range(18)])
 assert "do not match; QuickBooks will refuse this entry" in " ".join(text.split())
+# review round 2: debits 10,001.00 and credits 9,999.00 make the warning's first line exactly 76 columns, so the drawn value keeps a line break
+text = keep("brief-unbalanced-full-width", [entry(i, first=(10001 - 170, 9999 - 170) if i == 0 else None) for i in range(18)])
+assert any(line.startswith("WARNING: Debits 10,001.00") and len(line) == 76 for line in text.splitlines()), "the warning's first line must fill 76 columns"

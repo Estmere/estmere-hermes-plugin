@@ -2258,7 +2258,8 @@ function jsBrief(item, part, card, { bad, expect, at, move }) {
     }
     move(i);
     if (op === 'create') {
-        const said = card.warnings.filter(w => JS_UNBALANCED.test(w));
+        // the warning is drawn with its line breaks kept (jsRejoin); the balance check reads it as one line, as the summary items do (jsFlat)
+        const said = card.warnings.map(jsFlat).filter(w => JS_UNBALANCED.test(w));
         const want = balanced ? [] : [`Debits ${total.debit} and credits ${total.credit} do not match; QuickBooks will refuse this entry.`];
         if (said.length !== want.length || said.some((w, k) => w !== want[k])) {
             bad('the balance warning is not the table\'s');
